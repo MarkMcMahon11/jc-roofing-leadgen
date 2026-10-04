@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { requireMe } from "@/lib/auth";
+import { allocate, waitingOrders } from "@/lib/engine";
+import { productOf } from "@/lib/views";
+import { clock, dayLabel, num, ymd } from "@/lib/format";
+import { Badge, Card, Empty, Stat } from "@/components/ui";
+
+export default async function Incoming() {
+  const { db, org } = await requireMe("supplier");
+  const today = ymd(clock());
+  const weekOut = ymd(clock() + 7 * 86_400_000);
+  const sent = db.purchaseOrders.filter((p) => p.supplierId === org.id && p.status === "sent").sort((a, b) => (a.expectedAt ?? "").localeCompare(b.expectedAt ?? ""));
+  const drafts = db.purchaseOrders.filter((p) => p.supplierId === org.id && p.status === "draft");
+  const { poAlloc } = allocate(db, org.id);
+  const waiting = waitingOrders(db, org.id);
+  const roofer = (id: string) => db.orgs.find((o) => o.id === id);
+  const units = sent.reduce((s, p) => s + p.lines.reduce((t, l) => t + l.qty, 0), 0);
+  const uncovered = [...waiting.values()].flat().filter((w) => w.uncovered > 0).length;
+  return (
+    <>
+      <h1 className="mb-1 text-2xl font-bold">Incoming stock</h1>
+      <p className="mb-4 max-w-3xl text-sm text-mute">Everything ordered from manufacturers and on its way. Roofers&apos; orders that are waiting for stock are reserved against these deliveries first come, first served, so when the lorry is booked in they&apos;re ready to pick and deliver.</p>
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="Deliveries on the way" value={sent.length} sub={`${num(units)} units`} />
+        <Stat label="Due this week" value={sent.filter((p) => (p.expectedAt ?? "") <= weekOut).length} />
+        <Stat label="Orders waiting on stock" value={waiting.size} tone={waiting.size ? "warn" : "good"} />
+        <Stat label="Not covered by any delivery" value={uncovered} tone={uncovered ? "bad" : "good"} sub={drafts.length ? `${drafts.length} draft PO(s) to approve` : undefined} href={drafts.length ? "/s/reorder" : undefined} />
+      </div>
+
+      <div className="space-y-5">
+        {sent.length ? sent.map((po) => {
+          const late = (po.expectedAt ?? "9") < today;
+          return (
+            <Card key={po.id} title={<span className="flex flex-wrap items-center gap-2">{po.id} · {po.vendor} {late ? <Badge tone="red">Overdue · was due {po.expectedAt}</Badge> : <Badge tone="blue">Due {po.expectedAt ? dayLabel(po.expectedAt) : "—"}</Badge>}</span>}
+              action={<Link href="/s/receive" className="text-sm font-semibold text-brand">Book in →</Link>}>
+              <ul className="-mx-4 divide-y divide-edge">
+                {po.lines.map((l) => {
+                  const p = productOf(db, org.id, l.sku);
+                  const alloc = poAlloc.get(`${po.id}|${l.sku}`) ?? [];
+                  const reserved = alloc.reduce((s, a) => s + a.qty, 0);
+                  return (
+                    <li key={l.sku} className="flex flex-wrap items-start gap-3 px-4 py-3">
+                      <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{l.sku}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium">{p?.name ?? l.sku}</div>
+                        {alloc.length > 0 ? (
+                          <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                            {alloc.map((a) => { const r = roofer(a.rooferId); return <Link key={a.orderId} href={`/s/orders/${a.orderId}`} className="rounded-full px-2 py-0.5 font-medium text-white" style={{ background: r?.color }}>{num(a.qty)} for {a.orderId} · {r?.short}</Link>; })}
+                          </div>
+                        ) : <div className="text-xs text-mute">Not reserved yet — all goes to yard stock</div>}
+                      </div>
+                      <div className="text-right text-sm tabular">
+                        <div className="font-semibold">{num(l.qty)} coming</div>
+                        <div className="text-mute">{num(reserved)} reserved · {num(l.qty - reserved)} free</div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          );
+        }) : <Card><Empty>Nothing on its way. Approve draft purchase orders on the Reorder page.</Empty></Card>}
+
+        <Card title={`Roofer orders waiting on stock (${waiting.size})`}>
+          {waiting.size ? (
+            <ul className="-mx-4 divide-y divide-edge text-sm">
+              {[...waiting].map(([orderId, ws]) => {
+                const o = db.orders.find((x) => x.id === orderId)!;
+                const r = roofer(o.rooferId);
+                return (
+                  <li key={orderId} className="px-4 py-3">
+                    <Link href={`/s/orders/${orderId}`} className="font-semibold">{orderId} <span style={{ color: r?.color }}>{r?.short}</span></Link> <span className="text-mute">· needed {dayLabel(o.neededBy)}</span>
+                    <ul className="mt-1 space-y-0.5">
+                      {ws.map((w) => (
+                        <li key={w.sku}>
+                          {num(w.short)} × {productOf(db, org.id, w.sku)?.name}:{" "}
+                          {w.incoming.map((i) => <span key={i.poId} className="mr-1">{num(i.qty)} on {i.poId}{i.draft ? " (draft — approve it)" : i.eta ? `, due ${i.eta}` : ""}</span>)}
+                          {w.uncovered > 0 && <Badge tone="red">{num(w.uncovered)} not ordered from the manufacturer yet</Badge>}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <Empty>Every open order can be filled from the yard.</Empty>}
+        </Card>
+      </div>
+    </>
+  );
+}

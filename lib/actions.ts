@@ -1,0 +1,441 @@
+"use server";
+// Every write in the app. Each action re-checks who is signed in and what their organisation may touch —
+// hidden buttons are a courtesy only.
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { mutateDb, resetDb, getDb } from "./store";
+import { SESSION_COOKIE, demoMode, signSession, verifySession } from "./session";
+import { allocate, autoDraft, canMove, dispatchMovements, lineTotal, roundUpTo, stockRows, STATUS_LABEL } from "./engine";
+import type { Db, Notification, Order, OrderStatus, Role, User } from "./types";
+
+export type Result = { ok: true; id?: string } | { ok: false; error: string };
+const fail = (error: string): Result => ({ ok: false, error });
+
+class UserError extends Error {}
+const no = (msg: string): never => {
+  throw new UserError(msg);
+};
+
+async function who(db: Db) {
+  const uid = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
+  const user = db.users.find((u) => u.id === uid);
+  const org = user && db.orgs.find((o) => o.id === user.orgId);
+  if (!user || !org) no("Please sign in again.");
+  return { user: user!, org: org! };
+}
+
+/** Run a change against the database as the signed-in user. */
+async function act(fn: (db: Db, me: { user: User; org: Db["orgs"][number] }, now: string) => string | void): Promise<Result> {
+  const uid = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!uid) return fail("Please sign in again.");
+  try {
+    const id = await mutateDb((db) => {
+      const user = db.users.find((u) => u.id === uid);
+      const org = user && db.orgs.find((o) => o.id === user.orgId);
+      if (!user || !org) no("Please sign in again.");
+      const r = fn(db, { user: user!, org: org! }, new Date().toISOString());
+      // After any change, top up the auto-drafted purchase orders and tell the manager about new ones.
+      for (const s of db.orgs.filter((o) => o.kind === "supplier")) {
+        const before = new Set(db.purchaseOrders.filter((p) => p.auto && p.status === "draft").flatMap((p) => p.lines.map((l) => `${p.id}|${l.sku}`)));
+        if (autoDraft(db, s.id, Date.now()) > 0) {
+          const fresh = db.purchaseOrders.filter((p) => p.supplierId === s.id && p.auto && p.status === "draft").flatMap((p) => p.lines.filter((l) => !before.has(`${p.id}|${l.sku}`)).map((l) => db.products.find((x) => x.sku === l.sku && x.supplierId === s.id)?.name ?? l.sku));
+          if (fresh.length) notify(db, s.id, `Purchase order ready to approve: ${fresh.slice(0, 3).join(", ")}${fresh.length > 3 ? ` +${fresh.length - 3} more` : ""}`, "/s/reorder", "action", ["manager"]);
+        }
+      }
+      return r;
+    });
+    revalidatePath("/", "layout");
+    return { ok: true, id: id || undefined };
+  } catch (e) {
+    if (e instanceof UserError) return fail(e.message);
+    console.error("[action]", e);
+    return fail("Something went wrong saving that. Please try again.");
+  }
+}
+
+const nextId = (db: Db, p: string) => `${p}${(++db.counters.id).toString(36)}`;
+
+function notify(db: Db, orgId: string, text: string, href: string, level: Notification["level"] = "info", roles?: Role[]) {
+  db.notifications.unshift({ id: nextId(db, "n"), at: new Date().toISOString(), orgId, roles, text, href, level, readBy: [] });
+  const mine = db.notifications.filter((n) => n.orgId === orgId);
+  if (mine.length > 300) {
+    const drop = new Set(mine.slice(300).map((n) => n.id));
+    db.notifications = db.notifications.filter((n) => !drop.has(n.id));
+  }
+}
+
+function findOrder(db: Db, id: string, orgId: string) {
+  const o = db.orders.find((x) => x.id === id);
+  if (!o || (o.supplierId !== orgId && o.rooferId !== orgId)) no("Order not found.");
+  return o!;
+}
+
+const orgName = (db: Db, id: string) => db.orgs.find((o) => o.id === id)?.short ?? id;
+const productName = (db: Db, supplierId: string, sku: string) => db.products.find((p) => p.sku === sku && p.supplierId === supplierId)?.name ?? sku;
+
+// ---------- sign in ----------
+export async function signInAs(userId: string) {
+  if (!demoMode()) redirect("/"); // the role picker only exists in the open demo
+  if (typeof userId !== "string") return;
+  const db = await getDb();
+  const u = db.users.find((x) => x.id === userId);
+  if (!u) return;
+  const org = db.orgs.find((o) => o.id === u.orgId)!;
+  (await cookies()).set(SESSION_COOKIE, await signSession(u.id), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 7 * 86400 });
+  redirect(org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin");
+}
+
+export async function signOut() {
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/");
+}
+
+// ---------- orders ----------
+const OrderInput = z.object({
+  rooferId: z.string().optional(), // only used when a supplier logs a phone/counter order
+  channel: z.enum(["app", "phone", "counter", "email"]).default("app"),
+  jobRef: z.string().trim().min(1, "Add a job reference").max(80),
+  siteAddress: z.string().trim().max(160).default(""),
+  fulfilment: z.enum(["delivery", "collect"]),
+  neededBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date").refine((d) => {
+    const t = Date.parse(`${d}T12:00:00Z`);
+    return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === d && t > Date.now() - 2 * 86_400_000 && t < Date.now() + 365 * 86_400_000;
+  }, "Pick a real date from today onwards"),
+  window: z.enum(["am", "pm", "any"]),
+  notes: z.string().trim().max(600).default(""),
+  lines: z.array(z.object({ sku: z.string(), qty: z.number().int().positive().max(100000) })).min(1, "Add at least one item").max(60),
+});
+
+export async function placeOrder(input: z.input<typeof OrderInput>): Promise<Result> {
+  const parsed = OrderInput.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the order");
+  const v = parsed.data;
+  if (v.fulfilment === "delivery" && !v.siteAddress) return fail("Add the delivery address");
+  return act((db, { user, org }, now) => {
+    if (org.kind === "platform") no("Sign in as a roofer or the supplier counter to place orders.");
+    const supplier = db.orgs.find((o) => o.kind === "supplier")!; // one supplier in the pilot
+    let rooferId = org.id;
+    if (org.kind === "supplier") {
+      if (!(["manager", "counter"] as Role[]).includes(user.role)) no("Only the counter or manager can log orders.");
+      if (!db.orgs.some((o) => o.id === v.rooferId && o.kind === "roofer")) no("Choose the roofing company.");
+      rooferId = v.rooferId!;
+    }
+    const merged = new Map<string, number>();
+    for (const l of v.lines) {
+      if (!db.products.some((p) => p.sku === l.sku && p.supplierId === supplier.id && p.active)) no("One of the items is no longer sold.");
+      merged.set(l.sku, (merged.get(l.sku) ?? 0) + l.qty);
+    }
+    const id = `HR-${++db.counters.order}`;
+    const channel = org.kind === "roofer" ? "app" : v.channel === "app" ? "phone" : v.channel;
+    const order: Order = {
+      id, supplierId: supplier.id, rooferId, placedBy: user.id, channel, jobRef: v.jobRef, siteAddress: v.fulfilment === "collect" ? "Collect from yard" : v.siteAddress,
+      fulfilment: v.fulfilment, neededBy: v.neededBy, window: v.window, notes: v.notes, status: "submitted",
+      lines: [...merged].map(([sku, qty]) => ({ sku, qty })),
+      events: [{ at: now, by: user.id, kind: "submitted", text: org.kind === "supplier" ? `Logged by ${user.name} (${channel} order)` : "Order placed" }],
+      createdAt: now, updatedAt: now,
+    };
+    db.orders.push(order);
+    notify(db, supplier.id, `New order ${id} from ${orgName(db, rooferId)} — needed ${v.neededBy}`, `/s/orders/${id}`, "action", ["manager", "counter"]);
+    if (org.kind === "supplier") notify(db, rooferId, `${supplier.short} logged order ${id} for you (${channel}). Check it's right.`, `/r/orders/${id}`, "action");
+    return id;
+  });
+}
+
+const STATUSES: OrderStatus[] = ["submitted", "accepted", "picking", "ready", "dispatched", "delivered", "collected", "cancelled"];
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : undefined);
+
+export async function moveOrder(orderId: string, to: OrderStatus, extraIn: { van?: string; podName?: string; reason?: string } = {}): Promise<Result> {
+  if (typeof orderId !== "string" || !STATUSES.includes(to)) return fail("Invalid request.");
+  const extra = { van: str(extraIn?.van, 40), podName: str(extraIn?.podName, 80), reason: str(extraIn?.reason, 200) };
+  return act((db, { user, org }, now) => {
+    const o = findOrder(db, orderId, org.id);
+    if (org.kind === "platform") no("The system owner view is read-only.");
+    const side = org.kind as "roofer" | "supplier";
+    const why = canMove(o, to, side);
+    if (why) no(why);
+    if (side === "supplier") {
+      const allowed: Record<string, Role[]> = {
+        accepted: ["manager", "counter"], picking: ["manager", "counter", "yard"], ready: ["manager", "counter", "yard"],
+        dispatched: ["manager", "counter", "yard", "driver"], delivered: ["manager", "driver", "counter"], collected: ["manager", "counter", "yard"], cancelled: ["manager", "counter"],
+      };
+      if (!allowed[to]?.includes(user.role)) no("Your role can't do that step.");
+    } else if (!(["owner", "office", "crew"] as Role[]).includes(user.role)) no("Not allowed.");
+    if (to === "delivered" && !extra.podName?.trim()) no("Enter who signed for the delivery.");
+    if (to === "cancelled" && !extra.reason?.trim()) no("Give a reason for cancelling.");
+
+    o.status = to;
+    o.updatedAt = now;
+    if (extra.van) o.van = extra.van.slice(0, 40);
+    if (to === "delivered") o.podName = extra.podName!.trim().slice(0, 80);
+    if (to === "accepted" || to === "picking") for (const l of o.lines) l.received = undefined;
+    if (to === "dispatched" || to === "collected") {
+      for (const m of dispatchMovements(o)) db.movements.push({ id: nextId(db, "m"), at: now, supplierId: o.supplierId, sku: m.sku, qty: m.qty, kind: "dispatch", ref: o.id, by: user.id });
+      // Tell the manager straight away if this took something below its reorder point.
+      const rows = stockRows(db, o.supplierId, Date.now());
+      for (const m of dispatchMovements(o)) {
+        const r = rows.find((x) => x.product.sku === m.sku);
+        if (r && r.status !== "ok" && r.suggestQty > 0) notify(db, o.supplierId, `Low stock: ${r.product.name} — ${r.available} available. Suggested reorder ${r.suggestQty}.`, "/s/reorder", "warning", ["manager"]);
+      }
+    }
+    const text =
+      to === "dispatched" ? `Out for delivery${o.van ? ` on ${o.van}` : ""}` :
+      to === "delivered" ? `Delivered — signed for by ${o.podName}` :
+      to === "cancelled" ? `Cancelled: ${extra.reason!.trim().slice(0, 200)}` :
+      to === "ready" ? (o.fulfilment === "collect" ? "Ready for collection" : "Picked and ready to load") : STATUS_LABEL[to];
+    o.events.push({ at: now, by: user.id, kind: to, text });
+    const other = side === "supplier" ? o.rooferId : o.supplierId;
+    const href = side === "supplier" ? `/r/orders/${o.id}` : `/s/orders/${o.id}`;
+    const level = to === "cancelled" || to === "delivered" || (to === "ready" && o.fulfilment === "collect") ? "action" : "info";
+    notify(db, other, `${o.id} (${o.jobRef}): ${text}`, href, level);
+    if (to === "accepted") notify(db, o.supplierId, `${o.id} accepted — add it to the pick list`, `/s/orders/${o.id}`, "action", ["yard"]);
+    if (to === "ready" && o.fulfilment === "delivery") notify(db, o.supplierId, `${o.id} is ready to load for ${o.neededBy}`, `/s/orders/${o.id}`, "action", ["driver"]);
+  });
+}
+
+export async function pickLine(orderId: string, idx: number, picked: number, shortReason = ""): Promise<Result> {
+  if (!Number.isInteger(picked) || picked < 0 || picked > 100000) return fail("Enter a whole number.");
+  return act((db, { user, org }, now) => {
+    supplierOnly(org, user, ["manager", "counter", "yard"]);
+    const o = findOrder(db, orderId, org.id);
+    if (o.status !== "picking") no("Start picking first.");
+    const l = (Number.isInteger(idx) ? o.lines[idx] : undefined) ?? no("Line not found.");
+    if (picked > l.qty) no("You can't pick more than was ordered.");
+    if (picked < l.qty && !shortReason.trim() && l.sub?.status !== "approved") no("Say why this line is short.");
+    l.picked = picked;
+    l.pickedBy = user.id;
+    l.shortReason = picked < l.qty ? shortReason.trim().slice(0, 200) : undefined;
+    o.updatedAt = now;
+    if (picked < l.qty) {
+      const name = productName(db, o.supplierId, l.sku);
+      o.events.push({ at: now, by: user.id, kind: "short", text: `Short: ${name} ${picked}/${l.qty} — ${l.shortReason ?? "substitute agreed"}` });
+      notify(db, o.rooferId, `${o.id}: only ${picked} of ${l.qty} ${name} available — ${l.shortReason ?? ""}`, `/r/orders/${o.id}`, "warning");
+    }
+  });
+}
+
+export async function proposeSub(orderId: string, idx: number, sku: string, qty: number, note: string): Promise<Result> {
+  if (!Number.isInteger(qty) || qty <= 0 || qty > 100000) return fail("Enter a quantity.");
+  return act((db, { user, org }, now) => {
+    supplierOnly(org, user, ["manager", "counter", "yard"]);
+    const o = findOrder(db, orderId, org.id);
+    if (!["accepted", "picking"].includes(o.status)) no("Too late to change this order.");
+    const l = (Number.isInteger(idx) ? o.lines[idx] : undefined) ?? no("Line not found.");
+    if (qty > Math.max(l.qty * 2, 10)) no("That's far more than was ordered.");
+    if (typeof note !== "string") no("Invalid note.");
+    if (!db.products.some((p) => p.sku === sku && p.supplierId === o.supplierId && p.active)) no("Unknown product.");
+    l.sub = { sku, qty, status: "proposed", note: note.trim().slice(0, 200) };
+    o.updatedAt = now;
+    const text = `Substitute offered: ${qty} × ${productName(db, o.supplierId, sku)} instead of ${productName(db, o.supplierId, l.sku)}`;
+    o.events.push({ at: now, by: user.id, kind: "sub", text });
+    notify(db, o.rooferId, `${o.id}: ${text}. Approve or decline.`, `/r/orders/${o.id}`, "action");
+  });
+}
+
+export async function decideSub(orderId: string, idx: number, approve: boolean): Promise<Result> {
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "roofer") no("Only the roofer can approve a substitute.");
+    const o = findOrder(db, orderId, org.id);
+    if (!["accepted", "picking"].includes(o.status)) no("Too late to change this order.");
+    const l = Number.isInteger(idx) ? o.lines[idx] : undefined;
+    if (!l?.sub || l.sub.status !== "proposed") no("Nothing to decide.");
+    l!.sub!.status = approve ? "approved" : "declined";
+    o.updatedAt = now;
+    const text = `${approve ? "Approved" : "Declined"} substitute ${productName(db, o.supplierId, l!.sub!.sku)}`;
+    o.events.push({ at: now, by: user.id, kind: "sub-decision", text });
+    notify(db, o.supplierId, `${o.id}: ${orgName(db, o.rooferId)} ${text.toLowerCase()}`, `/s/orders/${o.id}`, "action", ["manager", "counter", "yard"]);
+  });
+}
+
+export async function confirmReceipt(orderId: string, allGood: boolean, note: string, received: number[] = []): Promise<Result> {
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "roofer") no("Only the roofer confirms receipt.");
+    const o = findOrder(db, orderId, org.id);
+    if (o.status !== "delivered" && o.status !== "collected") no("Not delivered yet.");
+    if (o.receipt) no("Already checked in. Send a message if something else is wrong.");
+    if (typeof note !== "string" || !Array.isArray(received)) no("Invalid request.");
+    if (!allGood && !note.trim()) no("Say what's wrong.");
+    o.lines.forEach((l, i) => (l.received = Number.isInteger(received[i]) && received[i] >= 0 && received[i] <= 1e6 ? received[i] : lineTotal(l)));
+    o.receipt = { at: now, by: user.id, allGood, note: note.trim().slice(0, 400) || undefined };
+    o.updatedAt = now;
+    if (allGood) {
+      o.events.push({ at: now, by: user.id, kind: "received", text: "Checked in on site — all correct" });
+    } else {
+      o.issue = { open: true, text: note.trim().slice(0, 400), at: now };
+      o.events.push({ at: now, by: user.id, kind: "issue", text: `Problem reported: ${o.issue.text}` });
+      notify(db, o.supplierId, `Problem on ${o.id} (${orgName(db, o.rooferId)}): ${o.issue.text}`, `/s/orders/${o.id}`, "warning", ["manager", "counter"]);
+    }
+  });
+}
+
+export async function resolveIssue(orderId: string, resolution: string): Promise<Result> {
+  if (!resolution.trim()) return fail("Say how it was resolved.");
+  return act((db, { user, org }, now) => {
+    supplierOnly(org, user, ["manager", "counter"]);
+    const o = findOrder(db, orderId, org.id);
+    if (!o.issue?.open) no("No open problem.");
+    o.issue = { ...o.issue!, open: false, resolvedAt: now, resolution: resolution.trim().slice(0, 300) };
+    o.events.push({ at: now, by: user.id, kind: "resolved", text: `Problem resolved: ${o.issue.resolution}` });
+    o.updatedAt = now;
+    notify(db, o.rooferId, `${o.id}: ${o.issue.resolution}`, `/r/orders/${o.id}`, "info");
+  });
+}
+
+export async function addMessage(orderId: string, text: string): Promise<Result> {
+  const t = text.trim();
+  if (!t) return fail("Type a message.");
+  return act((db, { user, org }, now) => {
+    const o = findOrder(db, orderId, org.id);
+    o.events.push({ at: now, by: user.id, kind: "message", text: t.slice(0, 600) });
+    o.updatedAt = now;
+    const other = org.kind === "supplier" ? o.rooferId : o.supplierId;
+    notify(db, other, `${o.id} message from ${user.name}: ${t.slice(0, 80)}`, org.kind === "supplier" ? `/r/orders/${o.id}` : `/s/orders/${o.id}`, "action");
+  });
+}
+
+// ---------- stock ----------
+const supplierOnly = (org: { kind: string }, user: User, roles: Role[]) => {
+  if (org.kind !== "supplier") no("Supplier only.");
+  if (!roles.includes(user.role)) no("Your role can't do that.");
+};
+
+export async function adjustStock(sku: string, kind: "count" | "adjust" | "return", qty: number, note: string): Promise<Result> {
+  if (!Number.isInteger(qty) || Math.abs(qty) > 1_000_000) return fail("Enter a whole number.");
+  if (kind === "count" && qty < 0) return fail("A count can't be negative.");
+  if (kind !== "count" && qty === 0) return fail("Enter a quantity.");
+  if (kind === "adjust" && !note.trim()) return fail("Say why (damaged, found, etc.).");
+  return act((db, { user, org }, now) => {
+    supplierOnly(org, user, kind === "adjust" ? ["manager"] : ["manager", "counter", "yard"]);
+    if (!db.products.some((p) => p.sku === sku && p.supplierId === org.id)) no("Unknown product.");
+    let change = qty;
+    if (kind === "count") {
+      const onHand = db.movements.filter((m) => m.supplierId === org.id && m.sku === sku).reduce((s, m) => s + m.qty, 0);
+      change = qty - onHand;
+      if (change === 0) {
+        db.movements.push({ id: nextId(db, "m"), at: now, supplierId: org.id, sku, qty: 0, kind: "count", by: user.id, note: `Counted ${qty} — matches` });
+        return;
+      }
+    }
+    if (kind === "return" && change < 0) no("A return adds stock back.");
+    if (kind === "count" && user.role !== "manager") {
+      const before = qty - change;
+      if (Math.abs(change) > Math.max(20, before * 0.1)) {
+        const name = db.products.find((p) => p.sku === sku && p.supplierId === org.id)?.name ?? sku;
+        notify(db, org.id, `Check this count: ${user.name} counted ${qty} ${name} (system had ${before}, change ${change > 0 ? "+" : ""}${change})`, `/s/stock/${sku}`, "warning", ["manager"]);
+      }
+    }
+    db.movements.push({ id: nextId(db, "m"), at: now, supplierId: org.id, sku, qty: change, kind, by: user.id, note: (kind === "count" ? `Counted ${qty}. ` : "") + note.trim().slice(0, 200) });
+  });
+}
+
+export async function updateProduct(sku: string, v: { minLevel: number; leadDays: number; location: string; price: number; restockPack: number }): Promise<Result> {
+  if (![v.minLevel, v.leadDays, v.restockPack].every((n) => Number.isInteger(n) && n >= 0 && n < 1e6) || v.restockPack < 1) return fail("Use whole numbers (pack ≥ 1).");
+  if (!(v.price >= 0 && v.price < 1e6)) return fail("Check the price.");
+  if (typeof v.location !== "string") return fail("Check the bay.");
+  return act((db, { user, org }) => {
+    supplierOnly(org, user, ["manager"]);
+    const p = db.products.find((x) => x.sku === sku && x.supplierId === org.id) ?? no("Unknown product.");
+    Object.assign(p, { minLevel: v.minLevel, leadDays: v.leadDays, location: v.location.trim().slice(0, 40), price: Math.round(v.price * 100) / 100, restockPack: v.restockPack });
+  });
+}
+
+/** Turn ticked recommendations into draft purchase orders, one per manufacturer. */
+export async function createPurchaseOrders(lines: { sku: string; qty: number }[]): Promise<Result> {
+  const clean = lines.filter((l) => Number.isInteger(l.qty) && l.qty > 0 && l.qty < 1e6);
+  if (!clean.length) return fail("Tick at least one item.");
+  return act((db, { user, org }, now) => {
+    supplierOnly(org, user, ["manager"]);
+    const byVendor = new Map<string, { sku: string; qty: number }[]>();
+    for (const l of clean) {
+      const p = db.products.find((x) => x.sku === l.sku && x.supplierId === org.id) ?? no("Unknown product.");
+      const arr = byVendor.get(p.vendor) ?? [];
+      arr.push({ sku: p.sku, qty: roundUpTo(l.qty, p.restockPack) });
+      byVendor.set(p.vendor, arr);
+    }
+    for (const [vendor, ls] of byVendor) {
+      const lead = Math.max(...ls.map((l) => db.products.find((p) => p.sku === l.sku && p.supplierId === org.id)!.leadDays));
+      db.purchaseOrders.push({ id: `PO-${++db.counters.po}`, supplierId: org.id, vendor, lines: ls, status: "draft", createdAt: now, expectedAt: new Date(Date.now() + lead * 86_400_000).toISOString().slice(0, 10), by: user.id });
+    }
+    return "po";
+  });
+}
+
+/** "Approve & order": save any edited quantities and send the purchase order. Lines set to 0 are removed. */
+export async function approvePo(poId: string, qtys: number[]): Promise<Result> {
+  if (!qtys.every((q) => Number.isInteger(q) && q >= 0 && q < 1e6)) return fail("Use whole numbers.");
+  return act((db, { user, org }, now) => {
+    supplierOnly(org, user, ["manager"]);
+    const po = db.purchaseOrders.find((p) => p.id === poId && p.supplierId === org.id) ?? no("Not found.");
+    if (po.status !== "draft") no("This purchase order has already been sent.");
+    if (qtys.length !== po.lines.length) no("The order changed. Reload and try again.");
+    po.lines = po.lines.map((l, i) => ({ ...l, qty: qtys[i] })).filter((l) => l.qty > 0);
+    if (!po.lines.length) no("Nothing left to order — cancel it instead.");
+    po.status = "sent";
+    po.createdAt = po.auto ? po.createdAt : now;
+    po.by = user.id;
+  });
+}
+
+export async function setPoStatus(poId: string, status: "sent" | "cancelled"): Promise<Result> {
+  return act((db, { user, org }) => {
+    supplierOnly(org, user, ["manager"]);
+    const po = db.purchaseOrders.find((p) => p.id === poId && p.supplierId === org.id) ?? no("Not found.");
+    if (po.status !== "draft" && !(po.status === "sent" && status === "cancelled")) no("This purchase order can't change now.");
+    po.status = status;
+  });
+}
+
+export async function receivePo(poId: string, qtys: number[]): Promise<Result> {
+  return act((db, { user, org }, now) => {
+    supplierOnly(org, user, ["manager", "counter", "yard"]);
+    const po = db.purchaseOrders.find((p) => p.id === poId && p.supplierId === org.id) ?? no("Not found.");
+    if (po.status !== "sent") no("Only a sent purchase order can be received.");
+    if (!Array.isArray(qtys) || qtys.length !== po.lines.length) no("The order changed. Reload and try again.");
+    const waitingOn = allocate(db, org.id).poAlloc; // which roofer orders were waiting on this delivery
+    po.lines.forEach((l, i) => {
+      const q = qtys[i];
+      if (!Number.isInteger(q) || q < 0 || q > 1e6) no("Enter whole numbers.");
+      l.received = q;
+      if (q > 0) db.movements.push({ id: nextId(db, "m"), at: now, supplierId: org.id, sku: l.sku, qty: q, kind: "receive", ref: po.id, by: user.id, note: q < l.qty ? `Short delivery: ${q} of ${l.qty}` : undefined });
+    });
+    po.status = "received";
+    po.receivedAt = now;
+    // Tell every roofer whose order was waiting on this delivery, and the yard, that it's here.
+    const ready = new Map<string, { rooferId: string; items: string[] }>();
+    for (const l of po.lines) {
+      if (!(l.received ?? 0)) continue;
+      for (const a of waitingOn.get(`${po.id}|${l.sku}`) ?? []) {
+        const r = ready.get(a.orderId) ?? { rooferId: a.rooferId, items: [] };
+        r.items.push(db.products.find((p) => p.sku === l.sku && p.supplierId === org.id)?.name ?? l.sku);
+        ready.set(a.orderId, r);
+      }
+    }
+    for (const [orderId, r] of ready) {
+      const o = db.orders.find((x) => x.id === orderId);
+      if (!o) continue;
+      o.events.push({ at: now, by: user.id, kind: "stock-arrived", text: `Stock arrived for this order: ${r.items.join(", ")}` });
+      notify(db, r.rooferId, `${orderId} (${o.jobRef}): ${r.items.join(", ")} arrived at ${org.short} — reserved for you and ready to send`, `/r/orders/${orderId}`, "info");
+      notify(db, org.id, `${orderId}: waiting stock arrived on ${po.id} — ready to pick`, `/s/orders/${orderId}`, "action", ["counter", "yard"]);
+    }
+    const short = po.lines.filter((l) => (l.received ?? 0) < l.qty);
+    if (short.length) notify(db, org.id, `${po.id} from ${po.vendor} arrived short on ${short.length} line(s)`, "/s/reorder", "warning", ["manager"]);
+  });
+}
+
+// ---------- notifications / demo ----------
+export async function markAllRead(): Promise<Result> {
+  return act((db, { user, org }) => {
+    for (const n of db.notifications) if (n.orgId === org.id && !n.readBy.includes(user.id)) n.readBy.push(user.id);
+  });
+}
+
+export async function resetDemo(): Promise<Result> {
+  const db = await getDb();
+  const { user } = await who(db).catch(() => ({ user: null }));
+  if (!demoMode()) return fail("Reset is only available in the demo.");
+  if (!user || user.role !== "platform") return fail("Only the system owner can reset the demo.");
+  await resetDb();
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

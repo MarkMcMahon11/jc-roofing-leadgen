@@ -1,0 +1,73 @@
+import Link from "next/link";
+import type { OrderStatus } from "@/lib/types";
+import { STATUS_LABEL } from "@/lib/engine";
+
+export function Card({ title, action, children, className = "" }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-xl border border-edge bg-card shadow-sm ${className}`}>
+      {(title || action) && (
+        <header className="flex items-center justify-between gap-3 border-b border-edge px-4 py-3">
+          <h2 className="text-[15px] font-semibold">{title}</h2>
+          {action}
+        </header>
+      )}
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
+
+const TONES = {
+  gray: "bg-slate-100 text-slate-700 ring-slate-300",
+  blue: "bg-blue-50 text-blue-800 ring-blue-200",
+  amber: "bg-warn-tint text-warn ring-amber-300",
+  red: "bg-bad-tint text-bad ring-red-200",
+  green: "bg-good-tint text-good ring-green-200",
+  teal: "bg-brand-tint text-brand ring-teal-200",
+  violet: "bg-violet-50 text-violet-800 ring-violet-200",
+} as const;
+export type Tone = keyof typeof TONES;
+
+export function Badge({ tone = "gray", children }: { tone?: Tone; children: React.ReactNode }) {
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[tone]}`}>{children}</span>;
+}
+
+const STATUS_TONE: Record<OrderStatus, Tone> = {
+  submitted: "blue", accepted: "violet", picking: "amber", ready: "teal", dispatched: "teal", delivered: "green", collected: "green", cancelled: "gray",
+};
+export const StatusBadge = ({ s }: { s: OrderStatus }) => <Badge tone={STATUS_TONE[s]}>{STATUS_LABEL[s]}</Badge>;
+
+export function Stat({ label, value, sub, tone, href }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "bad" | "warn" | "good"; href?: string }) {
+  const color = tone === "bad" ? "text-bad" : tone === "warn" ? "text-warn" : tone === "good" ? "text-good" : "text-ink";
+  const body = (
+    <div className="h-full rounded-xl border border-edge bg-card p-4 shadow-sm transition hover:border-slate-400">
+      <div className="text-xs font-medium uppercase tracking-wide text-mute">{label}</div>
+      <div className={`mt-1 text-2xl font-semibold tabular ${color}`}>{value}</div>
+      {sub && <div className="mt-0.5 text-xs text-mute">{sub}</div>}
+    </div>
+  );
+  return href ? <Link href={href} className="block">{body}</Link> : body;
+}
+
+export const Empty = ({ children }: { children: React.ReactNode }) => <p className="py-6 text-center text-sm text-mute">{children}</p>;
+
+export const btn = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold transition disabled:opacity-50";
+export const btnPrimary = `${btn} bg-brand text-white hover:bg-brand-dark`;
+export const btnGhost = `${btn} border border-edge bg-white text-ink hover:bg-slate-50`;
+export const btnDanger = `${btn} border border-red-200 bg-white text-bad hover:bg-bad-tint`;
+export const input = "min-h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-[15px] focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
+export const label = "mb-1 block text-sm font-medium";
+
+export function Table({ head, children }: { head: React.ReactNode[]; children: React.ReactNode }) {
+  return (
+    <div className="-mx-4 overflow-x-auto">
+      <table className="w-full min-w-[560px] text-sm">
+        <thead>
+          <tr className="border-b border-edge text-left text-xs uppercase tracking-wide text-mute">
+            {head.map((h, i) => <th key={i} className="px-4 py-2 font-medium">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-edge">{children}</tbody>
+      </table>
+    </div>
+  );
+}

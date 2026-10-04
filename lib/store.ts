@@ -1,0 +1,142 @@
+import "server-only";
+import { promises as fs } from "fs";
+import path from "path";
+import os from "os";
+import type { Db } from "./types";
+import { seedDb } from "./seed";
+
+/**
+ * Storage for the one network document, two ways (same functions either way):
+ *  - "database": Supabase (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY set). Table "kv" (key, value, version).
+ *                Every write is compare-and-swap on `version`, retried, so several servers never overwrite each other.
+ *  - "files":    .data/rooflink.json locally; the OS temp folder on a read-only host (demo only, wiped often).
+ * A missing document is created from the demo seed.
+ */
+const DEMO_HOST = !!process.env.VERCEL;
+const dir = process.env.DATA_DIR ?? (DEMO_HOST ? path.join(os.tmpdir(), "rooflink-data") : path.join(process.cwd(), ".data"));
+const FILE = () => path.join(dir, "rooflink.json");
+const DOC = "rooflink";
+
+const sbUrl = () => process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
+const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+const dbEnabled = () => !!(sbUrl() && sbKey());
+export const storageMode = () => (dbEnabled() ? "database" : DEMO_HOST && !process.env.DATA_DIR ? "temporary" : "files");
+
+const isDb = (v: unknown): v is Db => {
+  const d = v as Db;
+  return !!d && typeof d === "object" && d.version === 1 && Array.isArray(d.orders) && Array.isArray(d.products) && Array.isArray(d.movements);
+};
+
+// ---------- files ----------
+async function fileRead(): Promise<Db | null> {
+  let text: string;
+  try {
+    text = await fs.readFile(FILE(), "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw e;
+  }
+  try {
+    const v = JSON.parse(text);
+    if (isDb(v)) return v;
+  } catch {
+    /* quarantine below */
+  }
+  // Never treat a damaged file as empty (the next write would erase everything): move it aside and stop loudly.
+  const aside = `${FILE()}.corrupt-${Date.now()}`;
+  await fs.rename(FILE(), aside).catch(() => {});
+  throw new Error(`The data file was damaged and has been moved to ${aside}. Restore it, or delete it to start fresh.`);
+}
+async function fileWrite(db: Db) {
+  await fs.mkdir(dir, { recursive: true });
+  const tmp = `${FILE()}.${process.pid}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(db));
+  await fs.rename(tmp, FILE());
+}
+
+// ---------- Supabase ----------
+async function sb(q: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}) {
+  const k = sbKey()!;
+  const headers: Record<string, string> = { apikey: k, "Content-Type": "application/json", ...(init.headers ?? {}) };
+  if (k.startsWith("eyJ")) headers.Authorization = `Bearer ${k}`;
+  return fetch(`${sbUrl()}/rest/v1/${q}`, { ...init, headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
+}
+async function dbRead(): Promise<{ value: Db | null; version: number }> {
+  const r = await sb(`kv?key=eq.${DOC}&select=value,version`);
+  if (!r.ok) throw new Error(`Database read failed (${r.status})`);
+  const rows = (await r.json()) as { value: unknown; version: number }[];
+  if (!rows.length) return { value: null, version: 0 };
+  if (!isDb(rows[0].value)) throw new Error("Database document has an unexpected shape"); // fail closed
+  return { value: rows[0].value, version: rows[0].version };
+}
+async function dbWrite(value: Db, version: number): Promise<boolean> {
+  if (version === 0) {
+    const r = await sb("kv", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ key: DOC, value, version: 1 }) });
+    if (r.status === 409) return false;
+    if (!r.ok) throw new Error(`Database insert failed (${r.status})`);
+    return true;
+  }
+  const r = await sb(`kv?key=eq.${DOC}&version=eq.${version}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=headers-only,count=exact" }, // don't send the whole document back
+    body: JSON.stringify({ value, version: version + 1, updated_at: new Date().toISOString() }),
+  });
+  if (!r.ok) throw new Error(`Database update failed (${r.status})`);
+  // Content-Range "*/1" = one row matched our version; "*/0" = someone else wrote first.
+  return /\/([1-9]\d*)$/.test(r.headers.get("content-range") ?? "");
+}
+
+// ---------- shared ----------
+let chain: Promise<unknown> = Promise.resolve();
+function locked<T>(fn: () => Promise<T>): Promise<T> {
+  const run = chain.then(fn, fn);
+  chain = run.catch(() => {});
+  return run;
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function getDb(): Promise<Db> {
+  if (dbEnabled()) {
+    const { value } = await dbRead();
+    return value ?? mutateDb(() => undefined).then(() => getDb());
+  }
+  const v = await fileRead();
+  if (v) return v;
+  return locked(async () => {
+    const again = await fileRead();
+    if (again) return again;
+    const fresh = seedDb(Date.now());
+    await fileWrite(fresh);
+    return fresh;
+  });
+}
+
+/** Read, let `fn` change the document in place, save. `fn` may run more than once (database retries): no side effects inside. */
+export function mutateDb<R>(fn: (db: Db) => R): Promise<R> {
+  return locked(async () => {
+    if (!dbEnabled()) {
+      const db = (await fileRead()) ?? seedDb(Date.now());
+      const r = fn(db);
+      db.rev++;
+      await fileWrite(db);
+      return r;
+    }
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const { value, version } = await dbRead();
+      const db = value ?? seedDb(Date.now());
+      const r = fn(db);
+      db.rev++;
+      if (await dbWrite(db, version)) return r;
+      await sleep(15 + Math.random() * 45 * (attempt + 1));
+    }
+    throw new Error("The system is busy. Please try again.");
+  });
+}
+
+/** Throw the demo data away and start again from a fresh seed. */
+export const resetDb = () =>
+  mutateDb((db) => {
+    const fresh = seedDb(Date.now());
+    for (const k of Object.keys(db)) delete (db as unknown as Record<string, unknown>)[k];
+    Object.assign(db, fresh, { rev: 0 });
+  });

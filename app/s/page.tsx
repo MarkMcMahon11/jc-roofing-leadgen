@@ -1,0 +1,163 @@
+import Link from "next/link";
+import { clock } from "@/lib/format";
+import { requireMe } from "@/lib/auth";
+import { ACCEPT_ALERT_MIN, DAY, RESERVING, stockRows, waitingMinutes, orderValue } from "@/lib/engine";
+import { orderRow } from "@/lib/views";
+import { gbp, num, ymd } from "@/lib/format";
+import { Badge, Card, Empty, Stat, btnGhost, btnPrimary } from "@/components/ui";
+import { OrderList } from "@/components/OrderList";
+import { ActButton } from "@/components/ActButton";
+import { moveOrder } from "@/lib/actions";
+
+export default async function SupplierHome() {
+  const me = await requireMe("supplier");
+  const { db, org, user } = me;
+  const now = clock();
+  const today = ymd(now);
+  const tomorrow = ymd(now + DAY);
+  const mine = db.orders.filter((o) => o.supplierId === org.id);
+  const rows = (pred: (o: (typeof mine)[number]) => boolean) =>
+    mine.filter(pred).sort((a, b) => a.neededBy.localeCompare(b.neededBy) || a.createdAt.localeCompare(b.createdAt)).map((o) => orderRow(db, o, now));
+
+  const fresh = rows((o) => o.status === "submitted");
+  const late = mine.filter((o) => waitingMinutes(o, now) >= ACCEPT_ALERT_MIN).length;
+  const dueToday = mine.filter((o) => RESERVING.includes(o.status) && o.neededBy <= today);
+  const toPick = rows((o) => o.status === "accepted" || o.status === "picking");
+  const loads = rows((o) => o.status === "ready" && o.fulfilment === "delivery" && o.neededBy <= tomorrow);
+  const outNow = rows((o) => o.status === "dispatched");
+  const collections = rows((o) => o.status === "ready" && o.fulfilment === "collect");
+  const problems = rows((o) => !!o.issue?.open || o.lines.some((l) => l.sub?.status === "declined"));
+  const stock = stockRows(db, org.id, now);
+  const low = stock.filter((s) => s.status !== "ok").sort((a, b) => (a.coverDays ?? 999) - (b.coverDays ?? 999));
+  const weekSales = mine
+    .filter((o) => (o.status === "delivered" || o.status === "collected" || o.status === "dispatched") && Date.parse(o.updatedAt) > now - 7 * DAY)
+    .reduce((s, o) => s + orderValue(o, db.products), 0);
+
+  const hello = <h1 className="mb-4 text-2xl font-bold">Good {new Date().getHours() < 12 ? "morning" : "afternoon"}</h1>;
+
+  if (user.role === "yard") {
+    return (
+      <>
+        {hello}
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Stat label="To pick" value={toPick.length} tone={toPick.length ? "warn" : "good"} />
+          <Stat label="Due today" value={dueToday.length} tone={dueToday.length ? "warn" : undefined} />
+          <Stat label="Collections waiting" value={collections.length} />
+        </div>
+        <Card title="Pick queue (most urgent first)"><OrderList rows={toPick} base="/s/orders" empty="Nothing to pick. Nice." /></Card>
+        <Card title="Ready for collection" className="mt-5"><OrderList rows={collections} base="/s/orders" empty="No collections waiting." /></Card>
+      </>
+    );
+  }
+
+  if (user.role === "driver") {
+    const run = loads.concat(outNow);
+    return (
+      <>
+        {hello}
+        <div className="mb-5 grid grid-cols-2 gap-3">
+          <Stat label="To load" value={loads.length} tone={loads.length ? "warn" : undefined} />
+          <Stat label="On the van" value={outNow.length} />
+        </div>
+        <Card title="Today's run" action={<Link href="/s/deliveries" className="text-sm font-semibold text-brand">All deliveries →</Link>}>
+          {run.length ? (
+            <ul className="-mx-4 divide-y divide-edge">
+              {run.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <Link href={`/s/orders/${r.id}`} className="min-w-0 flex-1">
+                    <div className="font-semibold">{r.id} · <span style={{ color: r.rooferColor }}>{r.roofer}</span></div>
+                    <div className="text-sm text-mute">{r.site}</div>
+                  </Link>
+                  {r.status === "ready" ? (
+                    <ActButton action={moveOrder.bind(null, r.id, "dispatched", { van: "Van 1" })}>Loaded — leaving</ActButton>
+                  ) : (
+                    <Link href={`/s/orders/${r.id}`} className={btnPrimary}>Delivered →</Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : <Empty>No deliveries to do.</Empty>}
+        </Card>
+      </>
+    );
+  }
+
+  if (user.role === "counter") {
+    return (
+      <>
+        {hello}
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat label="New — accept" value={fresh.length} tone={late ? "bad" : fresh.length ? "warn" : "good"} sub={late ? `${late} waiting over ${ACCEPT_ALERT_MIN} min` : undefined} />
+          <Stat label="Due today" value={dueToday.length} />
+          <Stat label="Collections" value={collections.length} />
+          <Stat label="Problems" value={problems.length} tone={problems.length ? "bad" : "good"} />
+        </div>
+        <div className="mb-5 flex flex-wrap gap-2">
+          <Link href="/s/orders/new" className={btnPrimary}>+ Log a phone / counter order</Link>
+          <Link href="/s/stock" className={btnGhost}>Check stock</Link>
+        </div>
+        <Card title="New orders — accept so the roofer knows it's seen">
+          {fresh.length ? (
+            <ul className="-mx-4 divide-y divide-edge">
+              {fresh.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <Link href={`/s/orders/${r.id}`} className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 font-semibold">{r.id} <span style={{ color: r.rooferColor }}>{r.roofer}</span>{r.flags.map((f) => <Badge key={f} tone="red">{f}</Badge>)}</div>
+                    <div className="text-sm text-mute">{r.jobRef} · {r.lines} items · {gbp(r.value)} · needed {r.neededBy}</div>
+                  </Link>
+                  <ActButton action={moveOrder.bind(null, r.id, "accepted", {})}>Accept</ActButton>
+                </li>
+              ))}
+            </ul>
+          ) : <Empty>No new orders waiting.</Empty>}
+        </Card>
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <Card title="Ready for collection"><OrderList rows={collections} base="/s/orders" empty="None waiting." /></Card>
+          <Card title="Problems & declined swaps"><OrderList rows={problems} base="/s/orders" empty="No problems open." /></Card>
+        </div>
+      </>
+    );
+  }
+
+  // manager
+  return (
+    <>
+      {hello}
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Stat label="New orders" value={fresh.length} tone={late ? "bad" : undefined} sub={late ? `${late} not accepted ${ACCEPT_ALERT_MIN}+ min` : "all seen"} href="/s/orders" />
+        <Stat label="Due today" value={dueToday.length} tone={dueToday.length ? "warn" : undefined} sub="not yet out of the yard" href="/s/orders" />
+        <Stat label="Out for delivery" value={outNow.length} href="/s/deliveries" />
+        <Stat label="Low / out of stock" value={low.length} tone={low.length ? "warn" : "good"} href="/s/reorder" />
+        <Stat label="Problems" value={problems.length} tone={problems.length ? "bad" : "good"} />
+        <Stat label="Sales, 7 days" value={gbp(weekSales)} href="/s/sales" />
+      </div>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          <Card title="Needs attention">
+            <OrderList rows={rows((o) => orderRow(db, o, now).flags.length > 0 && o.status !== "cancelled" && !(o.status === "delivered" && o.receipt?.allGood))} base="/s/orders" empty="Nothing needs you right now." />
+          </Card>
+          <Card title="Due today and tomorrow" action={<Link href="/s/orders" className="text-sm font-semibold text-brand">Order board →</Link>}>
+            <OrderList rows={rows((o) => RESERVING.includes(o.status) && o.neededBy <= tomorrow)} base="/s/orders" empty="Nothing due." />
+          </Card>
+        </div>
+        <Card title="Buy before it runs out" action={<Link href="/s/reorder" className="text-sm font-semibold text-brand">Reorder →</Link>}>
+          {low.length ? (
+            <ul className="-mx-4 divide-y divide-edge text-sm">
+              {low.slice(0, 8).map((s) => (
+                <li key={s.product.sku} className="px-4 py-2.5">
+                  <Link href={`/s/stock/${s.product.sku}`} className="flex items-start justify-between gap-2">
+                    <span className="min-w-0">
+                      <span className="block font-medium">{s.product.name}</span>
+                      <span className="block text-mute">{num(s.available)} available{s.coverDays !== null ? ` · ~${Math.max(0, Math.floor(s.coverDays))} days left` : ""}</span>
+                    </span>
+                    <Badge tone={s.status === "out" ? "red" : "amber"}>{s.status === "out" ? "Out" : "Low"}</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <Empty>Everything is above its reorder point.</Empty>}
+        </Card>
+      </div>
+    </>
+  );
+}
