@@ -19,7 +19,6 @@ export default async function RooferHome() {
   const open = rows((o) => OPEN.includes(o.status));
   const problems = rows((o) => !!o.issue?.open);
   const month = salesSummary(db, 30, { rooferId: org.id }, now);
-  const supplier = db.orgs.find((o) => o.kind === "supplier")!;
 
   const top = (
     <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -49,7 +48,7 @@ export default async function RooferHome() {
         <Stat label="Open orders" value={open.length} href="/r/orders" />
         <Stat label="Needs you" value={action.length} tone={action.length ? "warn" : "good"} sub="approve swaps, check deliveries" />
         <Stat label="Problems open" value={problems.length} tone={problems.length ? "bad" : "good"} />
-        <Stat label="Spend, 30 days" value={gbp(month.total)} sub={`${month.orders} orders · ${supplier.short}`} href={user.role === "owner" || user.role === "office" ? "/r/spend" : undefined} />
+        <Stat label="Spend, 30 days" value={gbp(month.total)} sub={`${month.orders} orders · ${new Set(mine.map((o) => o.supplierId)).size} suppliers`} href={user.role === "owner" || user.role === "office" ? "/r/spend" : undefined} />
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Needs you"><OrderList rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>

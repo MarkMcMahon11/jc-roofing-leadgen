@@ -2,6 +2,8 @@ import Link from "next/link";
 import { clock } from "@/lib/format";
 import { requireMe } from "@/lib/auth";
 import { stockRows } from "@/lib/engine";
+import { elsewhere } from "@/lib/views";
+import { milesLabel } from "@/lib/geo";
 import { num } from "@/lib/format";
 import { Badge, Card, Table } from "@/components/ui";
 
@@ -29,7 +31,8 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
             return (
               <tr key={r.product.sku} className={need ? (r.status === "out" ? "bg-bad-tint/60" : "bg-warn-tint/70") : "hover:bg-slate-50"}>
                 <td className="px-4 py-2.5"><Link href={`/s/stock/${r.product.sku}`} className="whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{r.product.sku}</Link></td>
-                <td className="px-4 py-2.5"><Link href={`/s/stock/${r.product.sku}`} className="font-medium text-ink hover:text-brand">{r.product.name}</Link><div className="text-xs text-mute">{r.product.location} · {r.product.vendor}</div></td>
+                <td className="px-4 py-2.5"><Link href={`/s/stock/${r.product.sku}`} className="font-medium text-ink hover:text-brand">{r.product.name}</Link><div className="text-xs text-mute">{r.product.location} · {r.product.vendor}</div>
+                  {need && (() => { const alt = elsewhere(db, org, r.product.sku).slice(0, 2); return alt.length ? <div className="mt-0.5 text-xs font-medium text-good">In stock nearby: {alt.map((a) => `${a.short} (${milesLabel(a.miles)})`).join(", ")}</div> : <div className="mt-0.5 text-xs text-bad">No other yard on the network has it</div>; })()}</td>
                 <td className="px-4 py-2.5 tabular">{num(r.onHand)}</td>
                 <td className="px-4 py-2.5 tabular text-mute">{r.reserved ? num(r.reserved) : "—"}</td>
                 <td className={`px-4 py-2.5 font-semibold tabular ${r.status === "out" ? "text-bad" : need ? "text-warn" : ""}`}>{num(r.available)}</td>

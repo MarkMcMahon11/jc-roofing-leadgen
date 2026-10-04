@@ -27,7 +27,7 @@ export default async function Network() {
         <div className="ml-auto"><ActButton action={resetDemo} className={btnGhost} confirm="Throw away all demo changes and start fresh?">Reset demo data</ActButton></div>
       </div>
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Companies" value={orgs.length} sub={`${orgs.filter((o) => o.kind === "roofer").length} roofers · ${orgs.filter((o) => o.kind === "supplier").length} supplier`} />
+        <Stat label="Companies" value={orgs.length} sub={`${orgs.filter((o) => o.kind === "roofer").length} roofers · ${orgs.filter((o) => o.kind === "supplier").length} suppliers`} />
         <Stat label="Orders, 24 h" value={today} />
         <Stat label="Open orders" value={open.length} href="/admin/orders" />
         <Stat label="Unaccepted 30+ min" value={late} tone={late ? "bad" : "good"} />

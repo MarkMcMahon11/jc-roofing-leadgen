@@ -13,7 +13,7 @@ export function OrderList({ rows, base, showRoofer = true, empty = "No orders he
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold tabular">{r.id}</span>
-                {showRoofer && <span className="text-sm font-medium" style={{ color: r.rooferColor }}>{r.roofer}</span>}
+                {showRoofer ? <span className="text-sm font-medium" style={{ color: r.rooferColor }}>{r.roofer}</span> : <span className="text-sm font-medium" style={{ color: r.supplierColor }}>{r.supplier}</span>}
                 <StatusBadge s={r.status} />
                 {r.channel !== "app" && <Badge>{r.channel}</Badge>}
                 {r.flags.map((f) => <Badge key={f} tone={f.startsWith("Problem") || f.startsWith("Not accepted") ? "red" : "amber"}>{f}</Badge>)}

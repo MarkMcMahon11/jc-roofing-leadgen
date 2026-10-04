@@ -87,6 +87,17 @@ export async function signInAs(userId: string) {
   redirect(org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin");
 }
 
+/** Demo: open a company's dashboard as its owner/manager (from the company lists). */
+export async function openCompany(orgId: string) {
+  if (!demoMode() || typeof orgId !== "string") redirect("/");
+  const db = await getDb();
+  const org = db.orgs.find((o) => o.id === orgId);
+  const role = org?.kind === "supplier" ? "manager" : org?.kind === "roofer" ? "owner" : "platform";
+  const u = org && db.users.find((x) => x.orgId === org.id && x.role === role);
+  if (!u) redirect("/");
+  return signInAs(u.id);
+}
+
 export async function signOut() {
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/");
@@ -94,6 +105,7 @@ export async function signOut() {
 
 // ---------- orders ----------
 const OrderInput = z.object({
+  supplierId: z.string().optional(), // which supplier a roofer is ordering from
   rooferId: z.string().optional(), // only used when a supplier logs a phone/counter order
   channel: z.enum(["app", "phone", "counter", "email"]).default("app"),
   jobRef: z.string().trim().min(1, "Add a job reference").max(80),
@@ -115,7 +127,7 @@ export async function placeOrder(input: z.input<typeof OrderInput>): Promise<Res
   if (v.fulfilment === "delivery" && !v.siteAddress) return fail("Add the delivery address");
   return act((db, { user, org }, now) => {
     if (org.kind === "platform") no("Sign in as a roofer or the supplier counter to place orders.");
-    const supplier = db.orgs.find((o) => o.kind === "supplier")!; // one supplier in the pilot
+    const supplier = org.kind === "supplier" ? org : db.orgs.find((o) => o.kind === "supplier" && o.id === v.supplierId) ?? no("Choose a supplier.");
     let rooferId = org.id;
     if (org.kind === "supplier") {
       if (!(["manager", "counter"] as Role[]).includes(user.role)) no("Only the counter or manager can log orders.");
@@ -127,7 +139,7 @@ export async function placeOrder(input: z.input<typeof OrderInput>): Promise<Res
       if (!db.products.some((p) => p.sku === l.sku && p.supplierId === supplier.id && p.active)) no("One of the items is no longer sold.");
       merged.set(l.sku, (merged.get(l.sku) ?? 0) + l.qty);
     }
-    const id = `HR-${++db.counters.order}`;
+    const id = `${supplier.code ?? "OR"}-${++db.counters.order}`;
     const channel = org.kind === "roofer" ? "app" : v.channel === "app" ? "phone" : v.channel;
     const order: Order = {
       id, supplierId: supplier.id, rooferId, placedBy: user.id, channel, jobRef: v.jobRef, siteAddress: v.fulfilment === "collect" ? "Collect from yard" : v.siteAddress,
@@ -291,6 +303,19 @@ export async function addMessage(orderId: string, text: string): Promise<Result>
     o.updatedAt = now;
     const other = org.kind === "supplier" ? o.rooferId : o.supplierId;
     notify(db, other, `${o.id} message from ${user.name}: ${t.slice(0, 80)}`, org.kind === "supplier" ? `/r/orders/${o.id}` : `/s/orders/${o.id}`, "action");
+  });
+}
+
+/** A roofer marks / unmarks a supplier as trusted (they hold an account there). */
+export async function toggleTrusted(supplierId: string): Promise<Result> {
+  if (typeof supplierId !== "string") return fail("Invalid request.");
+  return act((db, { user, org }) => {
+    if (org.kind !== "roofer" || !(["owner", "office"] as Role[]).includes(user.role)) no("Only the owner or office can choose trusted suppliers.");
+    if (!db.orgs.some((o) => o.id === supplierId && o.kind === "supplier")) no("Unknown supplier.");
+    const me = db.orgs.find((o) => o.id === org.id)!;
+    const set = new Set(me.trusted ?? []);
+    if (set.has(supplierId)) set.delete(supplierId); else set.add(supplierId);
+    me.trusted = [...set];
   });
 }
 

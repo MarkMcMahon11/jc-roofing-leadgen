@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bell, LogOut } from "lucide-react";
-import { signOut } from "@/lib/actions";
+import { signInAs, signOut } from "@/lib/actions";
+import { demoMode } from "@/lib/session";
 import { ROLE_LABEL, type Me } from "@/lib/auth";
 import { NavLinks } from "./NavLinks";
 import type { Role } from "@/lib/types";
@@ -9,6 +10,7 @@ type Nav = { href: string; label: string; roles?: Role[] }[];
 
 const ROOFER_NAV: Nav = [
   { href: "/r", label: "Dashboard" },
+  { href: "/r/find", label: "Find materials" },
   { href: "/r/orders/new", label: "New order" },
   { href: "/r/orders", label: "Orders" },
   { href: "/r/spend", label: "Spend", roles: ["owner", "office"] },
@@ -61,7 +63,24 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
         </div>
         <NavLinks items={nav.map(({ href, label }) => ({ href, label }))} />
       </header>
-      <div className="bg-amber-50 px-4 py-1.5 text-center text-xs text-amber-900">Demo · sample data · prices and stock levels are placeholders</div>
+      {demoMode() && (
+        <div className="border-b border-amber-200 bg-amber-50 text-xs text-amber-900">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
+            {org.kind !== "platform" && <Link href={org.kind === "supplier" ? "/demo/suppliers" : "/demo/roofers"} className="inline-flex min-h-8 items-center font-semibold underline">← All {org.kind === "supplier" ? "suppliers" : "roofing companies"}</Link>}
+            <span className="font-medium">Demo · sample data</span>
+            {db.users.filter((u) => u.orgId === org.id).length > 1 && (
+              <span className="flex flex-wrap items-center gap-1">
+                View as:
+                {db.users.filter((u) => u.orgId === org.id).map((u) => (
+                  <form key={u.id} action={signInAs.bind(null, u.id)}>
+                    <button className={`min-h-8 rounded-full px-2.5 font-medium ${u.id === user.id ? "bg-amber-900 text-white" : "bg-white ring-1 ring-amber-300 hover:bg-amber-100"}`} aria-pressed={u.id === user.id}>{ROLE_LABEL[u.role]}</button>
+                  </form>
+                ))}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
       <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
     </div>
   );

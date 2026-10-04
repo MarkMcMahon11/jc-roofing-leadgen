@@ -1,33 +1,62 @@
-// Demo data: Healeys Roofing Supplies (Dumfries), JC Roofing and two made-up roofing firms, a realistic Scottish roofing
-// catalogue, 60 days of order history and a handful of live orders in every state.
-// Prices, levels and lead times are placeholders until Healeys gives real figures.
+// Demo data for the open preview: 5 suppliers and 20 roofing companies in Dumfries & Galloway, each supplier with its own
+// catalogue, 60 days of order history and live orders in every state.
+// Only Healeys Roofing Supplies and JC Roofing are real names (the companies being pitched). Every other company is
+// made up and marked "(demo)": real names go in only once a company agrees to take part.
+// Prices, stock levels and lead times are placeholders until each supplier gives real figures.
 import type { Db, Movement, Order, OrderLine, Org, Product, User } from "./types";
 import { autoDraft } from "./engine";
 
 export const SUPPLIER_ID = "healeys";
 
-const orgs: Org[] = [
-  { id: "rooflink", kind: "platform", name: "RoofLink D&G", short: "RoofLink", town: "Dumfries", phone: "", color: "#17202b" },
-  { id: SUPPLIER_ID, kind: "supplier", name: "Healeys Roofing Supplies", short: "Healeys", town: "Dumfries", phone: "", color: "#0f5c4d" },
-  { id: "jc", kind: "roofer", name: "JC Roofing", short: "JC Roofing", town: "Dumfries", phone: "", color: "#b11017" },
-  { id: "solway", kind: "roofer", name: "Solway Roofing (demo)", short: "Solway", town: "Annan", phone: "", color: "#1d4ed8" },
-  { id: "nith", kind: "roofer", name: "Nithsdale Slaters (demo)", short: "Nithsdale", town: "Thornhill", phone: "", color: "#7c3aed" },
+type SupplierSpec = { id: string; name: string; short: string; town: string; color: string; code: string; volume: number; categories?: string[]; priceFactor: number };
+const SUPPLIERS: SupplierSpec[] = [
+  { id: SUPPLIER_ID, name: "Healeys Roofing Supplies", short: "Healeys", town: "Dumfries", color: "#0f5c4d", code: "HR", volume: 1, priceFactor: 1 },
+  { id: "nithside", name: "Nithside Roofing Supplies (demo)", short: "Nithside", town: "Dumfries", color: "#9a3412", code: "NR", volume: 0.7, priceFactor: 1.04, categories: ["Slates & tiles", "Ridge & verge", "Membranes & felt", "Leadwork", "Fixings", "Ventilation"] },
+  { id: "solwaybm", name: "Solway Builders Merchants (demo)", short: "Solway BM", town: "Annan", color: "#1e40af", code: "SB", volume: 0.6, priceFactor: 0.97, categories: ["Timber", "Rainwater & roofline", "Mortar & sundries", "Membranes & felt", "Fixings", "Slates & tiles"] },
+  { id: "gallowaytr", name: "Galloway Timber & Roofing (demo)", short: "Galloway T&R", town: "Castle Douglas", color: "#854d0e", code: "GT", volume: 0.5, priceFactor: 1.06, categories: ["Timber", "Slates & tiles", "Ridge & verge", "Flat roofing (GRP)", "Fixings", "Leadwork"] },
+  { id: "annandale", name: "Annandale Building Supplies (demo)", short: "Annandale", town: "Lockerbie", color: "#6b21a8", code: "AB", volume: 0.4, priceFactor: 1.01, categories: ["Timber", "Rainwater & roofline", "Mortar & sundries", "Flat roofing (GRP)", "Ventilation", "Membranes & felt"] },
 ];
 
+// id, name, short, town, preferred supplier, size (relative order volume)
+const ROOFER_SPECS: [string, string, string, string, string, number][] = [
+  ["jc", "JC Roofing", "JC Roofing", "Dumfries", SUPPLIER_ID, 1.5],
+  ["solway", "Solway Roofing (demo)", "Solway", "Annan", SUPPLIER_ID, 1.1],
+  ["nith", "Nithsdale Slaters (demo)", "Nithsdale", "Thornhill", SUPPLIER_ID, 1],
+  ["criffel", "Criffel Roofing (demo)", "Criffel", "New Abbey", "nithside", 0.8],
+  ["lochar", "Lochar Roofing (demo)", "Lochar", "Dumfries", SUPPLIER_ID, 1.2],
+  ["caerlaverock", "Caerlaverock Slaters (demo)", "Caerlaverock", "Glencaple", "nithside", 0.6],
+  ["moffat", "Moffat Roofing Co (demo)", "Moffat Roofing", "Moffat", "annandale", 0.7],
+  ["kirkcud", "Kirkcudbright Roofing (demo)", "Kirkcudbright", "Kirkcudbright", "gallowaytr", 0.9],
+  ["stranraer", "Stranraer Roof Services (demo)", "Stranraer", "Stranraer", "gallowaytr", 0.8],
+  ["cree", "Cree Valley Slaters (demo)", "Cree Valley", "Newton Stewart", "gallowaytr", 0.6],
+  ["lockerbie", "Lockerbie Roof Care (demo)", "Lockerbie Roof", "Lockerbie", "annandale", 0.7],
+  ["urr", "Urr Valley Roofing (demo)", "Urr Valley", "Dalbeattie", "gallowaytr", 0.5],
+  ["border", "Border Roofline (demo)", "Border", "Gretna", "solwaybm", 0.9],
+  ["scaur", "Scaur Water Roofing (demo)", "Scaur Water", "Penpont", "nithside", 0.4],
+  ["esk", "Esk Roofing (demo)", "Esk", "Langholm", "annandale", 0.5],
+  ["crawick", "Crawick Slaters (demo)", "Crawick", "Sanquhar", "nithside", 0.4],
+  ["machars", "Machars Roofing (demo)", "Machars", "Wigtown", "gallowaytr", 0.5],
+  ["ken", "Ken Valley Roofing (demo)", "Ken Valley", "New Galloway", "gallowaytr", 0.3],
+  ["annanwater", "Annan Water Roofing (demo)", "Annan Water", "Annan", "solwaybm", 0.8],
+  ["fleet", "Fleet Valley Roofing (demo)", "Fleet Valley", "Gatehouse of Fleet", "gallowaytr", 0.4],
+];
+const ROOFER_COLORS = ["#b11017", "#1d4ed8", "#7c3aed", "#0e7490", "#be185d", "#4d7c0f", "#c2410c", "#0369a1", "#a21caf", "#15803d", "#b45309", "#4338ca", "#9f1239", "#047857", "#7e22ce", "#1e3a8a", "#92400e", "#0f766e", "#86198f", "#3f6212"];
+
+const orgs: Org[] = [
+  { id: "rooflink", kind: "platform", name: "RoofLink D&G", short: "RoofLink", town: "Dumfries", phone: "", color: "#17202b" },
+  ...SUPPLIERS.map((s): Org => ({ id: s.id, kind: "supplier", name: s.name, short: s.short, town: s.town, phone: "", color: s.color, code: s.code })),
+  ...ROOFER_SPECS.map(([id, name, short, town, preferred], i): Org => ({ id, kind: "roofer", name, short, town, phone: "", color: ROOFER_COLORS[i % ROOFER_COLORS.length], preferred, trusted: [preferred] })),
+];
+
+// Healeys keeps its short user ids (h-manager…); everyone else is `${orgId}-${role}`.
+const uid = (org: string, role: string) => (org === SUPPLIER_ID ? `h-${role}` : `${org}-${role}`);
 const users: User[] = [
   { id: "mark", orgId: "rooflink", name: "Mark (system owner)", role: "platform" },
-  { id: "h-manager", orgId: SUPPLIER_ID, name: "Yard manager", role: "manager" },
-  { id: "h-counter", orgId: SUPPLIER_ID, name: "Counter staff", role: "counter" },
-  { id: "h-yard", orgId: SUPPLIER_ID, name: "Yard picker", role: "yard" },
-  { id: "h-driver", orgId: SUPPLIER_ID, name: "Delivery driver", role: "driver" },
-  { id: "jc-owner", orgId: "jc", name: "JC owner", role: "owner" },
-  { id: "jc-office", orgId: "jc", name: "JC office", role: "office" },
-  { id: "jc-crew", orgId: "jc", name: "JC squad leader", role: "crew" },
-  { id: "solway-owner", orgId: "solway", name: "Solway owner", role: "owner" },
-  { id: "solway-crew", orgId: "solway", name: "Solway squad leader", role: "crew" },
-  { id: "nith-owner", orgId: "nith", name: "Nithsdale owner", role: "owner" },
-  { id: "nith-crew", orgId: "nith", name: "Nithsdale squad leader", role: "crew" },
+  ...SUPPLIERS.flatMap((s) => ([["manager", "Yard manager"], ["counter", "Counter staff"], ["yard", "Yard picker"], ["driver", "Delivery driver"]] as const).map(([role, n]): User => ({ id: uid(s.id, role), orgId: s.id, name: n, role }))),
+  ...ROOFER_SPECS.flatMap(([id, , short]) => ([["owner", "owner"], ["office", "office"], ["crew", "squad leader"]] as const).map(([role, n]): User => ({ id: uid(id, role), orgId: id, name: `${short} ${n}`, role }))),
 ];
+/** Which demo user opens when someone clicks a company: its owner / manager. */
+export const DEFAULT_USER = (orgId: string, kind: Org["kind"]) => uid(orgId, kind === "supplier" ? "manager" : kind === "roofer" ? "owner" : "platform");
 
 // sku, name, category, unit, price, location, minLevel, leadDays, restockPack, vendor, demand per working day, end stock
 type Spec = [string, string, string, string, number, string, number, number, number, string, number, number];
@@ -87,9 +116,6 @@ const KITS: [string, number][][] = [
   [["MB-SBS", 4], ["MB-1F", 2], ["NL-GAL-65", 2], ["TM-FASCIA", 3], ["VN-TILE", 2]],
 ];
 
-const STREETS = ["Annan Road, Dumfries", "Lockerbie Road, Dumfries", "High Street, Moffat", "Church Street, Castle Douglas", "Kirkpatrick Fleming", "Moffat Road, Lockerbie", "Drumlanrig Street, Thornhill", "King Street, Castle Douglas", "Queensberry Street, Annan", "St Michael Street, Dumfries", "Mill Road, Dalbeattie", "Main Street, Gretna"];
-const ROOFERS = ["jc", "solway", "nith"];
-
 /** Small deterministic PRNG so every fresh demo looks the same. */
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -102,92 +128,97 @@ function rng(seed: number) {
   };
 }
 
+const STREETS = ["Annan Road, Dumfries", "Lockerbie Road, Dumfries", "High Street, Moffat", "Church Street, Castle Douglas", "Kirkpatrick Fleming", "Moffat Road, Lockerbie", "Drumlanrig Street, Thornhill", "King Street, Castle Douglas", "Queensberry Street, Annan", "St Michael Street, Dumfries", "Mill Road, Dalbeattie", "Main Street, Gretna", "Victoria Street, Newton Stewart", "George Street, Stranraer", "High Street, Kirkcudbright", "Main Street, Sanquhar"];
+
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
 const DAY = 86_400_000;
 
 export function seedDb(now: number): Db {
   const r = rng(20261005);
-  const products: Product[] = SPECS.map(([sku, name, category, unit, price, location, minLevel, leadDays, restockPack, vendor]) => ({
-    sku, supplierId: SUPPLIER_ID, name, category, unit, price, location, minLevel, leadDays, restockPack, vendor, active: true,
-  }));
+  const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
+  const products: Product[] = SUPPLIERS.flatMap((s) =>
+    SPECS.filter((sp) => !s.categories || s.categories.includes(sp[2])).map(([sku, name, category, unit, price, location, minLevel, leadDays, restockPack, vendor]) => ({
+      sku, supplierId: s.id, name, category, unit, price: Math.round(price * s.priceFactor * 100) / 100, location, minLevel: Math.max(0, Math.round(minLevel * s.volume)), leadDays, restockPack, vendor, active: true,
+    })),
+  );
+  const has = (sup: string, sku: string) => products.some((p) => p.supplierId === sup && p.sku === sku);
   const movements: Movement[] = [];
   const orders: Order[] = [];
   let orderNo = 1000;
   let idNo = 1;
   const nid = (p: string) => `${p}${(idNo++).toString(36)}`;
-  const crewOf = (org: string) => users.find((u) => u.orgId === org && u.role === "crew")!.id;
-  const dispatched = new Map<string, number>();
+  const crewOf = (org: string) => uid(org, "crew");
+  const codeOf = (sup: string) => SUPPLIERS.find((s) => s.id === sup)!.code;
 
-  // ---- 60 days of completed orders ----
-  for (let d = 60; d >= 1; d--) {
-    const day = now - d * DAY;
-    const wd = new Date(day).getUTCDay();
-    if (wd === 0) continue; // Sundays closed
-    const n = wd === 6 ? 1 : 2 + Math.floor(r() * 3);
-    for (let i = 0; i < n; i++) {
-      const roofer = ROOFERS[Math.floor(r() * ROOFERS.length)];
-      // Later weeks lean towards the slate kits so the demo shows rising slate demand.
-      const kit = KITS[d < 18 && r() < 0.35 ? 0 : Math.floor(r() * KITS.length)];
-      const scale = 0.6 + r() * 0.9;
-      const lines: OrderLine[] = kit.map(([sku, q]) => {
-        const p = products.find((x) => x.sku === sku)!;
-        const qty = Math.max(1, Math.round((q * scale) / (q >= 100 ? 50 : 1)) * (q >= 100 ? 50 : 1));
-        return { sku: p.sku, qty, picked: qty, pickedBy: "h-yard", received: qty };
-      });
-      const at = new Date(day + (7 + r() * 8) * 3_600_000).toISOString();
-      const deliveredAt = new Date(Date.parse(at) + (2 + r() * 20) * 3_600_000).toISOString();
-      const collect = r() < 0.25;
-      const id = `HR-${++orderNo}`;
-      orders.push({
-        id, supplierId: SUPPLIER_ID, rooferId: roofer, placedBy: crewOf(roofer), channel: r() < 0.7 ? "app" : "phone",
-        jobRef: `${roofer.toUpperCase()}-${200 + Math.floor(r() * 300)}`, siteAddress: `${1 + Math.floor(r() * 90)} ${STREETS[Math.floor(r() * STREETS.length)]}`,
-        fulfilment: collect ? "collect" : "delivery", neededBy: ymd(Date.parse(deliveredAt)), window: "any", notes: "",
-        status: collect ? "collected" : "delivered", lines,
-        events: [
-          { at, by: crewOf(roofer), kind: "submitted", text: "Order placed" },
-          { at: deliveredAt, by: collect ? "h-counter" : "h-driver", kind: collect ? "collected" : "delivered", text: collect ? "Collected from the yard" : "Delivered to site" },
-        ],
-        createdAt: at, updatedAt: deliveredAt, podName: collect ? undefined : "Site foreman",
-        receipt: { at: deliveredAt, by: crewOf(roofer), allGood: true },
-      });
-      for (const l of lines) {
-        movements.push({ id: nid("m"), at: deliveredAt, supplierId: SUPPLIER_ID, sku: l.sku, qty: -l.qty, kind: "dispatch", ref: id, by: "h-yard" });
-        dispatched.set(l.sku, (dispatched.get(l.sku) ?? 0) + l.qty);
+  // Roofers who usually buy from each supplier (weighted by size), plus everyone else occasionally.
+  const pool = (sup: string) => {
+    const own = ROOFER_SPECS.filter((x) => x[4] === sup);
+    return () => {
+      const list = own.length && r() < 0.75 ? own : ROOFER_SPECS;
+      const total = list.reduce((t, x) => t + x[5], 0);
+      let n = r() * total;
+      for (const x of list) if ((n -= x[5]) <= 0) return x[0];
+      return list[0][0];
+    };
+  };
+
+  // ---- 60 days of completed orders per supplier ----
+  for (const s of SUPPLIERS) {
+    const whoOrders = pool(s.id);
+    const kits = KITS.map((k) => k.filter(([sku]) => has(s.id, sku))).filter((k) => k.length >= 2);
+    for (let d = 60; d >= 1; d--) {
+      const day = now - d * DAY;
+      const wd = new Date(day).getUTCDay();
+      if (wd === 0) continue; // Sundays closed
+      const n = Math.round((wd === 6 ? 1 : 2 + r() * 3) * s.volume);
+      for (let i = 0; i < n; i++) {
+        const roofer = whoOrders();
+        // Later weeks lean towards the slate kit so the demo shows rising slate demand.
+        const kit = d < 18 && r() < 0.35 && kits[0] ? kits[0] : pick(kits);
+        const scale = 0.6 + r() * 0.9;
+        const lines: OrderLine[] = kit.map(([sku, q]) => {
+          const qty = Math.max(1, Math.round((q * scale) / (q >= 100 ? 50 : 1)) * (q >= 100 ? 50 : 1));
+          return { sku, qty, picked: qty, pickedBy: uid(s.id, "yard"), received: qty };
+        });
+        const at = new Date(day + (7 + r() * 8) * 3_600_000).toISOString();
+        const deliveredAt = new Date(Date.parse(at) + (2 + r() * 20) * 3_600_000).toISOString();
+        const collect = r() < 0.25;
+        const id = `${s.code}-${++orderNo}`;
+        orders.push({
+          id, supplierId: s.id, rooferId: roofer, placedBy: crewOf(roofer), channel: r() < 0.7 ? "app" : "phone",
+          jobRef: `${roofer.slice(0, 3).toUpperCase()}-${200 + Math.floor(r() * 300)}`, siteAddress: `${1 + Math.floor(r() * 90)} ${pick(STREETS)}`,
+          fulfilment: collect ? "collect" : "delivery", neededBy: ymd(Date.parse(deliveredAt)), window: "any", notes: "",
+          status: collect ? "collected" : "delivered", lines,
+          events: [
+            { at, by: crewOf(roofer), kind: "submitted", text: "Order placed" },
+            { at: deliveredAt, by: uid(s.id, collect ? "counter" : "driver"), kind: collect ? "collected" : "delivered", text: collect ? "Collected from the yard" : "Delivered to site" },
+          ],
+          createdAt: at, updatedAt: deliveredAt, podName: collect ? undefined : "Site foreman",
+          receipt: { at: deliveredAt, by: crewOf(roofer), allGood: true },
+        });
+        for (const l of lines) movements.push({ id: nid("m"), at: deliveredAt, supplierId: s.id, sku: l.sku, qty: -l.qty, kind: "dispatch", ref: id, by: uid(s.id, "yard") });
       }
     }
   }
 
-  // ---- opening stock 61 days ago = target end level + everything that went out (minus mid-period restocks) ----
-  const open = now - 61 * DAY;
-  // End stock is set relative to real demand: most items healthy, a few deliberately low/out so the reorder screen has work.
-  const HEALTH: Record<string, number> = { "MB-PERMO": 0.5, "LD-C5-450": 0.6, "SF-UPVC-300": 0.7, "GR-MAT450": 0.8 };
-  for (const s of SPECS) {
-    const [sku, , , , , , minLevel, leadDays, pack] = s;
-    const out = dispatched.get(sku) ?? 0;
-    const perDay = out / 60;
-    const point = Math.max(minLevel, Math.ceil(perDay * (leadDays + 7)));
-    const end = sku === "SL-WE-5025" ? 260 : Math.round(point * (HEALTH[sku] ?? 2.2 + ((sku.length * 7) % 10) / 10)); // 260 Welsh = the short pick in the live demo order
-    // Pretend one restock arrived 30 days ago, never more than keeps the running balance ≥ 0 before it landed.
-    const outAfter = movements.filter((m) => m.sku === sku && m.kind === "dispatch" && Date.parse(m.at) >= now - 30 * DAY).reduce((t, m) => t - m.qty, 0);
-    const restock = out > end * 2 ? Math.min(Math.round(out / 2 / pack) * pack, Math.floor((end + outAfter) / pack) * pack) : 0;
-    movements.unshift({ id: nid("m"), at: new Date(open).toISOString(), supplierId: SUPPLIER_ID, sku, qty: end + out - restock, kind: "opening", by: "h-manager", note: "Opening stock count" });
-    if (restock) movements.push({ id: nid("m"), at: new Date(now - 30 * DAY).toISOString(), supplierId: SUPPLIER_ID, sku, qty: restock, kind: "receive", ref: "PO-1990", by: "h-yard", note: "Delivery from manufacturer" });
-  }
-
-  // ---- live orders, one or more in every state ----
-  const live = (o: Partial<Order> & { rooferId: string; lines: OrderLine[]; status: Order["status"]; hoursAgo: number }) => {
+  // ---- live orders ----
+  const live = (o: Partial<Order> & { supplierId?: string; rooferId: string; lines: OrderLine[]; status: Order["status"]; hoursAgo: number }) => {
+    const sup = o.supplierId ?? SUPPLIER_ID;
     const created = new Date(now - o.hoursAgo * 3_600_000).toISOString();
-    const id = `HR-${++orderNo}`;
+    const id = `${codeOf(sup)}-${++orderNo}`;
     const { hoursAgo: _h, ...rest } = o;
     void _h;
     const order: Order = {
-      id, supplierId: SUPPLIER_ID, placedBy: crewOf(o.rooferId), channel: "app", jobRef: "", siteAddress: "", fulfilment: "delivery",
+      id, supplierId: sup, placedBy: crewOf(o.rooferId), channel: "app", jobRef: "", siteAddress: "", fulfilment: "delivery",
       neededBy: ymd(now + DAY), window: "am", notes: "", events: [{ at: created, by: o.placedBy ?? crewOf(o.rooferId), kind: "submitted", text: "Order placed" }],
       createdAt: created, updatedAt: created, ...rest,
     };
     orders.push(order);
+    if (order.status === "dispatched") for (const l of order.lines) movements.push({ id: nid("m"), at: new Date(now - 1.5 * 3_600_000).toISOString(), supplierId: sup, sku: l.sku, qty: -(l.picked ?? l.qty), kind: "dispatch", ref: id, by: uid(sup, "driver") });
     return order;
   };
+
+  // Healeys: a hand-written story with one order in every state (used when showing Healeys the demo).
   live({ rooferId: "jc", status: "submitted", hoursAgo: 0.2, jobRef: "JC-512 Re-slate", siteAddress: "14 Annan Road, Dumfries", neededBy: ymd(now + DAY), window: "am",
     notes: "Crane off-load please, narrow lane", lines: [{ sku: "SL-SP-5025", qty: 1500 }, { sku: "BT-2550-48", qty: 70 }, { sku: "NL-CU-38", qty: 8 }, { sku: "MB-PERMO", qty: 3 }, { sku: "RD-HR-GY", qty: 14 }] });
   live({ rooferId: "nith", status: "submitted", hoursAgo: 1.4, channel: "phone", placedBy: "h-counter", jobRef: "Farmhouse porch", siteAddress: "Drumlanrig Street, Thornhill", neededBy: ymd(now), window: "pm",
@@ -195,9 +226,9 @@ export function seedDb(now: number): Db {
   const acc = live({ rooferId: "solway", status: "accepted", hoursAgo: 3, jobRef: "SR-88 Gutters", siteAddress: "22 Queensberry Street, Annan", neededBy: ymd(now + DAY), window: "any",
     lines: [{ sku: "GT-HR-112", qty: 12 }, { sku: "GT-UNION", qty: 12 }, { sku: "DP-68-25", qty: 4 }, { sku: "FS-UPVC-225", qty: 8 }, { sku: "SF-UPVC-300", qty: 8 }] });
   acc.events.push({ at: new Date(now - 2.5 * 3_600_000).toISOString(), by: "h-counter", kind: "accepted", text: "Order accepted" });
-  const pick = live({ rooferId: "jc", status: "picking", hoursAgo: 20, jobRef: "JC-509 Flat roof", siteAddress: "3 Mill Road, Dalbeattie", neededBy: ymd(now), window: "pm",
+  const pk = live({ rooferId: "jc", status: "picking", hoursAgo: 20, jobRef: "JC-509 Flat roof", siteAddress: "3 Mill Road, Dalbeattie", neededBy: ymd(now), window: "pm",
     lines: [{ sku: "GR-RESIN", qty: 3, picked: 3, pickedBy: "h-yard" }, { sku: "GR-TOPCT", qty: 2 }, { sku: "GR-MAT450", qty: 1 }, { sku: "GR-TRIM", qty: 10 }, { sku: "OSB3-18", qty: 10, picked: 10, pickedBy: "h-yard" }] });
-  pick.events.push({ at: new Date(now - 19 * 3_600_000).toISOString(), by: "h-counter", kind: "accepted", text: "Order accepted" }, { at: new Date(now - 2 * 3_600_000).toISOString(), by: "h-yard", kind: "picking", text: "Picking started" });
+  pk.events.push({ at: new Date(now - 19 * 3_600_000).toISOString(), by: "h-counter", kind: "accepted", text: "Order accepted" }, { at: new Date(now - 2 * 3_600_000).toISOString(), by: "h-yard", kind: "picking", text: "Picking started" });
   const sub = live({ rooferId: "nith", status: "picking", hoursAgo: 26, jobRef: "Church roof repair", siteAddress: "St Michael Street, Dumfries", neededBy: ymd(now + 2 * DAY), window: "am",
     lines: [{ sku: "SL-WE-5025", qty: 300, picked: 260, pickedBy: "h-yard", sub: { sku: "SL-SP-5025", qty: 40, status: "proposed", note: "Only 260 Welsh in the yard — 40 Spanish heavy to finish the back slope?" } }, { sku: "HK-SS-100", qty: 1, picked: 1, pickedBy: "h-yard" }] });
   sub.events.push({ at: new Date(now - 4 * 3_600_000).toISOString(), by: "h-yard", kind: "sub", text: "Substitute proposed for Welsh slate 500×250 — waiting for roofer" });
@@ -207,24 +238,63 @@ export function seedDb(now: number): Db {
   const out = live({ rooferId: "jc", status: "dispatched", hoursAgo: 28, jobRef: "JC-506 Tile roof", siteAddress: "41 Moffat Road, Lockerbie", neededBy: ymd(now), window: "am", van: "Van 1",
     lines: [{ sku: "TL-MOD-SG", qty: 500, picked: 500 }, { sku: "BT-2538-48", qty: 40, picked: 40 }, { sku: "VG-DRY-UNI", qty: 14, picked: 14 }, { sku: "RD-DRY-6M", qty: 1, picked: 1 }] });
   out.events.push({ at: new Date(now - 1.5 * 3_600_000).toISOString(), by: "h-driver", kind: "dispatched", text: "Out for delivery on Van 1" });
-  for (const l of out.lines) movements.push({ id: nid("m"), at: new Date(now - 1.5 * 3_600_000).toISOString(), supplierId: SUPPLIER_ID, sku: l.sku, qty: -l.qty, kind: "dispatch", ref: out.id, by: "h-driver" });
-  // A delivered order the roofer still has to check in, and one with a reported problem.
-  const last = orders.filter((o) => o.status === "delivered" && o.rooferId === "jc").at(-1);
+
+  // Every other supplier: a few live orders in random states.
+  const STATES: Order["status"][] = ["submitted", "submitted", "accepted", "picking", "ready", "dispatched"];
+  for (const s of SUPPLIERS.filter((x) => x.id !== SUPPLIER_ID)) {
+    const whoOrders = pool(s.id);
+    const kits = KITS.map((k) => k.filter(([sku]) => has(s.id, sku))).filter((k) => k.length >= 2);
+    for (const status of STATES) {
+      const roofer = whoOrders();
+      const started = ["picking", "ready", "dispatched"].includes(status);
+      const lines: OrderLine[] = pick(kits).map(([sku, q]) => {
+        const qty = Math.max(1, Math.round((q * (0.5 + r())) / (q >= 100 ? 50 : 1)) * (q >= 100 ? 50 : 1));
+        return started && (status !== "picking" || r() < 0.5) ? { sku, qty, picked: qty, pickedBy: uid(s.id, "yard") } : { sku, qty };
+      });
+      const o = live({ supplierId: s.id, rooferId: roofer, status, hoursAgo: status === "submitted" ? 0.3 + r() * 2 : 4 + r() * 30, jobRef: `${roofer.slice(0, 3).toUpperCase()}-${500 + Math.floor(r() * 99)}`,
+        siteAddress: `${1 + Math.floor(r() * 90)} ${pick(STREETS)}`, neededBy: ymd(now + Math.floor(r() * 3) * DAY), window: pick(["am", "pm", "any"] as const), lines, fulfilment: status === "ready" && r() < 0.5 ? "collect" : "delivery", van: status === "dispatched" ? "Van 1" : undefined });
+      if (o.fulfilment === "collect") o.siteAddress = "Collect from yard";
+      if (status !== "submitted") o.events.push({ at: new Date(Date.parse(o.createdAt) + 3_600_000).toISOString(), by: uid(s.id, "counter"), kind: "accepted", text: "Order accepted" });
+      if (status === "dispatched") o.events.push({ at: new Date(now - 1.5 * 3_600_000).toISOString(), by: uid(s.id, "driver"), kind: "dispatched", text: "Out for delivery on Van 1" });
+    }
+  }
+
+  // A delivered order JC still has to check in, and one with a reported problem.
+  const last = orders.filter((o) => o.status === "delivered" && o.rooferId === "jc" && o.supplierId === SUPPLIER_ID).at(-1);
   if (last) { last.receipt = undefined; last.updatedAt = new Date(now - 5 * 3_600_000).toISOString(); }
-  const bad = orders.filter((o) => o.status === "delivered" && o.rooferId === "solway").at(-1);
+  const bad = orders.filter((o) => o.status === "delivered" && o.rooferId === "solway" && o.supplierId === SUPPLIER_ID).at(-1);
   if (bad) {
     bad.issue = { open: true, text: "2 ridge tiles cracked on arrival", at: new Date(now - 26 * 3_600_000).toISOString() };
     bad.receipt = { at: bad.issue.at, by: crewOf("solway"), allGood: false, note: bad.issue.text };
   }
 
+  // ---- opening stock 61 days ago = target stock today + everything that went out (minus one mid-period restock) ----
+  const open = now - 61 * DAY;
+  const openings: Movement[] = [];
+  for (const s of SUPPLIERS) {
+    // Most items healthy; a few deliberately low/out so the reorder screens have work.
+    const low = s.id === SUPPLIER_ID ? { "MB-PERMO": 0.5, "LD-C5-450": 0.6, "SF-UPVC-300": 0.7, "GR-MAT450": 0.8 } as Record<string, number>
+      : Object.fromEntries(products.filter((p) => p.supplierId === s.id).filter(() => r() < 0.12).map((p) => [p.sku, 0.4 + r() * 0.5]));
+    for (const p of products.filter((x) => x.supplierId === s.id)) {
+      const mine = movements.filter((m) => m.supplierId === s.id && m.sku === p.sku && m.kind === "dispatch");
+      const outQty = mine.reduce((t, m) => t - m.qty, 0);
+      const point = Math.max(p.minLevel, Math.ceil((outQty / 60) * (p.leadDays + 7)));
+      const end = s.id === SUPPLIER_ID && p.sku === "SL-WE-5025" ? 260 : Math.round(point * (low[p.sku] ?? 2.2 + ((p.sku.length * 7) % 10) / 10)); // 260 Welsh = the short pick in Healeys' story
+      const outAfter = mine.filter((m) => Date.parse(m.at) >= now - 30 * DAY).reduce((t, m) => t - m.qty, 0);
+      const restock = outQty > end * 2 ? Math.min(Math.round(outQty / 2 / p.restockPack) * p.restockPack, Math.floor((end + outAfter) / p.restockPack) * p.restockPack) : 0;
+      openings.push({ id: nid("m"), at: new Date(open).toISOString(), supplierId: s.id, sku: p.sku, qty: end + outQty - restock, kind: "opening", by: uid(s.id, "manager"), note: "Opening stock count" });
+      if (restock) movements.push({ id: nid("m"), at: new Date(now - 30 * DAY).toISOString(), supplierId: s.id, sku: p.sku, qty: restock, kind: "receive", ref: "PO-1990", by: uid(s.id, "yard"), note: "Delivery from manufacturer" });
+    }
+  }
+
   const db: Db = {
-    version: 1, rev: 0, seededAt: new Date(now).toISOString(), orgs: structuredClone(orgs), users: structuredClone(users), products, movements, orders,
+    version: 1, rev: 0, seededAt: new Date(now).toISOString(), orgs: structuredClone(orgs), users: structuredClone(users), products, movements: [...openings, ...movements], orders,
     purchaseOrders: [
       { id: "PO-2001", supplierId: SUPPLIER_ID, vendor: "Klöber", lines: [{ sku: "MB-PERMO", qty: 8 }], status: "sent", createdAt: new Date(now - 3 * DAY).toISOString(), expectedAt: ymd(now + 4 * DAY), by: "h-manager" },
     ],
     notifications: [],
     counters: { order: orderNo, po: 2001, id: idNo },
   };
-  autoDraft(db, SUPPLIER_ID, now);
+  for (const s of SUPPLIERS) autoDraft(db, s.id, now);
   return db;
 }

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/auth";
 import { stockRows, COVER_TARGET_DAYS, SAFETY_DAYS } from "@/lib/engine";
-import { productOf } from "@/lib/views";
+import { elsewhere, productOf } from "@/lib/views";
+import { milesLabel } from "@/lib/geo";
 import { num, when } from "@/lib/format";
 import { clock } from "@/lib/format";
 import { Badge, Card, Empty, btnDanger } from "@/components/ui";
@@ -30,7 +31,7 @@ export default async function Reorder() {
             <ApprovePo id={po.id} lines={po.lines.map((l) => {
               const r = row(l.sku);
               const p = productOf(db, org.id, l.sku);
-              return { sku: l.sku, name: p?.name ?? l.sku, qty: l.qty, pack: p?.restockPack ?? 1, inYard: r?.onHand ?? 0, left: r?.available ?? 0, reason: r ? `${r.perDay >= 1 ? Math.round(r.perDay) : r.perDay.toFixed(1)}/day · ${p?.leadDays}-day lead time` : "", cost: (p?.price ?? 0) * 0.7 };
+              return { sku: l.sku, name: p?.name ?? l.sku, qty: l.qty, pack: p?.restockPack ?? 1, inYard: r?.onHand ?? 0, left: r?.available ?? 0, reason: r ? `${r.perDay >= 1 ? Math.round(r.perDay) : r.perDay.toFixed(1)}/day · ${p?.leadDays}-day lead time${r.available <= 0 ? (() => { const a = elsewhere(db, org, l.sku)[0]; return a ? ` · in stock at ${a.short} (${milesLabel(a.miles)}) if you need it sooner` : ""; })() : ""}` : "", cost: (p?.price ?? 0) * 0.7 };
             })} />
           </Card>
         )) : <Card><Empty>Nothing needs ordering. Purchase orders appear here automatically when stock runs low.</Empty></Card>}

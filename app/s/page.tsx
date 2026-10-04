@@ -2,7 +2,8 @@ import Link from "next/link";
 import { clock } from "@/lib/format";
 import { requireMe } from "@/lib/auth";
 import { ACCEPT_ALERT_MIN, DAY, RESERVING, stockRows, waitingMinutes, orderValue } from "@/lib/engine";
-import { orderRow } from "@/lib/views";
+import { elsewhere, orderRow } from "@/lib/views";
+import { milesLabel } from "@/lib/geo";
 import { gbp, num, ymd } from "@/lib/format";
 import { Badge, Card, Empty, Stat, btnGhost, btnPrimary } from "@/components/ui";
 import { OrderList } from "@/components/OrderList";
@@ -120,9 +121,20 @@ export default async function SupplierHome() {
   }
 
   // manager
+  const outItems = stock.filter((s) => s.status === "out");
   return (
     <>
       {hello}
+      {outItems.length > 0 && (
+        <div className="mb-5 rounded-xl border border-red-200 bg-bad-tint p-4">
+          <div className="font-semibold text-bad">Out of stock: {outItems.length} item{outItems.length === 1 ? "" : "s"}</div>
+          <ul className="mt-1 space-y-1 text-sm">
+            {outItems.map((s) => { const a = elsewhere(db, org, s.product.sku)[0]; return (
+              <li key={s.product.sku}><Link href={`/s/stock/${s.product.sku}`} className="font-medium underline">{s.product.name}</Link>{s.reserved > 0 ? ` — ${num(s.reserved)} promised to roofers` : ""}{s.onOrder ? ` · ${num(s.onOrder)} on the way` : s.drafted ? " · purchase order waiting for approval" : ""}{a ? <span className="text-good"> · in stock at {a.short} ({milesLabel(a.miles)}, {a.left} left) if you need it sooner</span> : ""}</li>
+            ); })}
+          </ul>
+        </div>
+      )}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="New orders" value={fresh.length} tone={late ? "bad" : undefined} sub={late ? `${late} not accepted ${ACCEPT_ALERT_MIN}+ min` : "all seen"} href="/s/orders" />
         <Stat label="Due today" value={dueToday.length} tone={dueToday.length ? "warn" : undefined} sub="not yet out of the yard" href="/s/orders" />
@@ -149,6 +161,7 @@ export default async function SupplierHome() {
                     <span className="min-w-0">
                       <span className="block font-medium">{s.product.name}</span>
                       <span className="block text-mute">{num(s.available)} available{s.coverDays !== null ? ` · ~${Math.max(0, Math.floor(s.coverDays))} days left` : ""}</span>
+                      {s.status === "out" && (() => { const a = elsewhere(db, org, s.product.sku)[0]; return a ? <span className="block text-xs font-medium text-good">In stock at {a.short} ({milesLabel(a.miles)})</span> : null; })()}
                     </span>
                     <Badge tone={s.status === "out" ? "red" : "amber"}>{s.status === "out" ? "Out" : "Low"}</Badge>
                   </Link>

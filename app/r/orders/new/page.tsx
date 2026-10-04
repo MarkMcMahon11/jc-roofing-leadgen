@@ -1,16 +1,30 @@
 import { requireMe } from "@/lib/auth";
-import { catalogFor } from "@/lib/views";
+import { catalogFor, offersFor } from "@/lib/views";
+import { clock } from "@/lib/format";
 import { OrderBuilder } from "@/components/OrderBuilder";
 
-export default async function NewOrder() {
+export default async function NewOrder({ searchParams }: { searchParams: Promise<{ supplier?: string; sku?: string; qty?: string }> }) {
   const { db, org } = await requireMe("roofer");
-  const supplier = db.orgs.find((o) => o.kind === "supplier")!;
-  const last = db.orders.filter((o) => o.rooferId === org.id && o.status !== "cancelled").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const sp = await searchParams;
+  const suppliers = db.orgs.filter((o) => o.kind === "supplier");
+  const catalogs = Object.fromEntries(suppliers.map((s) => [s.id, catalogFor(db, s.id)]));
+  // Open on: the supplier asked for (from Find materials), else the first trusted supplier, else their usual one.
+  const firstTrusted = org.trusted?.find((id) => catalogs[id]);
+  const initialSupplier = suppliers.some((s) => s.id === sp.supplier) ? sp.supplier! : firstTrusted ?? (org.preferred && catalogs[org.preferred] ? org.preferred : suppliers[0].id);
+  const offers = Object.fromEntries(offersFor(db, org, clock()));
+  const qty = Math.min(100000, Math.max(1, Math.floor(Number(sp.qty) || 1)));
+  const initialCart = sp.sku && catalogs[initialSupplier].some((c) => c.sku === sp.sku) ? { [sp.sku]: qty } : undefined;
+  const lastOrder: Record<string, { sku: string; qty: number }[]> = {};
+  for (const s of suppliers) {
+    const last = db.orders.filter((o) => o.rooferId === org.id && o.supplierId === s.id && o.status !== "cancelled").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    if (last) lastOrder[s.id] = last.lines.map((l) => ({ sku: l.sku, qty: l.qty }));
+  }
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold">New order</h1>
-      <p className="mb-4 text-sm text-mute">Goes straight into {supplier.name}&apos;s system. You&apos;ll see when it&apos;s accepted, picked, on the van and delivered.</p>
-      <OrderBuilder catalog={catalogFor(db, supplier.id)} mode="roofer" base="/r/orders" lastOrder={last?.lines.map((l) => ({ sku: l.sku, qty: l.qty }))} />
+      <p className="mb-4 text-sm text-mute">Goes straight into the supplier&apos;s system. You&apos;ll see when it&apos;s accepted, picked, on the van and delivered — or ready to collect.</p>
+      <OrderBuilder catalogs={catalogs} offers={offers} suppliers={suppliers.map((s) => ({ id: s.id, name: `${org.trusted?.includes(s.id) ? "★ " : ""}${s.name}` }))} initialSupplier={initialSupplier} initialCart={initialCart}
+        mode="roofer" base="/r/orders" lastOrder={lastOrder} />
     </>
   );
 }

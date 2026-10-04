@@ -2,13 +2,14 @@ import type { Db, Order, Org, User } from "./types";
 import { ACCEPT_ALERT_MIN, orderValue, waitingMinutes } from "./engine";
 
 export type OrderRow = {
-  id: string; roofer: string; rooferColor: string; jobRef: string; site: string; status: Order["status"]; neededBy: string; window: Order["window"];
+  id: string; roofer: string; rooferColor: string; supplier: string; supplierColor: string; jobRef: string; site: string; status: Order["status"]; neededBy: string; window: Order["window"];
   fulfilment: Order["fulfilment"]; value: number; lines: number; channel: Order["channel"]; createdAt: string; updatedAt: string; van?: string;
   flags: string[]; // short human warnings
 };
 
 export function orderRow(db: Db, o: Order, now = Date.now()): OrderRow {
   const roofer = db.orgs.find((x) => x.id === o.rooferId);
+  const supplier = db.orgs.find((x) => x.id === o.supplierId);
   const flags: string[] = [];
   const w = waitingMinutes(o, now);
   if (w >= ACCEPT_ALERT_MIN) flags.push(`Not accepted for ${w >= 120 ? `${Math.round(w / 60)} h` : `${w} min`}`);
@@ -19,7 +20,7 @@ export function orderRow(db: Db, o: Order, now = Date.now()): OrderRow {
   if (o.status === "ready" && o.fulfilment === "collect" && now - Date.parse(o.updatedAt) > 3 * 86_400_000) flags.push("Not collected for 3+ days");
   if ((o.status === "delivered" || o.status === "collected") && !o.receipt) flags.push("Not checked in");
   return {
-    id: o.id, roofer: roofer?.short ?? o.rooferId, rooferColor: roofer?.color ?? "#555", jobRef: o.jobRef, site: o.siteAddress, status: o.status, neededBy: o.neededBy,
+    id: o.id, roofer: roofer?.short ?? o.rooferId, rooferColor: roofer?.color ?? "#555", supplier: supplier?.short ?? o.supplierId, supplierColor: supplier?.color ?? "#555", jobRef: o.jobRef, site: o.siteAddress, status: o.status, neededBy: o.neededBy,
     window: o.window, fulfilment: o.fulfilment, value: orderValue(o, db.products), lines: o.lines.length, channel: o.channel, createdAt: o.createdAt, updatedAt: o.updatedAt, van: o.van, flags,
   };
 }
@@ -45,4 +46,36 @@ export function catalogFor(db: Db, supplierId: string) {
       sku: s.product.sku, name: s.product.name, category: s.product.category, unit: s.product.unit, price: s.product.price,
       avail: (s.available <= 0 ? "out" : s.status === "low" ? "low" : "in") as "in" | "low" | "out", left: Math.max(0, s.available),
     }));
+}
+
+import { milesBetween } from "./geo";
+export type Offer = { supplierId: string; name: string; short: string; color: string; town: string; price: number; left: number; onOrder: number; miles: number | null; trusted: boolean; unit: string };
+
+/** Every supplier's offer for every product, from one roofer's point of view (distance from their town, trusted flag). */
+export function offersFor(db: Db, roofer: Org, now = Date.now()): Map<string, Offer[]> {
+  const out = new Map<string, Offer[]>();
+  for (const s of db.orgs.filter((o) => o.kind === "supplier")) {
+    for (const r of stockRows(db, s.id, now)) {
+      const arr = out.get(r.product.sku) ?? [];
+      arr.push({ supplierId: s.id, name: s.name, short: s.short, color: s.color, town: s.town, price: r.product.price, left: Math.max(0, r.available), onOrder: r.onOrder, miles: milesBetween(roofer.town, s.town), trusted: !!roofer.trusted?.includes(s.id), unit: r.product.unit });
+      out.set(r.product.sku, arr);
+    }
+  }
+  return out;
+}
+
+/** Best place to get `qty` of an item: trusted suppliers with enough first, then the nearest with enough, then cheapest. */
+export function rankOffers(offers: Offer[], qty: number): Offer[] {
+  const enough = (o: Offer) => (o.left >= Math.max(1, qty) ? 0 : 1);
+  return [...offers].sort((a, b) => enough(a) - enough(b) || Number(b.trusted) - Number(a.trusted) || (a.miles ?? 999) - (b.miles ?? 999) || a.price - b.price);
+}
+
+/** Other suppliers on the network that have this item in stock, nearest first (for a yard that has run out). */
+export function elsewhere(db: Db, supplier: Org, sku: string, now = Date.now()) {
+  return db.orgs
+    .filter((o) => o.kind === "supplier" && o.id !== supplier.id)
+    .map((o) => ({ org: o, row: stockRows(db, o.id, now).find((r) => r.product.sku === sku), miles: milesBetween(supplier.town, o.town) }))
+    .filter((x) => x.row && x.row.available > 0)
+    .sort((a, b) => (a.miles ?? 999) - (b.miles ?? 999))
+    .map((x) => ({ id: x.org.id, short: x.org.short, color: x.org.color, miles: x.miles, left: x.row!.available, price: x.row!.product.price }));
 }

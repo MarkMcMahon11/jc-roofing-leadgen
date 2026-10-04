@@ -3,7 +3,12 @@
 // On-hand stock is never stored: it is the sum of the ledger per (supplier, sku).
 
 export type OrgKind = "roofer" | "supplier" | "platform";
-export type Org = { id: string; kind: OrgKind; name: string; short: string; town: string; phone: string; color: string };
+export type Org = {
+  id: string; kind: OrgKind; name: string; short: string; town: string; phone: string; color: string;
+  code?: string; // supplier's order-number prefix, e.g. "HR" → HR-1042
+  preferred?: string; // roofer's usual supplier (pre-selected when ordering)
+  trusted?: string[]; // roofer's trusted suppliers (account holders): ordered from first, shown first
+};
 
 export type RooferRole = "owner" | "office" | "crew";
 export type SupplierRole = "manager" | "counter" | "yard" | "driver";

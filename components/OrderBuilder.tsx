@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { placeOrder } from "@/lib/actions";
 import { estimate, KIT_LABEL, type KitType } from "@/lib/kits";
+import type { Offer } from "@/lib/views";
 import { Badge, Card, btnGhost, btnPrimary, field, input, label, linkBtn } from "./ui";
 
 export type CatalogItem = { sku: string; name: string; category: string; unit: string; price: number; avail: "in" | "low" | "out"; left: number };
@@ -11,10 +12,14 @@ export type CatalogItem = { sku: string; name: string; category: string; unit: s
 const gbp = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "GBP" });
 const tomorrow = () => new Date(clock() + 86_400_000).toISOString().slice(0, 10);
 
-export function OrderBuilder({ catalog, roofers, mode, base, lastOrder }: {
-  catalog: CatalogItem[]; roofers?: { id: string; name: string }[]; mode: "roofer" | "counter"; base: string; lastOrder?: { sku: string; qty: number }[];
+export function OrderBuilder({ catalog: single, catalogs, offers, suppliers, initialSupplier, initialCart, roofers, mode, base, lastOrder }: {
+  catalog?: CatalogItem[]; catalogs?: Record<string, CatalogItem[]>; offers?: Record<string, Offer[]>; suppliers?: { id: string; name: string }[]; initialSupplier?: string; initialCart?: Record<string, number>;
+  roofers?: { id: string; name: string }[]; mode: "roofer" | "counter"; base: string; lastOrder?: Record<string, { sku: string; qty: number }[]>;
 }) {
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const [supplierId, setSupplierId] = useState(initialSupplier ?? suppliers?.[0]?.id ?? "");
+  const catalog = useMemo(() => single ?? catalogs?.[supplierId] ?? [], [single, catalogs, supplierId]);
+  const last = lastOrder?.[supplierId]?.filter((l) => catalog.some((c) => c.sku === l.sku));
+  const [cart, setCart] = useState<Record<string, number>>(initialCart ?? {});
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
   const [f, setF] = useState({ rooferId: roofers?.[0]?.id ?? "", channel: "phone", jobRef: "", siteAddress: "", fulfilment: "delivery" as "delivery" | "collect", neededBy: tomorrow(), window: "am" as "am" | "pm" | "any", notes: "" });
@@ -23,6 +28,12 @@ export function OrderBuilder({ catalog, roofers, mode, base, lastOrder }: {
   const [pending, start] = useTransition();
   const router = useRouter();
 
+  /** Best other supplier that has `qty` of this item in stock: trusted first, then nearest, then cheapest. */
+  const altFor = (sku: string, qty: number) => {
+    const list = (offers?.[sku] ?? []).filter((o) => o.supplierId !== supplierId && o.left >= Math.max(1, qty));
+    return list.sort((a, b) => Number(b.trusted) - Number(a.trusted) || (a.miles ?? 999) - (b.miles ?? 999) || a.price - b.price)[0];
+  };
+  const miles = (m: number | null) => (m === null ? "" : m <= 1 ? "same town" : `${m} mi`);
   const cats = useMemo(() => ["All", ...new Set(catalog.map((c) => c.category))], [catalog]);
   const shown = catalog.filter((c) => (cat === "All" || c.category === cat) && (!q || `${c.name} ${c.sku}`.toLowerCase().includes(q.toLowerCase())));
   const lines = Object.entries(cart).filter(([, n]) => n > 0);
@@ -33,7 +44,7 @@ export function OrderBuilder({ catalog, roofers, mode, base, lastOrder }: {
   const submit = () => {
     setErr("");
     start(async () => {
-      const r = await placeOrder({ ...f, channel: mode === "counter" ? (f.channel as "phone") : "app", rooferId: mode === "counter" ? f.rooferId : undefined, lines: lines.map(([sku, qty]) => ({ sku, qty })) });
+      const r = await placeOrder({ ...f, supplierId: mode === "roofer" ? supplierId : undefined, channel: mode === "counter" ? (f.channel as "phone") : "app", rooferId: mode === "counter" ? f.rooferId : undefined, lines: lines.map(([sku, qty]) => ({ sku, qty })) });
       if (!r.ok) setErr(r.error);
       else router.push(`${base}/${r.id}`);
     });
@@ -42,16 +53,31 @@ export function OrderBuilder({ catalog, roofers, mode, base, lastOrder }: {
   return (
     <div className="grid grid-cols-1 gap-5 pb-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">
       <div className="min-w-0 space-y-5">
+        {suppliers && suppliers.length > 1 && (
+          <Card>
+            <label className={label} htmlFor="sup">Order from</label>
+            <select id="sup" className={input} value={supplierId} onChange={(e) => {
+              const next = e.target.value;
+              const nextCat = catalogs?.[next] ?? [];
+              setSupplierId(next);
+              // keep what this supplier also sells; drop the rest
+              setCart((c) => Object.fromEntries(Object.entries(c).filter(([sku]) => nextCat.some((x) => x.sku === sku))));
+            }}>
+              {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+            <p className="mt-1 text-xs text-mute">Not sure who has it cheapest? Use <a href="/r/find" className="font-semibold text-brand">Find materials</a> to compare every supplier.</p>
+          </Card>
+        )}
         <Card title="Quick estimate from the roof">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto] sm:items-end">
             <div className="col-span-2 min-w-0 sm:col-span-1"><label className={label} htmlFor="kt">Job type</label>
               <select id="kt" className={input} value={kit.type} onChange={(e) => setKit({ ...kit, type: e.target.value as KitType })}>{Object.entries(KIT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label className={label} htmlFor="ka">{kit.type === "gutters" ? "Gutter m" : "Roof m²"}</label><input id="ka" inputMode="decimal" className={input} value={kit.area} onChange={(e) => setKit({ ...kit, area: e.target.value })} /></div>
             <div><label className={label} htmlFor="kr">{kit.type === "gutters" ? "Downpipes" : "Ridge m"}</label><input id="kr" inputMode="decimal" className={input} value={kit.ridge} onChange={(e) => setKit({ ...kit, ridge: e.target.value })} /></div>
-            <button className={`${btnGhost} col-span-2 sm:col-span-1`} disabled={!Number(kit.area)} onClick={() => add(estimate(kit.type, Number(kit.area), Number(kit.ridge) || 0))}>Add to order</button>
+            <button className={`${btnGhost} col-span-2 sm:col-span-1`} disabled={!Number(kit.area)} onClick={() => add(estimate(kit.type, Number(kit.area), Number(kit.ridge) || 0).filter((l) => catalog.some((c) => c.sku === l.sku)))}>Add to order</button>
           </div>
           <p className="mt-2 text-xs text-mute">Rough quantities with waste allowance. Check them before you send.</p>
-          {lastOrder && lastOrder.length > 0 && <button className={`${linkBtn} mt-1 font-semibold text-brand`} onClick={() => add(lastOrder)}>↻ Repeat my last order</button>}
+          {last && last.length > 0 && <button className={`${linkBtn} mt-1 font-semibold text-brand`} onClick={() => add(last)}>↻ Repeat my last order from this supplier</button>}
         </Card>
 
         <Card title="Materials">
@@ -66,8 +92,16 @@ export function OrderBuilder({ catalog, roofers, mode, base, lastOrder }: {
                   <div className="font-medium"><span className="mr-1.5 whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{c.sku}</span>{c.name}</div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-mute">
                     <span>{gbp(c.price)} / {c.unit}</span>
-                    {c.avail === "in" ? <Badge tone="green">In stock</Badge> : c.avail === "low" ? <Badge tone="amber">Only {c.left} left</Badge> : <Badge tone="red">Out — we&apos;ll confirm a date</Badge>}
+                    {c.avail === "in" ? <Badge tone="green">In stock</Badge> : c.avail === "low" ? <Badge tone="amber">Only {c.left} left</Badge> : <Badge tone="red">Out of stock here</Badge>}
                   </div>
+                  {c.avail !== "in" && offers && (() => {
+                    const alt = altFor(c.sku, Math.max(cart[c.sku] ?? 0, c.avail === "out" ? 1 : c.left + 1));
+                    return alt ? (
+                      <a href={`/r/orders/new?supplier=${alt.supplierId}&sku=${encodeURIComponent(c.sku)}&qty=${Math.max(1, cart[c.sku] ?? 1)}`} className="mt-1 inline-flex min-h-8 items-center rounded-md bg-good-tint px-2 text-xs font-semibold text-good">
+                        In stock at {alt.short}{alt.trusted ? " ★" : ""} · {miles(alt.miles)} · £{alt.price.toFixed(2)} → order there
+                      </a>
+                    ) : null;
+                  })()}
                 </div>
                 <input aria-label={`Quantity of ${c.name}`} inputMode="numeric" className={`${field("w-24")} shrink-0 text-right`} value={cart[c.sku] || ""} placeholder="0" onChange={(e) => setQty(c.sku, Number(e.target.value.replace(/\D/g, "")))} />
               </li>
@@ -82,10 +116,17 @@ export function OrderBuilder({ catalog, roofers, mode, base, lastOrder }: {
             <ul className="mb-4 space-y-1.5 text-sm">
               {lines.map(([sku, n]) => {
                 const c = catalog.find((x) => x.sku === sku)!;
+                const short = n > c.left;
+                const alt = short && offers ? altFor(sku, n) : undefined;
                 return (
-                  <li key={sku} className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate">{n} × {c.name}</span>
+                  <li key={sku} className="flex flex-wrap items-center justify-between gap-x-2">
+                    <span className={`min-w-0 flex-1 truncate ${short ? "text-warn" : ""}`}>{n} × {c.name}</span>
                     <button className="-my-2 min-h-10 shrink-0 px-2 text-xs font-medium text-bad" onClick={() => setQty(sku, 0)} aria-label={`Remove ${c.name}`}>Remove</button>
+                    {short && (
+                      <span className="w-full text-xs text-warn">
+                        {c.left > 0 ? `Only ${c.left} here` : "Out of stock here"}{alt ? <> — <a className="font-semibold text-good underline" href={`/r/orders/new?supplier=${alt.supplierId}&sku=${encodeURIComponent(sku)}&qty=${n}`}>{alt.short}{alt.trusted ? " ★" : ""} has {n} in stock ({miles(alt.miles)}, £{alt.price.toFixed(2)})</a></> : ". The supplier will confirm a date."}
+                      </span>
+                    )}
                   </li>
                 );
               })}
