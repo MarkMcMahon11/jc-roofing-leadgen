@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Result } from "@/lib/actions";
 import { addMessage, confirmReceipt, moveOrder, pickLine, proposeSub, resolveIssue } from "@/lib/actions";
-import { btnDanger, btnGhost, btnPrimary, input } from "./ui";
+import { btnDanger, btnGhost, btnPrimary, field, input, linkBtn } from "./ui";
 
 function useAct() {
   const [pending, start] = useTransition();
@@ -33,7 +33,7 @@ export function PickLine({ id, idx, qty, picked, reason }: { id: string; idx: nu
     <div className="mt-2 rounded-lg bg-slate-50 p-2.5">
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-sm" htmlFor={`p${idx}`}>Picked</label>
-        <input id={`p${idx}`} inputMode="numeric" className={`${input} w-24`} value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, ""))} />
+        <input id={`p${idx}`} inputMode="numeric" className={field("w-24")} value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, ""))} />
         <button className={picked !== undefined ? btnGhost : btnPrimary} disabled={pending || n === ""} onClick={() => run(() => pickLine(id, idx, Number(n), why))}>
           {picked !== undefined ? "Update" : short ? "Save short pick" : `✓ All ${qty} picked`}
         </button>
@@ -51,12 +51,12 @@ export function SubForm({ id, idx, options }: { id: string; idx: number; options
   const [note, setNote] = useState("");
   const { pending, err, run } = useAct();
   if (!options.length) return null;
-  if (!open) return <button className="mt-1 text-sm font-medium text-brand" onClick={() => setOpen(true)}>Offer a substitute…</button>;
+  if (!open) return <button className={`${linkBtn} text-brand`} onClick={() => setOpen(true)}>Offer a substitute…</button>;
   return (
     <div className="mt-2 space-y-2 rounded-lg border border-edge p-2.5">
       <select className={input} value={sku} onChange={(e) => setSku(e.target.value)}>{options.map((o) => <option key={o.sku} value={o.sku}>{o.name}</option>)}</select>
       <div className="flex gap-2">
-        <input className={`${input} w-28`} inputMode="numeric" placeholder="Qty" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} />
+        <input className={field("w-28")} inputMode="numeric" placeholder="Qty" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} />
         <input className={input} placeholder="Note to roofer" value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
       <div className="flex gap-2">
@@ -97,7 +97,7 @@ export function CancelForm({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
   const [why, setWhy] = useState("");
   const { pending, err, run } = useAct();
-  if (!open) return <button className="text-sm font-medium text-bad" onClick={() => setOpen(true)}>Cancel order…</button>;
+  if (!open) return <button className={`${linkBtn} mt-2 text-bad`} onClick={() => setOpen(true)}>Cancel order…</button>;
   return (
     <div className="space-y-2">
       <input className={input} placeholder="Reason" value={why} onChange={(e) => setWhy(e.target.value)} />
@@ -124,12 +124,15 @@ export function ReceiptForm({ id, lines }: { id: string; lines: { name: string; 
         <div className="space-y-2">
           {lines.map((l, i) => (
             <div key={i} className="flex items-center justify-between gap-2">
-              <span className="min-w-0 truncate">{l.name}</span>
-              <input aria-label={`Received ${l.name}`} className={`${input} w-24`} inputMode="numeric" value={got[i]} onChange={(e) => setGot(got.map((g, j) => (j === i ? e.target.value.replace(/\D/g, "") : g)))} />
+              <span className="min-w-0 flex-1 truncate" title={l.name}>{l.name}</span>
+              <input aria-label={`Received ${l.name}`} className={field("w-24")} inputMode="numeric" value={got[i]} onChange={(e) => setGot(got.map((g, j) => (j === i ? e.target.value.replace(/\D/g, "") : g)))} />
             </div>
           ))}
           <textarea className={`${input} min-h-20 py-2`} placeholder="What's wrong? e.g. 2 ridge tiles cracked, 100 slates short" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button className={btnDanger} disabled={pending} onClick={() => run(() => confirmReceipt(id, false, note, got.map(Number)))}>Report problem to supplier</button>
+          <div className="flex flex-wrap gap-2">
+            <button className={btnDanger} disabled={pending} onClick={() => run(() => confirmReceipt(id, false, note, got.map(Number)))}>Report problem to supplier</button>
+            <button className={btnGhost} onClick={() => setBad(false)}>Back</button>
+          </div>
         </div>
       )}
       <Err e={err} />
@@ -142,7 +145,7 @@ export function ResolveForm({ id }: { id: string }) {
   const { pending, err, run } = useAct();
   return (
     <div className="flex flex-wrap gap-2">
-      <input className={`${input} flex-1`} placeholder="How it's fixed, e.g. 2 ridge tiles on tomorrow's van, credited" value={t} onChange={(e) => setT(e.target.value)} />
+      <input className={field("flex-1")} placeholder="How it's fixed, e.g. 2 ridge tiles on tomorrow's van, credited" value={t} onChange={(e) => setT(e.target.value)} />
       <button className={btnPrimary} disabled={pending} onClick={() => run(() => resolveIssue(id, t))}>Resolve</button>
       <Err e={err} />
     </div>

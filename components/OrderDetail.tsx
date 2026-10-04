@@ -37,7 +37,7 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href={side === "supplier" ? "/s/orders" : "/r/orders"} className="text-sm text-brand">← Orders</Link>
+          <Link href={side === "supplier" ? "/s/orders" : "/r/orders"} className="inline-flex min-h-10 items-center text-sm text-brand">← Orders</Link>
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold">{o.id} <StatusBadge s={o.status} /></h1>
           <p className="text-mute">
             {side === "supplier" ? <span className="font-semibold" style={{ color: roofer.color }}>{roofer.name}</span> : supplier.name} · {o.jobRef}
@@ -68,8 +68,8 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
       )}
       {o.issue && !o.issue.open && <div className="rounded-xl border border-green-200 bg-good-tint p-3 text-sm"><b>Resolved:</b> {o.issue.resolution}</div>}
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className="min-w-0 space-y-5 lg:col-span-2">
           <Card title={o.status === "picking" && side === "supplier" ? "Pick list — tick each line as it's put aside" : "Items"}>
             <ul className="-mx-4 divide-y divide-edge">
               {o.lines.map((l, i) => {
@@ -128,7 +128,7 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
           </Card>
         </div>
 
-        <div className="space-y-5">
+        <div className="order-first min-w-0 space-y-5 lg:order-none">
           <Card title="Next step">
             <NextStep me={me} o={o} blocker={blocker} canManage={canManage} canPick={canPick} />
           </Card>

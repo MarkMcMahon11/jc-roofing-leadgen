@@ -15,8 +15,8 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Yard stock</h1>
-        <form className="ml-auto flex flex-wrap gap-2">
-          <input name="q" defaultValue={q} placeholder="Search item, code, bay" className="min-h-10 w-52 rounded-lg border border-slate-400 bg-white px-3 text-sm" />
+        <form className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+          <input name="q" defaultValue={q} placeholder="Search item, code, bay" className="min-h-10 w-full rounded-lg sm:w-52 border border-slate-400 bg-white px-3 text-sm" />
           <select name="f" defaultValue={f} className="min-h-10 rounded-lg border border-slate-400 bg-white px-2 text-sm"><option value="all">All items</option><option value="low">Low / out only</option></select>
           <button className="min-h-10 rounded-lg border border-edge bg-white px-3 text-sm font-semibold">Go</button>
         </form>
@@ -28,7 +28,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
             const need = r.status !== "ok";
             return (
               <tr key={r.product.sku} className={need ? (r.status === "out" ? "bg-bad-tint/60" : "bg-warn-tint/70") : "hover:bg-slate-50"}>
-                <td className="px-4 py-2.5"><Link href={`/s/stock/${r.product.sku}`} className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{r.product.sku}</Link></td>
+                <td className="px-4 py-2.5"><Link href={`/s/stock/${r.product.sku}`} className="whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{r.product.sku}</Link></td>
                 <td className="px-4 py-2.5"><Link href={`/s/stock/${r.product.sku}`} className="font-medium text-ink hover:text-brand">{r.product.name}</Link><div className="text-xs text-mute">{r.product.location} · {r.product.vendor}</div></td>
                 <td className="px-4 py-2.5 tabular">{num(r.onHand)}</td>
                 <td className="px-4 py-2.5 tabular text-mute">{r.reserved ? num(r.reserved) : "—"}</td>

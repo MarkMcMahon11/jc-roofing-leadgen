@@ -10,7 +10,7 @@ export function SalesView({ s, label = "Sales" }: { s: ReturnType<typeof salesSu
       <ul className="space-y-2 text-sm">
         {rows.map((r) => (
           <li key={r.name}>
-            <div className="flex justify-between gap-2"><span className="truncate">{r.name}</span><span className="tabular font-medium">{gbp(r.value)}</span></div>
+            <div className="flex justify-between gap-2"><span className="min-w-0 truncate">{r.name}</span><span className="tabular font-medium">{gbp(r.value)}</span></div>
             <div className="mt-1 h-2 rounded bg-slate-100"><div className="h-2 rounded bg-brand" style={{ width: `${(r.value / m) * 100}%` }} /></div>
           </li>
         ))}
@@ -34,11 +34,11 @@ export function SalesView({ s, label = "Sales" }: { s: ReturnType<typeof salesSu
         </div>
         <div className="mt-1 flex justify-between text-xs text-mute"><span>{s.daily[0]?.day}</span><span>today</span></div>
       </Card>
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card title="By roofing company">{bars(s.byRoofer)}</Card>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {s.byRoofer.length > 0 && <Card title="By roofing company">{bars(s.byRoofer)}</Card>}
         <Card title="By category">{bars(s.byCat)}</Card>
         <Card title="Top items">
-          <ul className="space-y-1.5 text-sm">{s.topItems.map((i) => <li key={i.name} className="flex justify-between gap-2"><span className="truncate">{i.name}</span><span className="shrink-0 tabular text-mute">{num(i.qty)} · {gbp(i.value)}</span></li>)}</ul>
+          <ul className="space-y-1.5 text-sm">{s.topItems.map((i) => <li key={i.name} className="flex justify-between gap-2"><span className="min-w-0 truncate">{i.name}</span><span className="shrink-0 tabular text-mute">{num(i.qty)} · {gbp(i.value)}</span></li>)}</ul>
         </Card>
       </div>
     </div>

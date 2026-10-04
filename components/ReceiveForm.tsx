@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { receivePo } from "@/lib/actions";
-import { btnPrimary, input } from "./ui";
+import { btnPrimary, field } from "./ui";
 
 export function ReceiveForm({ id, lines }: { id: string; lines: { name: string; qty: number }[] }) {
   const [q, setQ] = useState(lines.map((l) => String(l.qty)));
@@ -13,8 +13,8 @@ export function ReceiveForm({ id, lines }: { id: string; lines: { name: string; 
     <div className="space-y-2">
       {lines.map((l, i) => (
         <div key={i} className="flex items-center justify-between gap-3 text-sm">
-          <span>{l.name} <span className="text-mute">(ordered {l.qty})</span></span>
-          <input aria-label={`Received ${l.name}`} inputMode="numeric" className={`${input} w-28 text-right`} value={q[i]} onChange={(e) => setQ(q.map((x, j) => (j === i ? e.target.value.replace(/\D/g, "") : x)))} />
+          <span className="min-w-0 flex-1">{l.name} <span className="text-mute">(ordered {l.qty})</span></span>
+          <input aria-label={`Received ${l.name}`} inputMode="numeric" className={`${field("w-28")} text-right`} value={q[i]} onChange={(e) => setQ(q.map((x, j) => (j === i ? e.target.value.replace(/\D/g, "") : x)))} />
         </div>
       ))}
       {err && <p role="alert" className="text-sm text-bad">{err}</p>}

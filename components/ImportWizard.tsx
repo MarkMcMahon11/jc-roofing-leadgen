@@ -79,7 +79,7 @@ export function ImportWizard({ ai }: { ai: boolean }) {
                 {rows.map((r, i) => (
                   <tr key={i} className={r.action === "skip" ? "opacity-40" : ""}>
                     <td className="px-4 py-2"><input type="checkbox" className="size-5" aria-label={`Include ${r.name}`} checked={r.action !== "skip"} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, action: e.target.checked ? (x.matchedSku ? "update" : "new") : "skip" } : x)))} /></td>
-                    <td className="px-4 py-2"><span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{r.finalCode}</span>{r.note && <div className="text-[11px] text-mute">{r.note}</div>}</td>
+                    <td className="px-4 py-2"><span className="whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{r.finalCode}</span>{r.note && <div className="text-[11px] text-mute">{r.note}</div>}</td>
                     <td className="px-4 py-2">{r.name} {r.action === "new" ? <Badge tone="green">new</Badge> : r.action === "update" ? <Badge tone="blue">update</Badge> : null}</td>
                     <td className="px-4 py-2 tabular">{r.qty ?? "—"}</td>
                     <td className="px-4 py-2 tabular">{r.price !== undefined ? `£${r.price}` : "—"}</td>

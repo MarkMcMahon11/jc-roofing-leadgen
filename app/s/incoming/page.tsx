@@ -40,7 +40,7 @@ export default async function Incoming() {
                   const reserved = alloc.reduce((s, a) => s + a.qty, 0);
                   return (
                     <li key={l.sku} className="flex flex-wrap items-start gap-3 px-4 py-3">
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{l.sku}</span>
+                      <span className="whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{l.sku}</span>
                       <div className="min-w-0 flex-1">
                         <div className="font-medium">{p?.name ?? l.sku}</div>
                         {alloc.length > 0 ? (

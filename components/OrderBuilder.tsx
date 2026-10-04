@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { placeOrder } from "@/lib/actions";
 import { estimate, KIT_LABEL, type KitType } from "@/lib/kits";
-import { Badge, Card, btnGhost, btnPrimary, input, label } from "./ui";
+import { Badge, Card, btnGhost, btnPrimary, field, input, label, linkBtn } from "./ui";
 
 export type CatalogItem = { sku: string; name: string; category: string; unit: string; price: number; avail: "in" | "low" | "out"; left: number };
 
@@ -40,43 +40,43 @@ export function OrderBuilder({ catalog, roofers, mode, base, lastOrder }: {
   };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
-      <div className="space-y-5">
+    <div className="grid grid-cols-1 gap-5 pb-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">
+      <div className="min-w-0 space-y-5">
         <Card title="Quick estimate from the roof">
-          <div className="grid gap-3 sm:grid-cols-[1fr_7rem_7rem_auto] sm:items-end">
-            <div><label className={label} htmlFor="kt">Job type</label>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto] sm:items-end">
+            <div className="col-span-2 min-w-0 sm:col-span-1"><label className={label} htmlFor="kt">Job type</label>
               <select id="kt" className={input} value={kit.type} onChange={(e) => setKit({ ...kit, type: e.target.value as KitType })}>{Object.entries(KIT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label className={label} htmlFor="ka">{kit.type === "gutters" ? "Gutter m" : "Roof m²"}</label><input id="ka" inputMode="decimal" className={input} value={kit.area} onChange={(e) => setKit({ ...kit, area: e.target.value })} /></div>
             <div><label className={label} htmlFor="kr">{kit.type === "gutters" ? "Downpipes" : "Ridge m"}</label><input id="kr" inputMode="decimal" className={input} value={kit.ridge} onChange={(e) => setKit({ ...kit, ridge: e.target.value })} /></div>
-            <button className={btnGhost} disabled={!Number(kit.area)} onClick={() => add(estimate(kit.type, Number(kit.area), Number(kit.ridge) || 0))}>Add to order</button>
+            <button className={`${btnGhost} col-span-2 sm:col-span-1`} disabled={!Number(kit.area)} onClick={() => add(estimate(kit.type, Number(kit.area), Number(kit.ridge) || 0))}>Add to order</button>
           </div>
           <p className="mt-2 text-xs text-mute">Rough quantities with waste allowance. Check them before you send.</p>
-          {lastOrder && lastOrder.length > 0 && <button className="mt-2 text-sm font-semibold text-brand" onClick={() => add(lastOrder)}>↻ Repeat my last order</button>}
+          {lastOrder && lastOrder.length > 0 && <button className={`${linkBtn} mt-1 font-semibold text-brand`} onClick={() => add(lastOrder)}>↻ Repeat my last order</button>}
         </Card>
 
         <Card title="Materials">
           <div className="mb-3 flex flex-wrap gap-2">
-            <input className={`${input} max-w-xs`} placeholder="Search slates, lead, batten…" value={q} onChange={(e) => setQ(e.target.value)} />
-            <select aria-label="Category" className={`${input} w-auto`} value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c}>{c}</option>)}</select>
+            <input className={`${input} sm:max-w-xs`} placeholder="Search slates, lead, batten…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select aria-label="Category" className={field("w-full sm:w-auto")} value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c}>{c}</option>)}</select>
           </div>
           <ul className="-mx-4 divide-y divide-edge">
             {shown.map((c) => (
               <li key={c.sku} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <div className="font-medium"><span className="mr-1.5 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{c.sku}</span>{c.name}</div>
+                  <div className="font-medium"><span className="mr-1.5 whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{c.sku}</span>{c.name}</div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-mute">
                     <span>{gbp(c.price)} / {c.unit}</span>
-                    {c.avail === "in" ? <Badge tone="green">In stock</Badge> : c.avail === "low" ? <Badge tone="amber">Only {c.left} left</Badge> : <Badge tone="red">Out of stock — order anyway, we&apos;ll confirm a date</Badge>}
+                    {c.avail === "in" ? <Badge tone="green">In stock</Badge> : c.avail === "low" ? <Badge tone="amber">Only {c.left} left</Badge> : <Badge tone="red">Out — we&apos;ll confirm a date</Badge>}
                   </div>
                 </div>
-                <input aria-label={`Quantity of ${c.name}`} inputMode="numeric" className={`${input} w-24 text-right`} value={cart[c.sku] || ""} placeholder="0" onChange={(e) => setQty(c.sku, Number(e.target.value.replace(/\D/g, "")))} />
+                <input aria-label={`Quantity of ${c.name}`} inputMode="numeric" className={`${field("w-24")} shrink-0 text-right`} value={cart[c.sku] || ""} placeholder="0" onChange={(e) => setQty(c.sku, Number(e.target.value.replace(/\D/g, "")))} />
               </li>
             ))}
           </ul>
         </Card>
       </div>
 
-      <div className="lg:sticky lg:top-28 lg:self-start">
+      <div id="order-panel" className="min-w-0 scroll-mt-28 lg:sticky lg:top-28 lg:self-start">
         <Card title={`Order (${lines.length} items)`}>
           {lines.length ? (
             <ul className="mb-4 space-y-1.5 text-sm">
@@ -85,7 +85,7 @@ export function OrderBuilder({ catalog, roofers, mode, base, lastOrder }: {
                 return (
                   <li key={sku} className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate">{n} × {c.name}</span>
-                    <button className="shrink-0 text-xs text-bad" onClick={() => setQty(sku, 0)} aria-label={`Remove ${c.name}`}>Remove</button>
+                    <button className="-my-2 min-h-10 shrink-0 px-2 text-xs font-medium text-bad" onClick={() => setQty(sku, 0)} aria-label={`Remove ${c.name}`}>Remove</button>
                   </li>
                 );
               })}
@@ -117,6 +117,12 @@ export function OrderBuilder({ catalog, roofers, mode, base, lastOrder }: {
           </div>
         </Card>
       </div>
+      {lines.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-edge bg-white px-4 py-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] lg:hidden">
+          <span className="min-w-0 flex-1 text-sm"><b>{lines.length} items</b> · {gbp(total)}</span>
+          <a href="#order-panel" className={btnPrimary}>Review &amp; send ↓</a>
+        </div>
+      )}
     </div>
   );
 }

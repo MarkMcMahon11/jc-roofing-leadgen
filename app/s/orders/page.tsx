@@ -23,10 +23,10 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Orders</h1>
-        <form className="ml-auto flex gap-2"><input name="q" defaultValue={q} placeholder="Search order, job, site, roofer" className="min-h-10 w-56 rounded-lg border border-slate-400 bg-white px-3 text-sm" /></form>
+        <form className="flex w-full gap-2 sm:ml-auto sm:w-auto"><input name="q" defaultValue={q} placeholder="Search order, job, site, roofer" className="min-h-10 w-full rounded-lg sm:w-56 border border-slate-400 bg-white px-3 text-sm" /></form>
         {(user.role === "manager" || user.role === "counter") && <Link href="/s/orders/new" className={btnPrimary}>+ Phone order</Link>}
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {COLS.map((c) => {
           const rows = col(c.s);
           return <Card key={c.title} title={`${c.title} (${rows.length})`}><OrderList rows={rows} base="/s/orders" empty="None." /></Card>;

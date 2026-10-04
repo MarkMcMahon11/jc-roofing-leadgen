@@ -51,7 +51,7 @@ export default async function RooferHome() {
         <Stat label="Problems open" value={problems.length} tone={problems.length ? "bad" : "good"} />
         <Stat label="Spend, 30 days" value={gbp(month.total)} sub={`${month.orders} orders · ${supplier.short}`} href={user.role === "owner" || user.role === "office" ? "/r/spend" : undefined} />
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Needs you"><OrderList rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>
         <Card title="Arriving today and tomorrow"><OrderList rows={arriving} base="/r/orders" showRoofer={false} empty="Nothing due." /></Card>
         {problems.length > 0 && <Card title="Problems with the supplier"><OrderList rows={problems} base="/r/orders" showRoofer={false} /></Card>}

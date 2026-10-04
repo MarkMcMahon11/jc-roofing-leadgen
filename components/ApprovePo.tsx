@@ -18,7 +18,7 @@ export function ApprovePo({ id, lines }: { id: string; lines: Line[] }) {
       <ul className="-mx-4 divide-y divide-edge">
         {lines.map((l, i) => (
           <li key={l.sku} className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{l.sku}</span>
+            <span className="whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{l.sku}</span>
             <div className="min-w-0 flex-1">
               <div className="font-medium">{l.name}</div>
               <div className="text-xs text-mute">{l.inYard} in yard · <b className={l.left <= 0 ? "text-bad" : "text-warn"}>{l.left} left</b> · {l.reason}</div>

@@ -4,7 +4,7 @@ import { STATUS_LABEL } from "@/lib/engine";
 
 export function Card({ title, action, children, className = "" }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-edge bg-card shadow-sm ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-edge bg-card shadow-sm ${className}`}>
       {(title || action) && (
         <header className="flex items-center justify-between gap-3 border-b border-edge px-4 py-3">
           <h2 className="text-[15px] font-semibold">{title}</h2>
@@ -41,7 +41,7 @@ export function Stat({ label, value, sub, tone, href }: { label: string; value: 
   const body = (
     <div className="h-full rounded-xl border border-edge bg-card p-4 shadow-sm transition hover:border-slate-400">
       <div className="text-xs font-medium uppercase tracking-wide text-mute">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold tabular ${color}`}>{value}</div>
+      <div className={`mt-1 truncate text-2xl font-semibold tabular ${color}`}>{value}</div>
       {sub && <div className="mt-0.5 text-xs text-mute">{sub}</div>}
     </div>
   );
@@ -54,7 +54,11 @@ export const btn = "inline-flex min-h-10 items-center justify-center gap-1.5 rou
 export const btnPrimary = `${btn} bg-brand text-white hover:bg-brand-dark`;
 export const btnGhost = `${btn} border border-edge bg-white text-ink hover:bg-slate-50`;
 export const btnDanger = `${btn} border border-red-200 bg-white text-bad hover:bg-bad-tint`;
-export const input = "min-h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-[15px] focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
+// 16px text so iPhones don't zoom in when a field is tapped.
+export const input = "min-h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-base focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
+/** A field with a fixed width instead of full width, e.g. field("w-24"). */
+export const field = (w: string) => input.replace("w-full", w);
+export const linkBtn = "inline-flex min-h-10 items-center text-sm font-medium";
 export const label = "mb-1 block text-sm font-medium";
 
 export function Table({ head, children }: { head: React.ReactNode[]; children: React.ReactNode }) {

@@ -33,7 +33,7 @@ export default async function SupplierHome() {
     .filter((o) => (o.status === "delivered" || o.status === "collected" || o.status === "dispatched") && Date.parse(o.updatedAt) > now - 7 * DAY)
     .reduce((s, o) => s + orderValue(o, db.products), 0);
 
-  const hello = <h1 className="mb-4 text-2xl font-bold">Good {new Date().getHours() < 12 ? "morning" : "afternoon"}</h1>;
+  const hello = <h1 className="mb-4 text-2xl font-bold">Good {(() => { const h = Number(new Date(now).toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" })); return h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"; })()}</h1>;
 
   if (user.role === "yard") {
     return (
@@ -131,7 +131,7 @@ export default async function SupplierHome() {
         <Stat label="Problems" value={problems.length} tone={problems.length ? "bad" : "good"} />
         <Stat label="Sales, 7 days" value={gbp(weekSales)} href="/s/sales" />
       </div>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card title="Needs attention">
             <OrderList rows={rows((o) => orderRow(db, o, now).flags.length > 0 && o.status !== "cancelled" && !(o.status === "delivered" && o.receipt?.allGood))} base="/s/orders" empty="Nothing needs you right now." />

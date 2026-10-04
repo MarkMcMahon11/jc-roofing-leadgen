@@ -20,7 +20,7 @@ export function OrderList({ rows, base, showRoofer = true, empty = "No orders he
               </div>
               <div className="mt-0.5 truncate text-sm text-mute">{r.jobRef} · {r.fulfilment === "collect" ? "Collect" : r.site}</div>
             </div>
-            <div className="text-right text-sm">
+            <div className="shrink-0 text-right text-sm">
               <div className="font-medium">{["delivered", "collected", "cancelled"].includes(r.status) ? `Needed ${r.neededBy.slice(8)}/${r.neededBy.slice(5, 7)}` : `${dayLabel(r.neededBy)} · ${WINDOW[r.window]}`}</div>
               <div className="text-mute tabular">{r.lines} items · {gbp(r.value)}</div>
             </div>
