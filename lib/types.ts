@@ -77,6 +77,8 @@ export type Order = {
   updatedAt: string;
   van?: string;
   podName?: string; // proof of delivery: who signed for it
+  podPhoto?: string; // proof of delivery photo (storage key), taken by the driver
+  podAt?: string;
   receipt?: { at: string; by: string; allGood: boolean; note?: string };
   issue?: { open: boolean; text: string; at: string; resolvedAt?: string; resolution?: string };
 };

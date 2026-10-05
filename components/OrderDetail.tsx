@@ -50,9 +50,9 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
       </div>
 
       {o.status !== "cancelled" && (
-        <ol className="flex overflow-x-auto rounded-xl border border-edge bg-card text-xs font-medium">
+        <ol className="grid overflow-hidden rounded-xl border border-edge bg-card text-[11px] font-medium leading-tight sm:text-xs" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
           {steps.map((s, i) => (
-            <li key={s} className={`flex-1 whitespace-nowrap px-3 py-2 text-center ${i <= at ? "bg-brand text-white" : "text-mute"} ${i ? "border-l border-white/30" : ""}`}>
+            <li key={s} className={`flex items-center justify-center px-1 py-2 text-center ${i <= at ? "bg-brand text-white" : "text-mute"} ${i ? "border-l border-white/30" : ""}`}>
               {STATUS_LABEL[s]}
             </li>
           ))}
@@ -134,10 +134,18 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
           </Card>
           <Card title="Details">
             <dl className="space-y-2 text-sm">
-              <Row k="Needed">{dayLabel(o.neededBy)} · {WINDOW[o.window]}</Row>
+              <Row k="Needed">{["delivered", "collected", "cancelled"].includes(o.status) ? new Date(`${o.neededBy}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : dayLabel(o.neededBy)} · {WINDOW[o.window]}</Row>
               <Row k={o.fulfilment === "collect" ? "Collection" : "Deliver to"}>{o.siteAddress}</Row>
               {o.van && <Row k="Van">{o.van}</Row>}
-              {o.podName && <Row k="Signed for by">{o.podName}</Row>}
+              {o.podName && <Row k="Received by">{o.podName}{o.podAt ? ` · ${when(o.podAt)}` : ""}</Row>}
+              {o.podPhoto && (
+                <Row k="Photo proof">
+                  <a href={`/api/pod/${o.id}`} target="_blank" rel="noopener" className="block">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/api/pod/${o.id}`} alt={`Proof of delivery for ${o.id}`} className="h-32 w-32 rounded-lg object-cover ring-1 ring-edge" />
+                  </a>
+                </Row>
+              )}
               <Row k="Placed">{when(o.createdAt)} by {userName(db, o.placedBy)} {o.channel !== "app" && <Badge>{o.channel}</Badge>}</Row>
               {o.notes && <Row k="Notes">{o.notes}</Row>}
               {o.receipt && <Row k="Checked in">{o.receipt.allGood ? "All correct" : "Problem reported"} · {when(o.receipt.at)}</Row>}

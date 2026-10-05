@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { mutateDb, resetDb, getDb } from "./store";
+import { savePhoto } from "./photos";
 import { SESSION_COOKIE, demoMode, signSession, verifySession } from "./session";
 import { allocate, autoDraft, canMove, dispatchMovements, lineTotal, roundUpTo, stockRows, STATUS_LABEL } from "./engine";
 import type { Db, Notification, Order, OrderStatus, Role, User } from "./types";
@@ -193,7 +194,7 @@ export async function moveOrder(orderId: string, to: OrderStatus, extraIn: { van
     }
     const text =
       to === "dispatched" ? `Out for delivery${o.van ? ` on ${o.van}` : ""}` :
-      to === "delivered" ? `Delivered — signed for by ${o.podName}` :
+      to === "delivered" ? `Delivered — received by ${o.podName}${o.podPhoto ? " (photo taken)" : ""}` :
       to === "cancelled" ? `Cancelled: ${extra.reason!.trim().slice(0, 200)}` :
       to === "ready" ? (o.fulfilment === "collect" ? "Ready for collection" : "Picked and ready to load") : STATUS_LABEL[to];
     o.events.push({ at: now, by: user.id, kind: to, text });
@@ -204,6 +205,36 @@ export async function moveOrder(orderId: string, to: OrderStatus, extraIn: { van
     if (to === "accepted") notify(db, o.supplierId, `${o.id} accepted — add it to the pick list`, `/s/orders/${o.id}`, "action", ["yard"]);
     if (to === "ready" && o.fulfilment === "delivery") notify(db, o.supplierId, `${o.id} is ready to load for ${o.neededBy}`, `/s/orders/${o.id}`, "action", ["driver"]);
   });
+}
+
+/** Driver hands over the goods: name of the person who received them plus a photo, both required. */
+export async function deliverWithPhoto(orderId: string, podName: string, photoBase64: string): Promise<Result> {
+  if (typeof orderId !== "string" || typeof podName !== "string" || typeof photoBase64 !== "string") return fail("Invalid request.");
+  if (!podName.trim()) return fail("Enter the name of the person who received it.");
+  if (!photoBase64) return fail("Take a photo of the person receiving it (or the materials on site).");
+  const bytes = Buffer.from(photoBase64, "base64");
+  if (bytes.length < 1000 || bytes.length > 3_000_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return fail("That photo didn't come through. Take it again.");
+  // Check the order can be delivered by this person before storing anything.
+  const db = await getDb();
+  const uid = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
+  const user = db.users.find((u) => u.id === uid);
+  const o = db.orders.find((x) => x.id === orderId);
+  if (!user || !o || user.orgId !== o.supplierId || !(["manager", "counter", "driver"] as Role[]).includes(user.role)) return fail("You can't deliver this order.");
+  if (o.status !== "dispatched") return fail("This order isn't out for delivery.");
+  const key = `${orderId.replace(/[^A-Za-z0-9-]/g, "")}-${Date.now()}.jpg`;
+  try {
+    await savePhoto(key, bytes);
+  } catch (e) {
+    console.error("[pod]", e);
+    return fail("Couldn't save the photo. Check signal and try again.");
+  }
+  return act((db2, me, now) => {
+    const ord = findOrder(db2, orderId, me.org.id);
+    if (ord.status !== "dispatched") no("This order isn't out for delivery.");
+    ord.podPhoto = key;
+    ord.podAt = now;
+    return undefined;
+  }).then((r) => (r.ok ? moveOrder(orderId, "delivered", { podName }) : r));
 }
 
 export async function pickLine(orderId: string, idx: number, picked: number, shortReason = ""): Promise<Result> {

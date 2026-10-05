@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Result } from "@/lib/actions";
-import { addMessage, confirmReceipt, moveOrder, pickLine, proposeSub, resolveIssue } from "@/lib/actions";
+import { addMessage, confirmReceipt, deliverWithPhoto, moveOrder, pickLine, proposeSub, resolveIssue } from "@/lib/actions";
 import { btnDanger, btnGhost, btnPrimary, field, input, linkBtn } from "./ui";
 
 function useAct() {
@@ -80,14 +80,51 @@ export function DispatchForm({ id }: { id: string }) {
   );
 }
 
+/** Shrink a phone photo to ~1280 px JPEG (fast on site signal, fits the upload limit). */
+async function shrinkPhoto(f: File): Promise<{ b64: string; url: string }> {
+  const img = await createImageBitmap(f);
+  const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  const url = c.toDataURL("image/jpeg", 0.8);
+  return { b64: url.split(",")[1] ?? "", url };
+}
+
 export function DeliverForm({ id }: { id: string }) {
   const [name, setName] = useState("");
+  const [photo, setPhoto] = useState<{ b64: string; url: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   const { pending, err, run } = useAct();
   return (
-    <div className="space-y-2">
-      <label className="block text-sm font-medium" htmlFor="pod">Who signed for it?</label>
-      <input id="pod" className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name on site" />
-      <button className={btnPrimary} disabled={pending} onClick={() => run(() => moveOrder(id, "delivered", { podName: name }))}>Delivered</button>
+    <div className="space-y-3">
+      <div>
+        <label className="block text-sm font-medium" htmlFor="pod">Who received it?</label>
+        <input id="pod" className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name on site" autoComplete="off" />
+      </div>
+      <div>
+        <span className="block text-sm font-medium">Photo proof</span>
+        <p className="mb-1.5 text-xs text-mute">Photo of the person receiving it, or the materials where they were left.</p>
+        {photo ? (
+          <div className="flex items-start gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo.url} alt="Proof of delivery preview" className="h-28 w-28 rounded-lg object-cover ring-1 ring-edge" />
+            <button className={btnGhost} onClick={() => setPhoto(null)}>Retake</button>
+          </div>
+        ) : (
+          <label className={`${btnGhost} w-full cursor-pointer`}>
+            {busy ? "Preparing photo…" : "📷 Take photo"}
+            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              setBusy(true);
+              try { setPhoto(await shrinkPhoto(f)); } finally { setBusy(false); }
+            }} />
+          </label>
+        )}
+      </div>
+      <button className={`${btnPrimary} w-full`} disabled={pending || busy || !name.trim() || !photo} onClick={() => run(() => deliverWithPhoto(id, name, photo!.b64))}>{pending ? "Uploading…" : "Delivered"}</button>
       <Err e={err} />
     </div>
   );
