@@ -181,7 +181,7 @@ export function seedDb(now: number): Db {
           return { sku, qty, picked: qty, pickedBy: uid(s.id, "yard"), received: qty };
         });
         const at = new Date(day + (7 + r() * 8) * 3_600_000).toISOString();
-        const deliveredAt = new Date(Date.parse(at) + (2 + r() * 20) * 3_600_000).toISOString();
+        const deliveredAt = new Date(Math.min(Date.parse(at) + (2 + r() * 20) * 3_600_000, now - 3_600_000)).toISOString(); // never in the future
         const collect = r() < 0.25;
         const id = `${s.code}-${++orderNo}`;
         orders.push({
@@ -274,7 +274,7 @@ export function seedDb(now: number): Db {
   for (const s of SUPPLIERS) {
     // Most items healthy; a few deliberately low/out so the reorder screens have work.
     const low = s.id === SUPPLIER_ID ? { "MB-PERMO": 0.5, "LD-C5-450": 0.6, "SF-UPVC-300": 0.7, "GR-MAT450": 0.8 } as Record<string, number>
-      : Object.fromEntries(products.filter((p) => p.supplierId === s.id).filter(() => r() < 0.12).map((p) => [p.sku, 0.4 + r() * 0.5]));
+      : Object.fromEntries(products.filter((p) => p.supplierId === s.id).filter((_, i) => i % 7 === 3 || r() < 0.08).map((p) => [p.sku, 0.4 + r() * 0.5])); // ≥2 low items per supplier
     for (const p of products.filter((x) => x.supplierId === s.id)) {
       const mine = movements.filter((m) => m.supplierId === s.id && m.sku === p.sku && m.kind === "dispatch");
       const outQty = mine.reduce((t, m) => t - m.qty, 0);

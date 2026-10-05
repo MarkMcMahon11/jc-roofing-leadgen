@@ -105,4 +105,11 @@ describe("QA regressions", () => {
       expect(bal.get(m.sku)!).toBeGreaterThanOrEqual(0);
     }
   });
+  it("seed never dates anything in the future, and every supplier has something to reorder", () => {
+    for (const now of [NOW, Date.parse("2026-03-29T12:00:00Z"), Date.parse("2026-10-05T23:30:00Z")]) {
+      const db = seedDb(now);
+      expect(db.movements.every((m) => Date.parse(m.at) <= now)).toBe(true);
+      for (const s of db.orgs.filter((o) => o.kind === "supplier")) expect(db.purchaseOrders.some((p) => p.supplierId === s.id && p.status !== "cancelled")).toBe(true);
+    }
+  });
 });

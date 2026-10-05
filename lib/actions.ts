@@ -159,10 +159,17 @@ export async function placeOrder(input: z.input<typeof OrderInput>): Promise<Res
 const STATUSES: OrderStatus[] = ["submitted", "accepted", "picking", "ready", "dispatched", "delivered", "collected", "cancelled"];
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : undefined);
 
-export async function moveOrder(orderId: string, to: OrderStatus, extraIn: { van?: string; podName?: string; reason?: string } = {}): Promise<Result> {
+export async function moveOrder(orderId: string, to: OrderStatus, extraIn: { van?: string; reason?: string } = {}): Promise<Result> {
   if (typeof orderId !== "string" || !STATUSES.includes(to)) return fail("Invalid request.");
-  const extra = { van: str(extraIn?.van, 40), podName: str(extraIn?.podName, 80), reason: str(extraIn?.reason, 200) };
-  return act((db, { user, org }, now) => {
+  // Delivery needs a name and a photo, so it only goes through deliverWithPhoto.
+  if (to === "delivered") return fail("Use the delivery form: who received it and a photo are both required.");
+  const extra = { van: str(extraIn?.van, 40), reason: str(extraIn?.reason, 200) };
+  return act((db, me, now) => applyMove(db, me, orderId, to, extra, now));
+}
+
+type Me2 = { user: User; org: Db["orgs"][number] };
+function applyMove(db: Db, { user, org }: Me2, orderId: string, to: OrderStatus, extra: { van?: string; podName?: string; reason?: string; podPhoto?: string }, now: string) {
+  {
     const o = findOrder(db, orderId, org.id);
     if (org.kind === "platform") no("The system owner view is read-only.");
     const side = org.kind as "roofer" | "supplier";
@@ -175,13 +182,18 @@ export async function moveOrder(orderId: string, to: OrderStatus, extraIn: { van
       };
       if (!allowed[to]?.includes(user.role)) no("Your role can't do that step.");
     } else if (!(["owner", "office", "crew"] as Role[]).includes(user.role)) no("Not allowed.");
-    if (to === "delivered" && !extra.podName?.trim()) no("Enter who signed for the delivery.");
+    if (to === "delivered" && !extra.podName?.trim()) no("Enter who received the delivery.");
+    if (to === "delivered" && !extra.podPhoto) no("A photo is required to mark it delivered.");
     if (to === "cancelled" && !extra.reason?.trim()) no("Give a reason for cancelling.");
 
     o.status = to;
     o.updatedAt = now;
     if (extra.van) o.van = extra.van.slice(0, 40);
-    if (to === "delivered") o.podName = extra.podName!.trim().slice(0, 80);
+    if (to === "delivered") {
+      o.podName = extra.podName!.trim().slice(0, 80);
+      o.podPhoto = extra.podPhoto;
+      o.podAt = now;
+    }
     if (to === "accepted" || to === "picking") for (const l of o.lines) l.received = undefined;
     if (to === "dispatched" || to === "collected") {
       for (const m of dispatchMovements(o)) db.movements.push({ id: nextId(db, "m"), at: now, supplierId: o.supplierId, sku: m.sku, qty: m.qty, kind: "dispatch", ref: o.id, by: user.id });
@@ -204,7 +216,7 @@ export async function moveOrder(orderId: string, to: OrderStatus, extraIn: { van
     notify(db, other, `${o.id} (${o.jobRef}): ${text}`, href, level);
     if (to === "accepted") notify(db, o.supplierId, `${o.id} accepted — add it to the pick list`, `/s/orders/${o.id}`, "action", ["yard"]);
     if (to === "ready" && o.fulfilment === "delivery") notify(db, o.supplierId, `${o.id} is ready to load for ${o.neededBy}`, `/s/orders/${o.id}`, "action", ["driver"]);
-  });
+  }
 }
 
 /** Driver hands over the goods: name of the person who received them plus a photo, both required. */
@@ -213,7 +225,7 @@ export async function deliverWithPhoto(orderId: string, podName: string, photoBa
   if (!podName.trim()) return fail("Enter the name of the person who received it.");
   if (!photoBase64) return fail("Take a photo of the person receiving it (or the materials on site).");
   const bytes = Buffer.from(photoBase64, "base64");
-  if (bytes.length < 1000 || bytes.length > 3_000_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return fail("That photo didn't come through. Take it again.");
+  if (bytes.length < 1000 || bytes.length > 2_500_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return fail("That photo didn't come through. Take it again.");
   // Check the order can be delivered by this person before storing anything.
   const db = await getDb();
   const uid = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
@@ -228,13 +240,8 @@ export async function deliverWithPhoto(orderId: string, podName: string, photoBa
     console.error("[pod]", e);
     return fail("Couldn't save the photo. Check signal and try again.");
   }
-  return act((db2, me, now) => {
-    const ord = findOrder(db2, orderId, me.org.id);
-    if (ord.status !== "dispatched") no("This order isn't out for delivery.");
-    ord.podPhoto = key;
-    ord.podAt = now;
-    return undefined;
-  }).then((r) => (r.ok ? moveOrder(orderId, "delivered", { podName }) : r));
+  // Name, photo and the move to "delivered" are saved together in one write.
+  return act((db2, me, now) => applyMove(db2, me, orderId, "delivered", { podName: podName.slice(0, 80), podPhoto: key }, now));
 }
 
 export async function pickLine(orderId: string, idx: number, picked: number, shortReason = ""): Promise<Result> {
@@ -313,6 +320,7 @@ export async function confirmReceipt(orderId: string, allGood: boolean, note: st
 }
 
 export async function resolveIssue(orderId: string, resolution: string): Promise<Result> {
+  if (typeof orderId !== "string" || typeof resolution !== "string") return fail("Invalid request.");
   if (!resolution.trim()) return fail("Say how it was resolved.");
   return act((db, { user, org }, now) => {
     supplierOnly(org, user, ["manager", "counter"]);
@@ -326,6 +334,7 @@ export async function resolveIssue(orderId: string, resolution: string): Promise
 }
 
 export async function addMessage(orderId: string, text: string): Promise<Result> {
+  if (typeof orderId !== "string" || typeof text !== "string") return fail("Invalid request.");
   const t = text.trim();
   if (!t) return fail("Type a message.");
   return act((db, { user, org }, now) => {
@@ -357,6 +366,8 @@ const supplierOnly = (org: { kind: string }, user: User, roles: Role[]) => {
 };
 
 export async function adjustStock(sku: string, kind: "count" | "adjust" | "return", qty: number, note: string): Promise<Result> {
+  if (!["count", "adjust", "return"].includes(kind) || typeof sku !== "string") return fail("Invalid request.");
+  if (typeof note !== "string") note = "";
   if (!Number.isInteger(qty) || Math.abs(qty) > 1_000_000) return fail("Enter a whole number.");
   if (kind === "count" && qty < 0) return fail("A count can't be negative.");
   if (kind !== "count" && qty === 0) return fail("Enter a quantity.");
@@ -398,6 +409,7 @@ export async function updateProduct(sku: string, v: { minLevel: number; leadDays
 
 /** Turn ticked recommendations into draft purchase orders, one per manufacturer. */
 export async function createPurchaseOrders(lines: { sku: string; qty: number }[]): Promise<Result> {
+  if (!Array.isArray(lines)) return fail("Invalid request.");
   const clean = lines.filter((l) => Number.isInteger(l.qty) && l.qty > 0 && l.qty < 1e6);
   if (!clean.length) return fail("Tick at least one item.");
   return act((db, { user, org }, now) => {
@@ -419,6 +431,7 @@ export async function createPurchaseOrders(lines: { sku: string; qty: number }[]
 
 /** "Approve & order": save any edited quantities and send the purchase order. Lines set to 0 are removed. */
 export async function approvePo(poId: string, qtys: number[]): Promise<Result> {
+  if (typeof poId !== "string" || !Array.isArray(qtys)) return fail("Invalid request.");
   if (!qtys.every((q) => Number.isInteger(q) && q >= 0 && q < 1e6)) return fail("Use whole numbers.");
   return act((db, { user, org }, now) => {
     supplierOnly(org, user, ["manager"]);

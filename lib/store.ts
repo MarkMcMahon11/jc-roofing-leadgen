@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { promises as fs } from "fs";
 import path from "path";
 import os from "os";
@@ -95,10 +96,13 @@ function locked<T>(fn: () => Promise<T>): Promise<T> {
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function getDb(): Promise<Db> {
+/** One read of the network document per page request, however many components ask for it. */
+export const getDb = cache(readDb);
+
+async function readDb(): Promise<Db> {
   if (dbEnabled()) {
     const { value } = await dbRead();
-    return value ?? mutateDb(() => undefined).then(() => getDb());
+    return value ?? mutateDb(() => undefined).then(() => readDb());
   }
   const v = await fileRead();
   if (v) return v;

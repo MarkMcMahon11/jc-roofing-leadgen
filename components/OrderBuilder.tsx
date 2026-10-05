@@ -94,8 +94,8 @@ export function OrderBuilder({ catalog: single, catalogs, offers, suppliers, ini
                     <span>{gbp(c.price)} / {c.unit}</span>
                     {c.avail === "in" ? <Badge tone="green">In stock</Badge> : c.avail === "low" ? <Badge tone="amber">Only {c.left} left</Badge> : <Badge tone="red">Out of stock here</Badge>}
                   </div>
-                  {c.avail !== "in" && offers && (() => {
-                    const alt = altFor(c.sku, Math.max(cart[c.sku] ?? 0, c.avail === "out" ? 1 : c.left + 1));
+                  {offers && (c.avail === "out" || (cart[c.sku] ?? 0) > c.left) && (() => {
+                    const alt = altFor(c.sku, Math.max(cart[c.sku] ?? 0, 1));
                     return alt ? (
                       <a href={`/r/orders/new?supplier=${alt.supplierId}&sku=${encodeURIComponent(c.sku)}&qty=${Math.max(1, cart[c.sku] ?? 1)}`} className="mt-1 inline-flex min-h-8 items-center rounded-md bg-good-tint px-2 text-xs font-semibold text-good">
                         In stock at {alt.short}{alt.trusted ? " ★" : ""} · {miles(alt.miles)} · £{alt.price.toFixed(2)} → order there

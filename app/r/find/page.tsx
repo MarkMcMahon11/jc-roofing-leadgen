@@ -8,11 +8,12 @@ import { TrustButton } from "@/components/TrustButton";
 
 const norm = (s: string) => s.toLowerCase().replace(/[×]/g, "x").replace(/[^a-z0-9 ]/g, " ");
 
-export default async function Find({ searchParams }: { searchParams: Promise<{ q?: string; qty?: string }> }) {
+export default async function Find({ searchParams }: { searchParams: Promise<{ q?: string | string[]; qty?: string | string[] }> }) {
   const { db, org, user } = await requireMe("roofer");
   const sp = await searchParams;
-  const q = (sp.q ?? "").trim().slice(0, 80);
-  const need = Math.min(1_000_000, Math.max(0, Math.floor(Number(sp.qty) || 0)));
+  const first = (v: string | string[] | undefined) => String(Array.isArray(v) ? v[0] ?? "" : v ?? "");
+  const q = first(sp.q).trim().slice(0, 80);
+  const need = Math.min(1_000_000, Math.max(0, Math.floor(Number(first(sp.qty)) || 0)));
   const offers = offersFor(db, org, clock());
   const products = db.products.filter((p) => p.active);
   const terms = norm(q).split(/\s+/).filter(Boolean);
@@ -77,7 +78,7 @@ export default async function Find({ searchParams }: { searchParams: Promise<{ q
               <Card key={sku} title={<span className="flex flex-wrap items-center gap-2"><span className="whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{sku}</span>{p.name}</span>}>
                 {best && (
                   <p className="mb-3 rounded-lg bg-good-tint p-2.5 text-sm text-good">
-                    <b>Recommended: {best.name}</b> — {best.trusted ? "your trusted supplier, " : ""}{milesLabel(best.miles)}{best.miles !== null ? " away, " : ""}{gbp(best.price)} per {best.unit}{need ? `, ${num(need)} = ${gbp(best.price * need)}` : ""}.
+                    <b>Recommended: {best.name}</b> — {best.trusted ? "your trusted supplier, " : ""}{best.miles === null ? "" : best.miles <= 1 ? "in your town, " : `${best.miles} mi away, `}{gbp(best.price)} per {best.unit}{need ? `, ${num(need)} = ${gbp(best.price * need)}` : ""}.
                     {trustedShort && !best.trusted && <> Your trusted supplier {trustedShort.short} {trustedShort.left > 0 ? `only has ${num(trustedShort.left)}` : "is out"}.</>}
                   </p>
                 )}

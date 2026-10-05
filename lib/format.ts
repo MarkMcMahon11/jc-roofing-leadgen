@@ -1,8 +1,17 @@
-export const gbp = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: n >= 1000 ? 0 : 2 });
-export const num = (n: number) => n.toLocaleString("en-GB");
+// Formatters are built once: creating Intl formatters per call was the slowest part of the busy pages.
 export const TZ = "Europe/London";
+const GBP0 = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+const GBP2 = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 2 });
+const NUM = new Intl.NumberFormat("en-GB");
+const YMD = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+const DAY_SHORT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: TZ });
+const DAY_LONG = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
+const WHEN = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+
+export const gbp = (n: number) => (n >= 1000 ? GBP0 : GBP2).format(n);
+export const num = (n: number) => NUM.format(n);
 /** Calendar date in the UK (not the server's own timezone). */
-export const ymd = (t: number | Date = Date.now()) => new Date(t).toLocaleDateString("en-CA", { timeZone: TZ });
+export const ymd = (t: number | Date = Date.now()) => YMD.format(new Date(t));
 
 export function ago(iso: string, now = Date.now()) {
   const m = Math.round((now - Date.parse(iso)) / 60000);
@@ -19,11 +28,12 @@ export function dayLabel(d: string, now = Date.now()) {
   const tomorrow = ymd(now + 86_400_000);
   if (d === today) return "Today";
   if (d === tomorrow) return "Tomorrow";
-  if (d < today) return `Overdue · ${new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: TZ })}`;
-  return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
+  if (d < today) return `Overdue · ${DAY_SHORT.format(new Date(`${d}T12:00:00Z`))}`;
+  return DAY_LONG.format(new Date(`${d}T12:00:00Z`));
 }
 
-export const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+export const when = (iso: string) => WHEN.format(new Date(iso));
+export const dateOnly = (d: string) => DAY_LONG.format(new Date(`${d}T12:00:00Z`));
 export const WINDOW: Record<string, string> = { am: "Morning", pm: "Afternoon", any: "Any time" };
 
 /** Current time for server-rendered pages (each request renders once, so this is stable per render). */

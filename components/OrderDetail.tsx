@@ -4,7 +4,7 @@ import type { Me } from "@/lib/auth";
 import type { Order } from "@/lib/types";
 import { allocate, effectiveLines, lineTotal, orderValue, pickBlocker, RESERVING, STATUS_LABEL } from "@/lib/engine";
 import { productOf, userName } from "@/lib/views";
-import { dayLabel, gbp, num, units, when, WINDOW } from "@/lib/format";
+import { dateOnly, dayLabel, gbp, num, units, when, WINDOW } from "@/lib/format";
 import { Badge, Card, StatusBadge, btnDanger, btnGhost } from "./ui";
 import { ActButton } from "./ActButton";
 import { moveOrder, decideSub } from "@/lib/actions";
@@ -134,7 +134,7 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
           </Card>
           <Card title="Details">
             <dl className="space-y-2 text-sm">
-              <Row k="Needed">{["delivered", "collected", "cancelled"].includes(o.status) ? new Date(`${o.neededBy}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : dayLabel(o.neededBy)} · {WINDOW[o.window]}</Row>
+              <Row k="Needed">{["delivered", "collected", "cancelled"].includes(o.status) ? dateOnly(o.neededBy) : dayLabel(o.neededBy)} · {WINDOW[o.window]}</Row>
               <Row k={o.fulfilment === "collect" ? "Collection" : "Deliver to"}>{o.siteAddress}</Row>
               {o.van && <Row k="Van">{o.van}</Row>}
               {o.podName && <Row k="Received by">{o.podName}{o.podAt ? ` · ${when(o.podAt)}` : ""}</Row>}
