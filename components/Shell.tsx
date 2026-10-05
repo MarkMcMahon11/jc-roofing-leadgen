@@ -46,7 +46,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/15 text-sm font-bold">{org.short.slice(0, 2).toUpperCase()}</span>
             <span className="min-w-0">
               <span className="block truncate text-[15px] font-semibold leading-tight">{org.name}</span>
-              <span className="block truncate text-xs text-white/80">{user.name} · {ROLE_LABEL[user.role]}</span>
+              <span className="block truncate text-xs text-white/80">{ROLE_LABEL[user.role]}</span>
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-1">
@@ -66,14 +66,14 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
       {demoMode() && (
         <div className="border-b border-amber-200 bg-amber-50 text-xs text-amber-900">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
-            {org.kind !== "platform" && <Link href={org.kind === "supplier" ? "/demo/suppliers" : "/demo/roofers"} className="inline-flex min-h-8 items-center font-semibold underline">← All {org.kind === "supplier" ? "suppliers" : "roofing companies"}</Link>}
+            {org.kind !== "platform" && <Link href={org.kind === "supplier" ? "/demo/suppliers" : "/demo/roofers"} className="inline-flex min-h-10 items-center font-semibold underline">← All {org.kind === "supplier" ? "suppliers" : "roofing companies"}</Link>}
             <span className="font-medium">Demo · sample data</span>
             {db.users.filter((u) => u.orgId === org.id).length > 1 && (
               <span className="flex flex-wrap items-center gap-1">
                 View as:
                 {db.users.filter((u) => u.orgId === org.id).map((u) => (
                   <form key={u.id} action={signInAs.bind(null, u.id)}>
-                    <button className={`min-h-8 rounded-full px-2.5 font-medium ${u.id === user.id ? "bg-amber-900 text-white" : "bg-white ring-1 ring-amber-300 hover:bg-amber-100"}`} aria-pressed={u.id === user.id}>{ROLE_LABEL[u.role]}</button>
+                    <button className={`min-h-10 rounded-full px-3 font-medium ${u.id === user.id ? "bg-amber-900 text-white" : "bg-white ring-1 ring-amber-300 hover:bg-amber-100"}`} aria-pressed={u.id === user.id}>{ROLE_LABEL[u.role]}</button>
                   </form>
                 ))}
               </span>

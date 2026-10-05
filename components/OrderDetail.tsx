@@ -52,7 +52,7 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
       {o.status !== "cancelled" && (
         <ol className="grid overflow-hidden rounded-xl border border-edge bg-card text-[11px] font-medium leading-tight sm:text-xs" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
           {steps.map((s, i) => (
-            <li key={s} className={`flex items-center justify-center px-1 py-2 text-center ${i <= at ? "bg-brand text-white" : "text-mute"} ${i ? "border-l border-white/30" : ""}`}>
+            <li key={s} className={`flex min-w-0 items-center justify-center px-0.5 py-2 text-center [overflow-wrap:anywhere] text-[10px] sm:text-xs ${i <= at ? "bg-brand text-white" : "text-mute"} ${i ? "border-l border-white/30" : ""}`}>
               {STATUS_LABEL[s]}
             </li>
           ))}

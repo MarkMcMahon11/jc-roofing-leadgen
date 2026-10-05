@@ -60,7 +60,7 @@ export default async function SupplierHome() {
           <Stat label="To load" value={loads.length} tone={loads.length ? "warn" : undefined} />
           <Stat label="On the van" value={outNow.length} />
         </div>
-        <Card title="Today's run" action={<Link href="/s/deliveries" className="text-sm font-semibold text-brand">All deliveries →</Link>}>
+        <Card title="Today's run" action={<Link href="/s/deliveries" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">All deliveries →</Link>}>
           {run.length ? (
             <ul className="-mx-4 divide-y divide-edge">
               {run.map((r) => (
@@ -148,11 +148,11 @@ export default async function SupplierHome() {
           <Card title="Needs attention">
             <OrderList rows={rows((o) => orderRow(db, o, now).flags.length > 0 && o.status !== "cancelled" && !(o.status === "delivered" && o.receipt?.allGood))} base="/s/orders" empty="Nothing needs you right now." />
           </Card>
-          <Card title="Due today and tomorrow" action={<Link href="/s/orders" className="text-sm font-semibold text-brand">Order board →</Link>}>
+          <Card title="Due today and tomorrow" action={<Link href="/s/orders" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Order board →</Link>}>
             <OrderList rows={rows((o) => RESERVING.includes(o.status) && o.neededBy <= tomorrow)} base="/s/orders" empty="Nothing due." />
           </Card>
         </div>
-        <Card title="Buy before it runs out" action={<Link href="/s/reorder" className="text-sm font-semibold text-brand">Reorder →</Link>}>
+        <Card title="Buy before it runs out" action={<Link href="/s/reorder" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Reorder →</Link>}>
           {low.length ? (
             <ul className="-mx-4 divide-y divide-edge text-sm">
               {low.slice(0, 8).map((s) => (

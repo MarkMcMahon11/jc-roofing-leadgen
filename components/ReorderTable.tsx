@@ -18,13 +18,13 @@ export function ReorderTable({ rows }: { rows: Row[] }) {
         {rows.map((r) => (
           <li key={r.sku} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <input type="checkbox" className="size-5 accent-[var(--color-brand)]" aria-label={`Reorder ${r.name}`} checked={pick[r.sku].on} onChange={(e) => setPick({ ...pick, [r.sku]: { ...pick[r.sku], on: e.target.checked } })} />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-52">
               <div className="flex flex-wrap items-center gap-2 font-medium">{r.name} {r.status === "out" ? <Badge tone="red">Out</Badge> : <Badge tone="amber">Low</Badge>}</div>
               <div className="text-sm text-mute">{r.reason} · from {r.vendor}</div>
             </div>
             <label className="flex w-full items-center justify-end gap-2 text-sm sm:w-auto">
               Buy
-              <input inputMode="numeric" className="min-h-10 w-24 rounded-lg border border-slate-400 px-2 text-right tabular" value={pick[r.sku].qty} onChange={(e) => setPick({ ...pick, [r.sku]: { ...pick[r.sku], qty: e.target.value.replace(/\D/g, "") } })} />
+              <input inputMode="numeric" className="min-h-10 w-24 rounded-lg border border-slate-400 px-2 text-right text-base tabular" value={pick[r.sku].qty} onChange={(e) => setPick({ ...pick, [r.sku]: { ...pick[r.sku], qty: e.target.value.replace(/\D/g, "") } })} />
               <span className="text-xs text-mute">packs of {r.pack}</span>
             </label>
           </li>

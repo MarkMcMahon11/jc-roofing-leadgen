@@ -97,7 +97,7 @@ export function OrderBuilder({ catalog: single, catalogs, offers, suppliers, ini
                   {offers && (c.avail === "out" || (cart[c.sku] ?? 0) > c.left) && (() => {
                     const alt = altFor(c.sku, Math.max(cart[c.sku] ?? 0, 1));
                     return alt ? (
-                      <a href={`/r/orders/new?supplier=${alt.supplierId}&sku=${encodeURIComponent(c.sku)}&qty=${Math.max(1, cart[c.sku] ?? 1)}`} className="mt-1 inline-flex min-h-8 items-center rounded-md bg-good-tint px-2 text-xs font-semibold text-good">
+                      <a href={`/r/orders/new?supplier=${alt.supplierId}&sku=${encodeURIComponent(c.sku)}&qty=${Math.max(1, cart[c.sku] ?? 1)}`} className="mt-1 inline-flex min-h-10 items-center rounded-md bg-good-tint px-2 text-xs font-semibold text-good">
                         In stock at {alt.short}{alt.trusted ? " ★" : ""} · {miles(alt.miles)} · £{alt.price.toFixed(2)} → order there
                       </a>
                     ) : null;
@@ -111,7 +111,7 @@ export function OrderBuilder({ catalog: single, catalogs, offers, suppliers, ini
       </div>
 
       <div id="order-panel" className="min-w-0 scroll-mt-28 lg:sticky lg:top-28 lg:self-start">
-        <Card title={`Order (${lines.length} items)`}>
+        <Card title={`Order (${lines.length} item${lines.length === 1 ? "" : "s"})`}>
           {lines.length ? (
             <ul className="mb-4 space-y-1.5 text-sm">
               {lines.map(([sku, n]) => {
@@ -160,7 +160,7 @@ export function OrderBuilder({ catalog: single, catalogs, offers, suppliers, ini
       </div>
       {lines.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-edge bg-white px-4 py-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] lg:hidden">
-          <span className="min-w-0 flex-1 text-sm"><b>{lines.length} items</b> · {gbp(total)}</span>
+          <span className="min-w-0 flex-1 text-sm"><b>{lines.length} item{lines.length === 1 ? "" : "s"}</b> · {gbp(total)}</span>
           <a href="#order-panel" className={btnPrimary}>Review &amp; send ↓</a>
         </div>
       )}

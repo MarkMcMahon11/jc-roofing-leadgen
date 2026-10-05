@@ -42,7 +42,7 @@ export default async function Reorder() {
           </Card>
         )}
 
-        <Card title={`Ordered — on the way (${sent.length})`} action={<Link href="/s/incoming" className="text-sm font-semibold text-brand">Incoming →</Link>}>
+        <Card title={`Ordered — on the way (${sent.length})`} action={<Link href="/s/incoming" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Incoming →</Link>}>
           {sent.length ? (
             <ul className="-mx-4 divide-y divide-edge text-sm">
               {sent.map((po) => (

@@ -25,6 +25,29 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
       </div>
       <Card>
         <p className="mb-3 text-xs text-mute"><b>Left</b> = in the yard minus what&apos;s promised to open orders. <b>To buy</b> = already on a purchase order waiting for you to approve. Highlighted rows are at or below their reorder point. Search by code or name.</p>
+        {/* Phones: one card per item */}
+        <ul className="-mx-4 divide-y divide-edge sm:hidden">
+          {rows.map((r) => {
+            const need = r.status !== "ok";
+            return (
+              <li key={r.product.sku} className={need ? (r.status === "out" ? "bg-bad-tint/60" : "bg-warn-tint/70") : ""}>
+                <Link href={`/s/stock/${r.product.sku}`} className="block px-4 py-3">
+                  <div className="flex items-start gap-2">
+                    <span className="whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{r.product.sku}</span>
+                    <span className="min-w-0 flex-1 font-medium">{r.product.name}</span>
+                  </div>
+                  <div className="mt-1.5 grid grid-cols-3 gap-2 text-xs">
+                    <span><span className="block text-mute">In yard</span><b className="tabular">{num(r.onHand)}</b></span>
+                    <span><span className="block text-mute">Left</span><b className={`tabular ${r.status === "out" ? "text-bad" : need ? "text-warn" : ""}`}>{num(r.available)}</b></span>
+                    <span><span className="block text-mute">To buy</span><b className="tabular">{r.drafted > 0 ? `${num(r.drafted)} (approve)` : r.onOrder ? `${num(r.onOrder)} coming` : "—"}</b></span>
+                  </div>
+                  {need && (() => { const alt = elsewhere(db, org, r.product.sku)[0]; return alt ? <div className="mt-1 text-xs font-medium text-good">In stock at {alt.short} ({milesLabel(alt.miles)})</div> : null; })()}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden sm:block">
         <Table head={["Code", "Item", "In yard", "Reserved", "Left", "On its way", "To buy", "Days left"]}>
           {rows.map((r) => {
             const need = r.status !== "ok";
@@ -43,6 +66,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
             );
           })}
         </Table>
+        </div>
       </Card>
     </>
   );

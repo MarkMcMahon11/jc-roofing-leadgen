@@ -36,7 +36,7 @@ export default async function Find({ searchParams }: { searchParams: Promise<{ q
           {suppliers.map((s) => {
             const t = !!org.trusted?.includes(s.id);
             return (
-              <li key={s.id} className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm ${t ? "border-amber-300 bg-amber-50" : "border-edge"}`}>
+              <li key={s.id} className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-1 text-sm ${t ? "border-amber-300 bg-amber-50" : "border-edge"}`}>
                 <span className="size-2.5 rounded-full" style={{ background: s.color }} />
                 <span className="font-medium">{s.short}</span>
                 <span className="text-xs text-mute">{s.town}</span>
@@ -89,7 +89,7 @@ export default async function Find({ searchParams }: { searchParams: Promise<{ q
                     return (
                       <li key={o.supplierId} className={`flex flex-wrap items-center gap-3 px-4 py-3 ${o === best ? "bg-good-tint/40" : ""}`}>
                         <span className="size-3 shrink-0 rounded-full" style={{ background: o.color }} />
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 basis-48">
                           <div className="flex flex-wrap items-center gap-1.5 font-semibold">
                             {o.name}
                             {o.trusted && <Badge tone="amber">★ Trusted</Badge>}
@@ -98,7 +98,7 @@ export default async function Find({ searchParams }: { searchParams: Promise<{ q
                           </div>
                           <div className="text-sm text-mute">{o.town} · {milesLabel(o.miles)} · {gbp(o.price)} per {o.unit}</div>
                         </div>
-                        <div className="text-right text-sm">
+                        <div className="ml-auto shrink-0 text-right text-sm">
                           <div className={`font-semibold ${o.left <= 0 ? "text-bad" : !enough ? "text-warn" : "text-good"}`}>{o.left <= 0 ? "Out of stock" : `${units(o.left, o.unit)} left`}</div>
                           {need > 0 && <div className="tabular">{enough ? `${num(need)} = ${gbp(o.price * need)}` : `has ${num(o.left)} of ${num(need)}`}</div>}
                           {o.left <= 0 && o.onOrder > 0 && <div className="text-xs text-blue-800">{num(o.onOrder)} on the way</div>}

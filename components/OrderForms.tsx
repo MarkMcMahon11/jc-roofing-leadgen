@@ -124,6 +124,7 @@ export function DeliverForm({ id }: { id: string }) {
           </label>
         )}
       </div>
+      {(!name.trim() || !photo) && <p className="text-xs text-mute">To finish: {[!name.trim() && "enter who received it", !photo && "take a photo"].filter(Boolean).join(" and ")}.</p>}
       <button className={`${btnPrimary} w-full`} disabled={pending || busy || !name.trim() || !photo} onClick={() => run(() => deliverWithPhoto(id, name, photo!.b64))}>{pending ? "Uploading…" : "Delivered"}</button>
       <Err e={err} />
     </div>

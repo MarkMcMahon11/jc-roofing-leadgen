@@ -32,7 +32,7 @@ export default async function Incoming() {
           const late = (po.expectedAt ?? "9") < today;
           return (
             <Card key={po.id} title={<span className="flex flex-wrap items-center gap-2">{po.id} · {po.vendor} {late ? <Badge tone="red">Overdue · was due {po.expectedAt}</Badge> : <Badge tone="blue">Due {po.expectedAt ? dayLabel(po.expectedAt) : "—"}</Badge>}</span>}
-              action={<Link href="/s/receive" className="text-sm font-semibold text-brand">Book in →</Link>}>
+              action={<Link href="/s/receive" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Book in →</Link>}>
               <ul className="-mx-4 divide-y divide-edge">
                 {po.lines.map((l) => {
                   const p = productOf(db, org.id, l.sku);
