@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode follows a "dark" class on <html> (set before first paint from the saved choice or the device setting). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-page: #eef1f4;
   --color-card: #ffffff;
@@ -19,6 +22,70 @@
   --color-good-tint: #e7f6ee;
 }
 
+/* ---------- Dark theme: the app's own colours, plus the fixed Tailwind shades used for borders, badges and tints ---------- */
+.dark {
+  color-scheme: dark;
+  --color-page: #0e131a;
+  --color-card: #171e27;
+  --color-edge: #2a3441;
+  --color-ink: #e6ebf1;
+  --color-mute: #9ba7b6;
+  --color-slate: #c3cbd6;
+  --color-brand: #14826b;
+  --color-brand-dark: #0f6b58;
+  --color-brand-tint: #11302a;
+  --color-warn: #f0b35a;
+  --color-warn-tint: #33260f;
+  --color-bad: #f2867a;
+  --color-bad-tint: #3a1815;
+  --color-good: #62d394;
+  --color-good-tint: #11301f;
+
+  --color-slate-50: #1c2430;
+  --color-slate-100: #222b37;
+  --color-slate-200: #2b3644;
+  --color-slate-300: #3a4656;
+  --color-slate-400: #566273;
+  --color-slate-500: #8a96a7;
+  --color-slate-600: #a8b2c0;
+  --color-slate-700: #c3cbd6;
+  --color-slate-800: #0b1016;
+  --color-slate-900: #0b1016;
+  --color-blue-50: #15263f;
+  --color-blue-200: #29466f;
+  --color-blue-800: #9cc3ff;
+  --color-blue-900: #b9d4ff;
+  --color-amber-50: #2b220f;
+  --color-amber-100: #382b11;
+  --color-amber-200: #4f3c14;
+  --color-amber-300: #6a5118;
+  --color-amber-700: #f2c26b;
+  --color-amber-800: #f5cd80;
+  --color-amber-900: #f8dca0;
+  --color-red-200: #5a2420;
+  --color-green-200: #1f4d33;
+  --color-teal-200: #1d4a43;
+  --color-violet-50: #251e3b;
+  --color-violet-200: #43356b;
+  --color-violet-800: #c9b6ff;
+}
+.dark .bg-white { background-color: var(--color-card); }
+/* "Selected" chips use the text colour as their background: flip the label so it stays readable. */
+.dark .bg-ink.text-white { color: var(--color-page); }
+.dark .bg-white\/90 { background-color: color-mix(in srgb, var(--color-card) 90%, transparent); }
+
+/* Paper is always white: invoices, reports and certificates print in the light theme. */
+@media print {
+  .dark {
+    color-scheme: light;
+    --color-page: #ffffff; --color-card: #ffffff; --color-edge: #d3d9e0; --color-ink: #17202b; --color-mute: #56606e;
+    --color-brand: #0f5c4d; --color-brand-tint: #e5f2ef; --color-warn: #a15c00; --color-warn-tint: #fdf3e2;
+    --color-bad: #b42318; --color-bad-tint: #fdecea; --color-good: #16794a; --color-good-tint: #e7f6ee;
+    --color-slate-50: #f8fafc; --color-slate-100: #f1f5f9; --color-slate-200: #e2e8f0; --color-slate-300: #cbd5e1; --color-slate-400: #94a3b8;
+    --color-slate-500: #64748b; --color-slate-600: #475569; --color-slate-700: #334155; --color-slate-800: #1e293b; --color-slate-900: #0f172a;
+  }
+}
+
 body {
   background: var(--color-page);
   color: var(--color-ink);
@@ -27,7 +94,7 @@ body {
 }
 
 @layer base {
-  input, select, textarea, button { font: inherit; }
+  input, select, textarea, button { font: inherit; color: inherit; }
 }
 .tabular { font-variant-numeric: tabular-nums; }
 

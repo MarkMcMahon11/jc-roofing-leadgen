@@ -4,6 +4,7 @@ import { signInAs, signOut } from "@/lib/actions";
 import { demoMode } from "@/lib/session";
 import { ROLE_LABEL, type Me } from "@/lib/auth";
 import { NavLinks } from "./NavLinks";
+import { ThemeToggle } from "./ThemeToggle";
 import type { Role } from "@/lib/types";
 
 type Nav = { href: string; label: string; roles?: Role[] }[];
@@ -63,6 +64,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-1">
+            <ThemeToggle />
             {org.kind !== "platform" && (
               <Link href={`${base}/notifications`} className="relative grid size-10 place-items-center rounded-lg hover:bg-white/10" aria-label={`Notifications (${unread} unread)`}>
                 <Bell size={20} />
@@ -86,7 +88,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
                 View as:
                 {db.users.filter((u) => u.orgId === org.id).map((u) => (
                   <form key={u.id} action={signInAs.bind(null, u.id)}>
-                    <button className={`min-h-10 rounded-full px-3 font-medium ${u.id === user.id ? "bg-amber-900 text-white" : "bg-white ring-1 ring-amber-300 hover:bg-amber-100"}`} aria-pressed={u.id === user.id}>{ROLE_LABEL[u.role]}</button>
+                    <button className={`min-h-10 rounded-full px-3 font-medium ${u.id === user.id ? "bg-amber-900 text-white dark:bg-amber-300 dark:text-amber-900" : "bg-white ring-1 ring-amber-300 hover:bg-amber-100"}`} aria-pressed={u.id === user.id}>{ROLE_LABEL[u.role]}</button>
                   </form>
                 ))}
               </span>

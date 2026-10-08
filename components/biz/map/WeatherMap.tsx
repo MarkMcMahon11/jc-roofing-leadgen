@@ -211,6 +211,26 @@ export function WeatherMap({ weather, jobs, yards, base }: { weather: MapWeather
     };
   }, [weather.radar, weather.satelliteDate, towns, jobs, yards]);
 
+  // ---- light / dark: dim the base map at night-time theme so cloud and rain still stand out ----
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const paint = () => {
+      const dark = document.documentElement.classList.contains("dark");
+      map.setPaintProperty("osm", "raster-brightness-max", dark ? 0.42 : 1);
+      map.setPaintProperty("osm", "raster-saturation", dark ? -0.6 : -0.35);
+      map.setPaintProperty("osm", "raster-contrast", dark ? 0.15 : 0);
+      map.setPaintProperty("hills", "hillshade-highlight-color", dark ? "#3a4656" : "#ffffff");
+      if (mode3d) map.setSky(dark
+        ? { "sky-color": "#0b1220", "horizon-color": "#1c2738", "fog-color": "#1c2738", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.3 }
+        : { "sky-color": "#9ec5e8", "horizon-color": "#dce8f2", "fog-color": "#dce8f2", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.3 });
+    };
+    paint();
+    const mo = new MutationObserver(paint);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => mo.disconnect();
+  }, [ready, mode3d]);
+
   // ---- 2D / 3D ----
   useEffect(() => {
     const map = mapRef.current;
