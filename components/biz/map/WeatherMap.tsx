@@ -115,7 +115,7 @@ function makeNoise(size = 64) {
   return (x: number, y: number) => 0.55 * smooth(x, y) + 0.3 * smooth(x * 2.1, y * 2.1) + 0.15 * smooth(x * 4.3, y * 4.3);
 }
 
-export function WeatherMap({ weather, jobs, yards, base }: { weather: MapWeatherProps; jobs: MapJob[]; yards: MapYard[]; base: { lat: number; lng: number; town: string } }) {
+export function WeatherMap({ weather, jobs, yards, base, compact = false }: { weather: MapWeatherProps; jobs: MapJob[]; yards: MapYard[]; base: { lat: number; lng: number; town: string }; compact?: boolean }) {
   // Towns arrive with the page; the detailed cloud / rain lattice follows a moment later.
   const [lattice, setLattice] = useState<GridForecast[]>([]);
   useEffect(() => {
@@ -423,9 +423,9 @@ export function WeatherMap({ weather, jobs, yards, base }: { weather: MapWeather
   if (!grid.length) return <p className="rounded-xl bg-warn-tint p-4 text-sm text-warn">Weather service unavailable right now — try again in a few minutes.</p>;
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className={compact ? "" : "grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]"}>
       <div className="min-w-0">
-        <div className="relative h-[62vh] min-h-[380px] overflow-hidden rounded-xl border border-edge bg-slate-200 shadow-sm">
+        <div className={`relative overflow-hidden rounded-xl border border-edge bg-slate-200 shadow-sm ${compact ? "h-72" : "h-[62vh] min-h-[380px]"}`}>
           <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>
           <canvas ref={canvas} className="pointer-events-none absolute inset-0 z-[1]" aria-hidden />
           <div className="absolute left-2 top-2 z-[3] flex flex-col gap-1.5">
@@ -452,6 +452,15 @@ export function WeatherMap({ weather, jobs, yards, base }: { weather: MapWeather
             <button onClick={() => { setPlaying(false); setIdx(nowIdx); }} className="min-h-10 shrink-0 rounded-full px-3 text-xs font-semibold ring-1 ring-slate-300">Now</button>
           </div>
           <div className="mt-1 flex justify-between text-[11px] text-mute"><span>{frames[0] ? fmt(frames[0].t) : ""} (radar)</span><span>{frames.at(-1) ? fmt(frames.at(-1)!.t) : ""} (+48 h)</span></div>
+          {compact ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-full bg-good-tint px-2 py-1 font-semibold text-good">{jobs.length - stops - cautions} go</span>
+              <span className="rounded-full bg-warn-tint px-2 py-1 font-semibold text-warn">{cautions} caution</span>
+              <span className="rounded-full bg-bad-tint px-2 py-1 font-semibold text-bad">{stops} stop</span>
+              <span className="text-mute">at {frame ? fmt(frame.t, false) : ""}</span>
+              <a href="/r/weather" className="ml-auto inline-flex min-h-10 items-center font-semibold text-brand">Full weather map →</a>
+            </div>
+          ) : (
           <div className="mt-2 flex flex-wrap gap-1.5">
             <button className={chip(layers.clouds)} onClick={() => toggle("clouds")}>☁️ Clouds</button>
             <button className={chip(layers.rainmap)} onClick={() => toggle("rainmap")}>🌧 Rain map</button>
@@ -463,10 +472,11 @@ export function WeatherMap({ weather, jobs, yards, base }: { weather: MapWeather
             <button className={chip(layers.yards)} onClick={() => toggle("yards")}>Supplier yards</button>
             <button className={`${chip(!!storm)} ${storm ? "!bg-red-700 !ring-red-700" : ""}`} onClick={() => { if (storm) setStorm(null); else { setStorm({ start: now }); setIdx(nowIdx); setPlaying(true); } }}>{storm ? "Stop storm demo" : "⚡ Simulate a storm"}</button>
           </div>
+          )}
         </div>
       </div>
 
-      <aside className="min-w-0 space-y-3 text-sm">
+      {!compact && <aside className="min-w-0 space-y-3 text-sm">
         <div className="rounded-xl border border-edge bg-card p-3 shadow-sm">
           <div className="text-xs font-semibold uppercase tracking-wide text-mute">Your job sites at {frame ? fmt(frame.t, false) : ""}</div>
           <div className="mt-1 grid grid-cols-3 gap-2 text-center">
@@ -500,7 +510,7 @@ export function WeatherMap({ weather, jobs, yards, base }: { weather: MapWeather
         <div className="rounded-xl border border-edge bg-card p-3 text-xs text-mute shadow-sm">
           <b className="text-ink">How to read it:</b> press ▶ to watch the last 2 hours of real radar, then the 48-hour forecast. <b>Clouds</b> drift with the wind (greyer = low, rain-bearing cloud). The <b>rain map</b> goes light blue → red as rain gets heavier, purple where hail is likely. <b>Satellite</b> shows NASA&apos;s photo of the real cloud from yesterday&apos;s pass. Job pins turn <span className="font-bold text-good">green</span> / <span className="font-bold text-warn">amber</span> / <span className="font-bold text-bad">red</span> for that hour (stop at gusts ≥ 40 mph, heavy rain, hail, snow or ice). Arrows show which way the wind blows, with gust speed in mph.
         </div>
-      </aside>
+      </aside>}
     </div>
   );
 }

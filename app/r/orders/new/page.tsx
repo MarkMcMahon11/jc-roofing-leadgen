@@ -22,8 +22,12 @@ export default async function NewOrder({ searchParams }: { searchParams: Promise
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold">New order</h1>
+      {(() => {
+        const j = typeof sp.job === "string" ? db.jobs.find((x) => x.id === sp.job && x.rooferId === org.id) : undefined;
+        return j ? <p className="mb-3 rounded-lg bg-brand-tint px-3 py-2 text-sm text-brand">🚚 Delivering to <b>{j.ref} {j.title}</b> · {j.address}. Pick the materials below and send.</p> : null;
+      })()}
       <p className="mb-4 text-sm text-mute">Goes straight into the supplier&apos;s system. You&apos;ll see when it&apos;s accepted, picked, on the van and delivered — or ready to collect.</p>
-      <OrderBuilder jobs={db.jobs.filter((j) => j.rooferId === org.id && ["quoted", "booked", "in_progress"].includes(j.status)).map((j) => ({ id: j.id, label: `${j.ref} ${j.title}`, address: j.address }))} initialJob={typeof sp.job === "string" ? sp.job : undefined} catalogs={catalogs} offers={offers} suppliers={suppliers.map((s) => ({ id: s.id, name: `${org.trusted?.includes(s.id) ? "★ " : ""}${s.name}` }))} initialSupplier={initialSupplier} initialCart={initialCart}
+      <OrderBuilder jobs={db.jobs.filter((j) => j.rooferId === org.id && ["quoted", "booked", "in_progress"].includes(j.status)).map((j) => ({ id: j.id, label: `${j.ref} ${j.title}`, address: j.address, start: j.startDate }))} initialJob={typeof sp.job === "string" ? sp.job : undefined} catalogs={catalogs} offers={offers} suppliers={suppliers.map((s) => ({ id: s.id, name: `${org.trusted?.includes(s.id) ? "★ " : ""}${s.name}` }))} initialSupplier={initialSupplier} initialCart={initialCart}
         mode="roofer" base="/r/orders" lastOrder={lastOrder} />
     </>
   );

@@ -17,7 +17,7 @@ const gbp = (n: number) => n.toLocaleString("en-GB", { style: "currency", curren
 const tomorrow = () => new Date(clock() + 86_400_000).toISOString().slice(0, 10);
 
 export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offers, suppliers, initialSupplier, initialCart, roofers, mode, base, lastOrder }: {
-  jobs?: { id: string; label: string; address: string }[]; initialJob?: string;
+  jobs?: { id: string; label: string; address: string; start?: string }[]; initialJob?: string;
   catalog?: CatalogItem[]; catalogs?: Record<string, CatalogItem[]>; offers?: Record<string, Offer[]>; suppliers?: { id: string; name: string }[]; initialSupplier?: string; initialCart?: Record<string, number>;
   roofers?: { id: string; name: string }[]; mode: "roofer" | "counter"; base: string; lastOrder?: Record<string, { sku: string; qty: number }[]>;
 }) {
@@ -29,7 +29,7 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
   const [cat, setCat] = useState("All");
   const startJob = jobs?.find((j) => j.id === initialJob);
   const [jobId, setJobId] = useState(startJob?.id ?? "");
-  const [f, setF] = useState({ rooferId: roofers?.[0]?.id ?? "", channel: "phone", jobRef: startJob?.label ?? "", siteAddress: startJob?.address ?? "", fulfilment: "delivery" as "delivery" | "collect", neededBy: tomorrow(), window: "am" as "am" | "pm" | "any", notes: "" });
+  const [f, setF] = useState({ rooferId: roofers?.[0]?.id ?? "", channel: "phone", jobRef: startJob?.label ?? "", siteAddress: startJob?.address ?? "", fulfilment: "delivery" as "delivery" | "collect", neededBy: startJob?.start && startJob.start > tomorrow() ? startJob.start : tomorrow(), window: "am" as "am" | "pm" | "any", notes: "" });
   const [kit, setKit] = useState({ type: "scotch-slate" as KitType, area: "", ridge: "" });
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();

@@ -8,6 +8,10 @@ import { gbp, ymd } from "@/lib/format";
 import { Card, Stat, btnGhost, btnPrimary } from "@/components/ui";
 import { OrderList } from "@/components/OrderList";
 import { Alerts, type Alert } from "@/components/biz/Alerts";
+import { WeatherMap } from "@/components/biz/map/WeatherMap";
+import { Tracker } from "@/components/biz/track/Tracker";
+import { weatherMapProps } from "@/lib/biz/weathermap-props";
+import { trackedDeliveries } from "@/lib/biz/tracking";
 import { ActButton } from "@/components/ActButton";
 import { moneyAlerts, moneyTotals } from "@/lib/biz/money";
 import { safetyAlerts } from "@/lib/biz/safety";
@@ -36,6 +40,17 @@ export default async function RooferHome() {
   const onSite = jobs.filter((j) => j.status === "in_progress");
   const weekAhead = jobs.filter((j) => j.status === "booked" && j.startDate && j.startDate <= ymd(now + 7 * DAY));
   const money = mgr ? moneyTotals(db, org.id, now) : null;
+  const [wxProps, deliveries] = await Promise.all([weatherMapProps(db, org), trackedDeliveries(db, { rooferId: org.id }, now)]);
+  const maps = (
+    <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <Card title="🌦 Weather at your job sites" action={<Link href="/r/weather" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Open →</Link>}>
+        <WeatherMap {...wxProps} compact />
+      </Card>
+      <Card title="🚚 Deliveries coming to your sites" action={<Link href="/r/deliveries" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Open →</Link>}>
+        <Tracker initial={deliveries} side="roofer" compact />
+      </Card>
+    </div>
+  );
   const whatsNew = db.notifications.filter((n) => n.orgId === org.id && n.href.startsWith("/r/guide") && !n.readBy.includes(user.id)).length;
 
   const top = (
@@ -61,6 +76,7 @@ export default async function RooferHome() {
         )}
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
         <Alerts alerts={alerts} />
+        {maps}
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label="On site now" value={onSite.length} sub={onSite.slice(0, 2).map((j) => j.ref).join(", ") || "no jobs on site"} href="/r/jobs?s=in_progress" />
           <Stat label="Starting this week" value={weekAhead.length} href="/r/schedule" />
@@ -89,6 +105,7 @@ export default async function RooferHome() {
       {top}
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
       <Alerts alerts={alerts} />
+      {maps}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="On site now" value={onSite.length} sub={onSite.slice(0, 2).map((j) => j.ref).join(", ") || "no jobs on site"} href="/r/jobs?s=in_progress" />
         <Stat label="Starting this week" value={weekAhead.length} href="/r/schedule" />

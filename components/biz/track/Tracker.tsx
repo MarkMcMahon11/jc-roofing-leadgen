@@ -87,7 +87,7 @@ export function DeliveryStatusBar({ d, now }: { d: TrackedDelivery; now: number 
   );
 }
 
-export function Tracker({ initial, side, single = false }: { initial: TrackedDelivery[]; side: "supplier" | "roofer" | "platform"; single?: boolean }) {
+export function Tracker({ initial, side, single = false, compact = false }: { initial: TrackedDelivery[]; side: "supplier" | "roofer" | "platform"; single?: boolean; compact?: boolean }) {
   const [data, setData] = useState(initial);
   const [now, setNow] = useState(() => Date.now());
   const [sel, setSel] = useState<string | null>(single ? initial[0]?.id ?? null : null);
@@ -217,7 +217,7 @@ export function Tracker({ initial, side, single = false }: { initial: TrackedDel
   return (
     <div className={single ? "space-y-3" : "grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]"}>
       <div className="min-w-0">
-        <div className={`relative overflow-hidden rounded-xl border border-edge bg-slate-200 shadow-sm ${single ? "h-64" : "h-[58vh] min-h-[360px]"}`}>
+        <div className={`relative overflow-hidden rounded-xl border border-edge bg-slate-200 shadow-sm ${single ? "h-64" : compact ? "h-72" : "h-[58vh] min-h-[360px]"}`}>
           <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>
           {!single && (
             <div className="absolute left-2 top-2 z-[3] rounded-lg bg-white/90 px-2.5 py-1.5 text-xs shadow backdrop-blur">
@@ -229,11 +229,11 @@ export function Tracker({ initial, side, single = false }: { initial: TrackedDel
       </div>
       {!single && (
         <aside className="min-w-0">
-          <div className="mb-2 flex gap-1.5">
+          {!compact && <div className="mb-2 flex gap-1.5">
             {(["road", "all"] as const).map((f) => <button key={f} onClick={() => setFilter(f)} className={`inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold ring-1 ${filter === f ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-300"}`}>{f === "road" ? "On the road & loading" : "All deliveries"}</button>)}
-          </div>
-          <ul className="max-h-[58vh] space-y-2 overflow-auto pr-1">
-            {shown.length ? shown.map((d) => (
+          </div>}
+          <ul className={`space-y-2 overflow-auto pr-1 ${compact ? "max-h-72" : "max-h-[58vh]"}`}>
+            {shown.length ? (compact ? shown.slice(0, 3) : shown).map((d) => (
               <li key={d.id}>
                 <button type="button" onClick={() => setSel(sel === d.id ? null : d.id)} className={`w-full rounded-xl border bg-card p-3 text-left shadow-sm ${d.id === sel ? "border-brand ring-2 ring-brand/30" : "border-edge"}`}>
                   <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -248,6 +248,7 @@ export function Tracker({ initial, side, single = false }: { initial: TrackedDel
               </li>
             )) : <li className="rounded-xl border border-edge bg-card p-4 text-sm text-mute">No deliveries on the road right now. Switch to “All deliveries” to see what&apos;s coming.</li>}
           </ul>
+          {compact && <a href={side === "supplier" ? "/s/deliveries" : "/r/deliveries"} className="mt-1 inline-flex min-h-10 items-center text-sm font-semibold text-brand">{shown.length > 3 ? `All ${shown.length} deliveries →` : "All deliveries →"}</a>}
         </aside>
       )}
     </div>
