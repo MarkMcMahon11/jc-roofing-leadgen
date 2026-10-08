@@ -5,7 +5,7 @@ import type { GridForecast, HourCell } from "./weathermap";
 
 const day = "2026-10-09";
 const hours = (f: (h: number) => Partial<HourCell>): HourCell[] =>
-  Array.from({ length: 24 }, (_, h) => ({ t: Date.parse(`${day}T${String(h).padStart(2, "0")}:00:00+01:00`), temp: 9, rain: 0, code: 1, gust: 12, dir: 240, prob: 10, ...f(h) }));
+  Array.from({ length: 24 }, (_, h) => ({ t: Date.parse(`${day}T${String(h).padStart(2, "0")}:00:00+01:00`), temp: 9, rain: 0, code: 1, gust: 12, dir: 240, prob: 10, cloud: 0, low: 0, ...f(h) }));
 
 describe("weather watch", () => {
   it("fine day → no warning", () => expect(assessDay(hours(() => ({})), day, "reslate")).toBeNull());

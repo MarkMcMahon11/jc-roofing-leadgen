@@ -2,11 +2,11 @@ import "server-only";
 // Data for the live weather map: an hourly forecast for a grid of points across Dumfries & Galloway (Open-Meteo, free,
 // no key) plus the live rain-radar frames (RainViewer, free, no key). Everything degrades to "unavailable", never throws.
 
-export type GridPoint = { name: string; lat: number; lng: number };
-export type HourCell = { t: number; temp: number; rain: number; code: number; gust: number; dir: number; prob: number };
+export type GridPoint = { name: string; lat: number; lng: number; town?: boolean };
+export type HourCell = { t: number; temp: number; rain: number; code: number; gust: number; dir: number; prob: number; cloud: number; low: number };
 export type GridForecast = { point: GridPoint; hours: HourCell[] };
 export type RadarFrame = { time: number; url: string };
-export type MapWeather = { generatedAt: number; grid: GridForecast[]; radar: RadarFrame[]; sun: { sunrise: string; sunset: string } | null };
+export type MapWeather = { generatedAt: number; grid: GridForecast[]; radar: RadarFrame[]; sun: { sunrise: string; sunset: string } | null; satelliteDate: string };
 
 // Towns plus hill / coast points so rain fronts show across the whole region, not just where people live.
 export const GRID: GridPoint[] = [
@@ -20,6 +20,11 @@ export const GRID: GridPoint[] = [
   { name: "Eskdalemuir", lat: 55.2797, lng: -3.1990 }, { name: "Southerness", lat: 54.8749, lng: -3.5966 }, { name: "Glentrool", lat: 55.0700, lng: -4.4800 },
   { name: "Wanlockhead", lat: 55.3965, lng: -3.7830 }, { name: "Kirkpatrick Fleming", lat: 55.0236, lng: -3.1630 }, { name: "Isle of Whithorn", lat: 54.6990, lng: -4.3650 },
 ];
+
+for (const p of GRID) p.town = true;
+// A regular lattice over the region and the sea around it, so rain bands and cloud show as real weather, not blobs round towns.
+const LATTICE: GridPoint[] = [];
+for (let la = 54.45; la <= 55.65; la += 0.15) for (let lo = -5.5; lo <= -2.6; lo += 0.32) LATTICE.push({ name: `${la.toFixed(2)},${lo.toFixed(2)}`, lat: Math.round(la * 100) / 100, lng: Math.round(lo * 100) / 100 });
 
 const coords = new Map(GRID.map((p) => [p.name, p]));
 /** Where to pin a job / yard: its town's coordinates (Dumfries if unknown) nudged so pins in one town don't overlap. */
@@ -43,28 +48,49 @@ async function getJson(url: string, revalidate: number) {
   return null;
 }
 
+type Hourly = { time: number[]; temperature_2m: number[]; precipitation: number[]; weather_code: number[]; wind_gusts_10m: number[]; wind_direction_10m: number[]; precipitation_probability: (number | null)[]; cloud_cover: (number | null)[]; cloud_cover_low: (number | null)[] };
+const HOURLY = "hourly=temperature_2m,precipitation,weather_code,wind_gusts_10m,wind_direction_10m,precipitation_probability,cloud_cover,cloud_cover_low&wind_speed_unit=mph&timezone=UTC&timeformat=unixtime&past_hours=2&forecast_hours=48";
+const forecastUrl = (pts: GridPoint[]) => `https://api.open-meteo.com/v1/forecast?latitude=${pts.map((p) => p.lat).join(",")}&longitude=${pts.map((p) => p.lng).join(",")}&${HOURLY}`;
+
+function toGrid(fc: unknown, pts: GridPoint[]): GridForecast[] {
+  const list: { hourly: Hourly }[] = Array.isArray(fc) ? fc : fc ? [fc as { hourly: Hourly }] : [];
+  if (list.length !== pts.length) return [];
+  return list.map((f, i) => ({
+    point: pts[i],
+    hours: f.hourly.time.map((t, k) => ({
+      t: t * 1000, temp: Math.round(f.hourly.temperature_2m[k] * 10) / 10, rain: f.hourly.precipitation[k] ?? 0, code: f.hourly.weather_code[k] ?? 0,
+      gust: Math.round(f.hourly.wind_gusts_10m[k] ?? 0), dir: Math.round(f.hourly.wind_direction_10m[k] ?? 0), prob: f.hourly.precipitation_probability[k] ?? 0,
+      cloud: f.hourly.cloud_cover?.[k] ?? 0, low: f.hourly.cloud_cover_low?.[k] ?? 0,
+    })),
+  }));
+}
+
+/** The detailed lattice (cloud / rain field), fetched in parallel pieces with a longer timeout; loaded by the browser after the page. */
+export async function loadLattice(): Promise<GridForecast[]> {
+  const pieces: GridPoint[][] = [];
+  for (let i = 0; i < LATTICE.length; i += 30) pieces.push(LATTICE.slice(i, i + 30));
+  const res = await Promise.all(pieces.map(async (pts) => {
+    try {
+      const r = await fetch(forecastUrl(pts), { next: { revalidate: 1800 }, signal: AbortSignal.timeout(20000) });
+      return r.ok ? toGrid(await r.json(), pts) : [];
+    } catch { return []; }
+  }));
+  return res.flat();
+}
+
 export async function loadMapWeather(): Promise<MapWeather> {
-  const lat = GRID.map((p) => p.lat).join(","), lng = GRID.map((p) => p.lng).join(",");
   const [fc, radar, sun] = await Promise.all([
-    getJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,precipitation,weather_code,wind_gusts_10m,wind_direction_10m,precipitation_probability&wind_speed_unit=mph&timezone=UTC&timeformat=unixtime&past_hours=2&forecast_hours=48`, 1800),
+    getJson(forecastUrl(GRID), 1800),
     getJson("https://api.rainviewer.com/public/weather-maps.json", 300),
     getJson("https://api.open-meteo.com/v1/forecast?latitude=55.07&longitude=-3.6&daily=sunrise,sunset&timezone=Europe%2FLondon&forecast_days=1", 3600),
   ]);
-  type H = { time: number[]; temperature_2m: number[]; precipitation: number[]; weather_code: number[]; wind_gusts_10m: number[]; wind_direction_10m: number[]; precipitation_probability: (number | null)[] };
-  const list: { hourly: H }[] = Array.isArray(fc) ? fc : fc ? [fc] : [];
-  const grid: GridForecast[] = list.length === GRID.length
-    ? list.map((f, i) => ({
-        point: GRID[i],
-        hours: f.hourly.time.map((t, k) => ({
-          t: t * 1000, temp: Math.round(f.hourly.temperature_2m[k] * 10) / 10, rain: f.hourly.precipitation[k] ?? 0, code: f.hourly.weather_code[k] ?? 0,
-          gust: Math.round(f.hourly.wind_gusts_10m[k] ?? 0), dir: f.hourly.wind_direction_10m[k] ?? 0, prob: f.hourly.precipitation_probability[k] ?? 0,
-        })),
-      }))
-    : [];
+  const grid = toGrid(fc, GRID);
   const host = radar?.host as string | undefined;
   const frames: RadarFrame[] = host && Array.isArray(radar?.radar?.past)
     ? [...radar.radar.past, ...(radar.radar.nowcast ?? [])].map((f: { time: number; path: string }) => ({ time: f.time * 1000, url: `${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png` }))
     : [];
   const s = sun?.daily ? { sunrise: String(sun.daily.sunrise?.[0] ?? ""), sunset: String(sun.daily.sunset?.[0] ?? "") } : null;
-  return { generatedAt: Date.now(), grid, radar: frames, sun: s };
+  // NASA's daily satellite photo: yesterday's is complete over Scotland (today's fills in during the afternoon).
+  const satelliteDate = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  return { generatedAt: Date.now(), grid, radar: frames, sun: s, satelliteDate };
 }

@@ -30,3 +30,7 @@ body {
   input, select, textarea, button { font: inherit; }
 }
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* Weather map: job pins, temperature labels and map buttons sit above the cloud / rain layer. */
+.maplibregl-marker { z-index: 2; }
+.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right { z-index: 3; }
