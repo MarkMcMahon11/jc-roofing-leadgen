@@ -16,3 +16,14 @@ export function milesBetween(a: string, b: string): number | null {
   return Math.round(2 * R * Math.asin(Math.sqrt(h)));
 }
 export const milesLabel = (m: number | null) => (m === null ? "" : m <= 1 ? "same town" : `${m} mi`);
+
+/** All towns we have coordinates for (D&G). */
+export const TOWN_NAMES = Object.keys(TOWNS);
+
+/** Latitude/longitude of a D&G town (case and spacing forgiving), or null if we don't know it. */
+export function townCoords(town: string): [number, number] | null {
+  const t = String(town ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!t) return null;
+  const hit = TOWN_NAMES.find((n) => n.toLowerCase() === t) ?? TOWN_NAMES.find((n) => t.includes(n.toLowerCase()));
+  return hit ? TOWNS[hit] : null;
+}

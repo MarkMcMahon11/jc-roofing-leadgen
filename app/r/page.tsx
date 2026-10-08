@@ -7,6 +7,14 @@ import { salesSummary } from "@/lib/sales";
 import { gbp, ymd } from "@/lib/format";
 import { Card, Stat, btnGhost, btnPrimary } from "@/components/ui";
 import { OrderList } from "@/components/OrderList";
+import { Alerts, type Alert } from "@/components/biz/Alerts";
+import { ActButton } from "@/components/ActButton";
+import { moneyAlerts, moneyTotals } from "@/lib/biz/money";
+import { safetyAlerts } from "@/lib/biz/safety";
+import { profitAlerts } from "@/lib/biz/profit";
+import { weatherAlerts } from "@/lib/biz/weather";
+import { runAutomationsNow } from "@/lib/biz/job-actions";
+import { canManage, customerOf, jobsOf } from "@/lib/biz/common";
 
 export default async function RooferHome() {
   const { db, org, user } = await requireMe("roofer");
@@ -19,11 +27,20 @@ export default async function RooferHome() {
   const open = rows((o) => OPEN.includes(o.status));
   const problems = rows((o) => !!o.issue?.open);
   const month = salesSummary(db, 30, { rooferId: org.id }, now);
+  const mgr = canManage(user.role);
+  let weather: Alert[] = [];
+  try { weather = await weatherAlerts(db, org.id, now); } catch { /* forecast unavailable: skip */ }
+  const alerts: Alert[] = [...weather, ...safetyAlerts(db, org.id, now), ...(mgr ? [...moneyAlerts(db, org.id, now), ...profitAlerts(db, org.id, now)] : [])];
+  const jobs = jobsOf(db, org.id);
+  const onSite = jobs.filter((j) => j.status === "in_progress");
+  const weekAhead = jobs.filter((j) => j.status === "booked" && j.startDate && j.startDate <= ymd(now + 7 * DAY));
+  const money = mgr ? moneyTotals(db, org.id, now) : null;
+  const whatsNew = db.notifications.filter((n) => n.orgId === org.id && n.href.startsWith("/r/guide") && !n.readBy.includes(user.id)).length;
 
   const top = (
     <div className="mb-5 flex flex-wrap items-center gap-3">
-      <h1 className="text-2xl font-bold">{user.role === "crew" ? "Your materials" : "Materials dashboard"}</h1>
-      <div className="ml-auto flex gap-2"><Link href="/r/orders/new" className={btnPrimary}>+ Order materials</Link></div>
+      <h1 className="text-2xl font-bold">{user.role === "crew" ? "Today" : "Dashboard"}</h1>
+      <div className="ml-auto flex flex-wrap gap-2">{mgr && <ActButton action={runAutomationsNow} className={btnGhost}>Run today&apos;s automations</ActButton>}<Link href="/r/orders/new" className={btnPrimary}>+ Order materials</Link></div>
     </div>
   );
 
@@ -31,6 +48,21 @@ export default async function RooferHome() {
     return (
       <>
         {top}
+        {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
+        <Alerts alerts={alerts} />
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat label="On site now" value={onSite.length} sub={onSite.slice(0, 2).map((j) => j.ref).join(", ") || "no jobs on site"} href="/r/jobs?s=in_progress" />
+          <Stat label="Starting this week" value={weekAhead.length} href="/r/schedule" />
+          {money ? <Stat label="Owed to you" value={gbp(money.outstanding)} sub={money.overdueCount ? `${money.overdueCount} overdue` : "nothing overdue"} tone={money.overdueCount ? "bad" : "good"} href="/r/money" /> : <Stat label="Weather" value="Map" sub="rain, wind, hail" href="/r/weather" />}
+          {mgr ? <Stat label="Quotes waiting" value={jobs.filter((j) => j.status === "quoted").length} href="/r/jobs?s=quoted" /> : <Stat label="Clock in" value="⏱" href="/r/clock" />}
+        </div>
+        {onSite.length > 0 && (
+          <Card title="On site today" className="mb-5">
+            <ul className="-mx-4 divide-y divide-edge">
+              {onSite.map((j) => <li key={j.id}><Link href={`/r/jobs/${j.id}`} className="flex min-h-11 flex-wrap items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50"><b>{j.ref}</b>{j.title}<span className="text-mute">· {customerOf(db, j)?.name} · {j.address}</span></Link></li>)}
+            </ul>
+          </Card>
+        )}
         <div className="mb-5 grid grid-cols-2 gap-3">
           <Stat label="Arriving today / tomorrow" value={arriving.length} />
           <Stat label="Needs you" value={action.length} tone={action.length ? "warn" : "good"} />
@@ -44,6 +76,21 @@ export default async function RooferHome() {
   return (
     <>
       {top}
+        {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
+      <Alerts alerts={alerts} />
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="On site now" value={onSite.length} sub={onSite.slice(0, 2).map((j) => j.ref).join(", ") || "no jobs on site"} href="/r/jobs?s=in_progress" />
+        <Stat label="Starting this week" value={weekAhead.length} href="/r/schedule" />
+        {money ? <Stat label="Owed to you" value={gbp(money.outstanding)} sub={money.overdueCount ? `${money.overdueCount} overdue` : "nothing overdue"} tone={money.overdueCount ? "bad" : "good"} href="/r/money" /> : <Stat label="Weather" value="Map" sub="rain, wind, hail" href="/r/weather" />}
+        {mgr ? <Stat label="Quotes waiting" value={jobs.filter((j) => j.status === "quoted").length} href="/r/jobs?s=quoted" /> : <Stat label="Clock in" value="⏱" href="/r/clock" />}
+      </div>
+      {onSite.length > 0 && (
+        <Card title="On site today" className="mb-5">
+          <ul className="-mx-4 divide-y divide-edge">
+            {onSite.map((j) => <li key={j.id}><Link href={`/r/jobs/${j.id}`} className="flex min-h-11 flex-wrap items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50"><b>{j.ref}</b>{j.title}<span className="text-mute">· {customerOf(db, j)?.name} · {j.address}</span></Link></li>)}
+          </ul>
+        </Card>
+      )}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Open orders" value={open.length} href="/r/orders" />
         <Stat label="Needs you" value={action.length} tone={action.length ? "warn" : "good"} sub="approve swaps, check deliveries" />

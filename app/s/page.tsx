@@ -9,6 +9,8 @@ import { Badge, Card, Empty, Stat, btnGhost, btnPrimary } from "@/components/ui"
 import { OrderList } from "@/components/OrderList";
 import { ActButton } from "@/components/ActButton";
 import { moveOrder } from "@/lib/actions";
+import { supplierAlerts } from "@/lib/biz/supplier-alerts";
+import { Alerts } from "@/components/biz/Alerts";
 
 export default async function SupplierHome() {
   const me = await requireMe("supplier");
@@ -34,7 +36,9 @@ export default async function SupplierHome() {
     .filter((o) => (o.status === "delivered" || o.status === "collected" || o.status === "dispatched") && Date.parse(o.updatedAt) > now - 7 * DAY)
     .reduce((s, o) => s + orderValue(o, db.products), 0);
 
-  const hello = <h1 className="mb-4 text-2xl font-bold">Good {(() => { const h = Number(new Date(now).toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" })); return h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"; })()}</h1>;
+  const greeting = <h1 className="mb-4 text-2xl font-bold">Good {(() => { const h = Number(new Date(now).toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" })); return h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"; })()}</h1>;
+  const alerts = supplierAlerts(db, org.id, now).filter((a) => !a.roles || a.roles.includes(user.role));
+  const hello = <>{greeting}<Alerts alerts={alerts} /></>;
 
   if (user.role === "yard") {
     return (

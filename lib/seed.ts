@@ -6,6 +6,8 @@
 import type { Db, Movement, Order, OrderLine, Org, Product, User } from "./types";
 import { autoDraft } from "./engine";
 import { seedBiz } from "./seed-biz";
+import { announceFeatures } from "./biz/features";
+import { runAutomations } from "./biz/automate";
 
 export const SUPPLIER_ID = "healeys";
 
@@ -298,6 +300,8 @@ export function seedDb(now: number): Db {
     counters: { order: orderNo, po: 2001, id: idNo },
   };
   seedBiz(db, now);
+  runAutomations(db, now); // so the demo already shows chases, review requests and reminders in Messages
+  announceFeatures(db, new Date(now).toISOString());
   for (const s of SUPPLIERS) autoDraft(db, s.id, now);
   return db;
 }

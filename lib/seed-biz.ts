@@ -90,7 +90,7 @@ export function seedBiz(db: Db, now: number) {
     for (const o of mine) byRef.set(o.jobRef, [...(byRef.get(o.jobRef) ?? []), o]);
     let refNo = 300;
     const mkCustomer = (town: string, address: string): Customer => {
-      const c: Customer = { id: id("c"), rooferId: roofer.id, name: `${pick(["Mr", "Mrs", "Ms", ""])} ${pick(FIRST)} ${pick(LAST)}`.trim(), phone: `07${700 + Math.floor(r() * 299)} ${String(100000 + Math.floor(r() * 899999))}`, email: "", address, town, createdAt: new Date(now - 90 * DAY).toISOString(), builtBefore2000: r() < 0.7 };
+      const c: Customer = { id: id("c"), rooferId: roofer.id, name: `${pick(FIRST)} ${pick(LAST)}`, phone: `07${700 + Math.floor(r() * 299)} ${String(100000 + Math.floor(r() * 899999))}`, email: "", address, town, createdAt: new Date(now - 90 * DAY).toISOString(), builtBefore2000: r() < 0.7 };
       c.email = `${c.name.split(" ").pop()!.toLowerCase()}${Math.floor(r() * 90 + 10)}@example.com`;
       customers.push(c);
       return c;
@@ -122,7 +122,7 @@ export function seedBiz(db: Db, now: number) {
         guarantee: status === "complete" ? { issuedAt: new Date(Math.min(now - DAY, start + days * DAY)).toISOString(), years: type === "repair" ? 2 : 10, manufacturerRegistered: r() < 0.6 } : undefined,
         rams: { signed: status === "complete" || r() < 0.5 ? crewIds.map((w) => ({ workerId: w, at: new Date(start).toISOString() })) : [] },
         skip: ["reslate", "retile", "flat", "chimney"].includes(type) ? { company: "Solway Skips (demo)", size: "8 yard", deliveredAt: ymd(start), collectedAt: status === "complete" ? ymd(start + days * DAY) : undefined, wtnRef: status === "complete" && r() < 0.8 ? `WTN-${Math.floor(1e5 + r() * 9e5)}` : undefined, permitNeeded: r() < 0.25 } : undefined,
-        scaffold: ["reslate", "retile", "chimney"].includes(type) ? { company: "Galloway Scaffolding (demo)", erectedAt: ymd(start - DAY), lastInspection: ymd(status === "complete" ? start + 5 * DAY : now - (r() < 0.5 ? 9 : 3) * DAY), struckAt: status === "complete" ? ymd(start + days * DAY + DAY) : undefined } : undefined,
+        scaffold: ["reslate", "retile", "chimney"].includes(type) ? { company: "Galloway Scaffolding (demo)", erectedAt: ymd(status === "complete" ? start - DAY : Math.min(start - DAY, now - 12 * DAY)), lastInspection: ymd(status === "complete" ? start + 5 * DAY : now - (r() < 0.5 ? 9 : 3) * DAY), struckAt: status === "complete" ? ymd(start + days * DAY + DAY) : undefined } : undefined,
       };
       if (status === "complete") job.legacyLabourCost = Math.round(labour * (0.85 + r() * 0.35)); // finished before timesheets
       jobs.push(job);

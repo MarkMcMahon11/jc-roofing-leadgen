@@ -12,16 +12,20 @@ const ROOFER_NAV: Nav = [
   { href: "/r", label: "Dashboard" },
   { href: "/r/jobs", label: "Jobs" },
   { href: "/r/schedule", label: "Schedule" },
-  { href: "/r/clock", label: "Clock in", roles: ["crew"] },
+  { href: "/r/weather", label: "Weather map" },
+  { href: "/r/clock", label: "Clock in" },
   { href: "/r/find", label: "Find materials" },
   { href: "/r/orders", label: "Orders" },
   { href: "/r/money", label: "Money", roles: ["owner", "office"] },
+  { href: "/r/profit", label: "Profit", roles: ["owner", "office"] },
+  { href: "/r/timesheets", label: "Timesheets", roles: ["owner", "office"] },
   { href: "/r/team", label: "Team", roles: ["owner", "office"] },
   { href: "/r/safety", label: "Safety" },
   { href: "/r/customers", label: "Customers", roles: ["owner", "office"] },
   { href: "/r/hire", label: "Hire", roles: ["owner", "office"] },
   { href: "/r/spend", label: "Spend", roles: ["owner", "office"] },
   { href: "/r/outbox", label: "Messages", roles: ["owner", "office"] },
+  { href: "/r/guide", label: "What's new" },
 ];
 const SUPPLIER_NAV: Nav = [
   { href: "/s", label: "Dashboard" },
@@ -48,7 +52,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const base = org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin";
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-black/10 text-white" style={{ background: org.color }}>
+      <header className="sticky top-0 z-30 border-b border-black/10 text-white print:hidden" style={{ background: org.color }}>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link href={base} className="flex min-w-0 items-center gap-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/15 text-sm font-bold">{org.short.slice(0, 2).toUpperCase()}</span>
@@ -72,7 +76,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
         <NavLinks items={nav.map(({ href, label }) => ({ href, label }))} />
       </header>
       {demoMode() && (
-        <div className="border-b border-amber-200 bg-amber-50 text-xs text-amber-900">
+        <div className="border-b border-amber-200 bg-amber-50 text-xs text-amber-900 print:hidden">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
             {org.kind !== "platform" && <Link href={org.kind === "supplier" ? "/demo/suppliers" : "/demo/roofers"} className="inline-flex min-h-10 items-center font-semibold underline">← All {org.kind === "supplier" ? "suppliers" : "roofing companies"}</Link>}
             <span className="font-medium">Demo · sample data</span>

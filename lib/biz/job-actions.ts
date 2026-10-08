@@ -69,3 +69,15 @@ export async function updateJob(jobId: string, v: { startDate?: string; days?: n
     if (v.notes !== undefined) job.notes = String(v.notes).slice(0, 2000);
   });
 }
+
+/** Demo / owner: run the daily automations now instead of waiting for the morning run. */
+export async function runAutomationsNow(): Promise<Result> {
+  const { runAutomations } = await import("./automate");
+  let summary = "";
+  const r = await act((db, { user, org }) => {
+    if (!(org.kind === "platform" || (org.kind === "roofer" && canManage(user.role)))) no("Only the owner or office can run this.");
+    const x = runAutomations(db, Date.now());
+    summary = `${x.chases} payment chases, ${x.customerMessages} customer messages, ${x.safetyReminders} safety reminders, ${x.notifications} new notifications`;
+  });
+  return r.ok ? { ok: true, id: summary } : r;
+}
