@@ -5,6 +5,8 @@ import { demoMode } from "@/lib/session";
 import { ROLE_LABEL, type Me } from "@/lib/auth";
 import { NavLinks } from "./NavLinks";
 import { ThemeToggle } from "./ThemeToggle";
+import { ReminderPopup } from "./ReminderPopup";
+import { remindersNow } from "@/lib/reminders";
 import type { Role } from "@/lib/types";
 
 type Nav = { href: string; label: string; roles?: Role[] }[];
@@ -96,6 +98,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
         </div>
       )}
       <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
+      <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} />
     </div>
   );
 }
