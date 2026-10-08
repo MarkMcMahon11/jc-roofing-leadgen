@@ -53,8 +53,8 @@ describe("plant hire", () => {
   it("costs days on hire × rate and flags idle hire on finished jobs", () => {
     const db = seedDb(NOW);
     const h: Hire = { id: "hx", rooferId: "jc", item: "Tower", company: "P", onHire: "2026-10-01", dailyRate: 40 };
-    expect(hireDays(h, NOW)).toBe(7);
-    expect(hireCost(h, NOW)).toBe(280);
+    expect(hireDays(h, NOW)).toBe(8); // still on hire: today counts
+    expect(hireCost(h, NOW)).toBe(320);
     expect(hireCost({ ...h, onHire: "2026-10-08" }, NOW)).toBe(40);
     expect(hireCost({ ...h, offHire: "2026-10-04" }, NOW)).toBe(120);
     db.jobs.push(job({ id: "jdone", status: "complete", completedAt: new Date(NOW - 4 * DAY).toISOString() }));

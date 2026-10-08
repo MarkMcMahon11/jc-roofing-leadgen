@@ -37,7 +37,8 @@ export function hireDays(onHire: string, offHire: string | undefined, now: numbe
   const a = Date.parse(`${onHire.slice(0, 10)}T12:00:00Z`);
   const b = Date.parse(`${(offHire ?? ymd(now)).slice(0, 10)}T12:00:00Z`);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
-  return Math.max(1, Math.round((b - a) / DAY) + 1);
+  // Off-hired: the off-hire day isn't charged. Still on hire: today counts, you're paying for it.
+  return Math.max(1, Math.round((b - a) / DAY) + (offHire ? 0 : 1));
 }
 
 export function hireCost(db: Db, job: Job, now: number): number {

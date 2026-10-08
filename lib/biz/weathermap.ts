@@ -30,13 +30,17 @@ export function placeOf(town: string, seed: string): { lat: number; lng: number 
   return { lat: base.lat + (((h % 1000) / 1000) - 0.5) * 0.03, lng: base.lng + ((((h >>> 10) % 1000) / 1000) - 0.5) * 0.05 };
 }
 
+// If a weather service is down, don't keep every page waiting on it: remember the failure for 2 minutes.
+const failedUntil = new Map<string, number>();
 async function getJson(url: string, revalidate: number) {
+  const host = new URL(url).host;
+  if ((failedUntil.get(host) ?? 0) > Date.now()) return null;
   try {
-    const r = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(9000) });
-    return r.ok ? await r.json() : null;
-  } catch {
-    return null;
-  }
+    const r = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(3500) });
+    if (r.ok) return await r.json();
+  } catch { /* fall through */ }
+  failedUntil.set(host, Date.now() + 120_000);
+  return null;
 }
 
 export async function loadMapWeather(): Promise<MapWeather> {

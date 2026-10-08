@@ -56,7 +56,7 @@ export function automateRepeat(db: Db, now: number): number {
     if (!to) continue;
     const co = companyName(org);
 
-    if (!job.reviewRequestedAt && age >= REVIEW_AFTER_DAYS && age <= REVIEW_WINDOW_DAYS) {
+    if (!job.reviewRequestedAt && !cust.remindersOff && age >= REVIEW_AFTER_DAYS && age <= REVIEW_WINDOW_DAYS) {
       queueMessage(db, {
         orgId: org.id, ...to, toName: cust.name, subject: to.channel === "email" ? `How did we do? – ${co}` : undefined,
         body: `Hi ${greetName(cust.name)}, thanks for choosing ${co} for your ${job.title.toLowerCase()}. If you're happy with the work, a quick Google review would mean a lot to a local firm: ${REVIEW_LINK} – ${co}`,

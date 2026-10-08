@@ -82,6 +82,7 @@ export function seedBiz(db: Db, now: number) {
     const subby = crew.find((w) => w.kind === "subcontractor");
     if (subby && big) subby.insuranceExpires = ymd(now + 9 * DAY);
     workers.push(...crew);
+    const busy = new Set<string>(); // workerId|date already on a job
     const gang = () => crew.filter(() => r() < 0.7).slice(0, 3).map((w) => w.id).concat(crew[0].id).filter((v, i, a) => a.indexOf(v) === i);
 
     // ---- jobs from the orders this roofer already placed (one job per job reference) ----
@@ -111,11 +112,11 @@ export function seedBiz(db: Db, now: number) {
       const start = Date.parse(first.createdAt) + DAY;
       const ref = /^[A-Z]{2,4}-\d+/.test(jobRef) ? jobRef.split(" ")[0] : `${roofer.id.slice(0, 3).toUpperCase()}-${++refNo}`;
       const title = jobRef.includes(" ") ? jobRef.split(" ").slice(1).join(" ") : TYPE_TITLE[type];
-      const status: Job["status"] = open ? (start <= now ? "in_progress" : "booked") : "complete";
+      const status: Job["status"] = open || start + days * DAY > now - DAY ? (start <= now ? "in_progress" : "booked") : "complete";
       const job: Job = {
         id: id("j"), rooferId: roofer.id, customerId: cust.id, ref, title, type, status, address: cust.address, town: cust.town,
         quoteValue: quote, labourDaysQuoted: days, startDate: ymd(start), days, crewIds, createdAt: new Date(start - 10 * DAY).toISOString(),
-        completedAt: status === "complete" ? new Date(Math.min(now - DAY, start + days * DAY)).toISOString() : undefined,
+        completedAt: status === "complete" ? new Date(start + days * DAY).toISOString() : undefined,
         photos: [], notes: "",
         asbestos: cust.builtBefore2000 ? "survey_clear" : "not_needed",
         reportToken: status === "complete" ? Math.floor(r() * 1e16).toString(36) + Math.floor(r() * 1e16).toString(36) : undefined,
@@ -132,9 +133,9 @@ export function seedBiz(db: Db, now: number) {
       const completed = job.completedAt ? Date.parse(job.completedAt) : 0;
       const vat: Invoice["vat"] = r() < 0.15 ? "reverse_charge" : "standard";
       if (status === "complete") {
-        const issued = completed + DAY;
+        const issued = Math.min(completed + DAY, now - 2 * 3_600_000);
         const due = issued + 14 * DAY;
-        const paid = r() < 0.9 || due > now ? (due > now && r() < 0.5 ? undefined : new Date(Math.min(now - DAY, issued + (3 + r() * 12) * DAY)).toISOString()) : undefined;
+        const paid = r() < 0.9 || due > now ? (due > now && r() < 0.5 ? undefined : (issued + 3 * DAY > now ? undefined : new Date(Math.min(now - 3_600_000, issued + (3 + r() * 12) * DAY)).toISOString())) : undefined;
         const inv: Invoice = { id: id("i"), rooferId: roofer.id, jobId: job.id, customerId: cust.id, number: `INV-${++invNo}`, kind: "final", lines: [{ desc: `${title} at ${cust.address}`, amount: quote }], vat, issuedAt: new Date(issued).toISOString(), dueAt: ymd(due), paidAt: paid, paidVia: paid ? pick(["Bank transfer", "Card (pay link)", "Cheque"]) : undefined, chases: [] };
         if (!paid) for (const d of [7, 14, 30] as const) if (due + d * DAY <= now) inv.chases.push({ at: new Date(due + d * DAY).toISOString(), stage: String(d) as "7", channel: "sms + email" });
         invoices.push(inv);
@@ -146,8 +147,11 @@ export function seedBiz(db: Db, now: number) {
       for (let d = 0; d < days; d++) {
         const day = start + d * DAY;
         if (day > now || day < now - 21 * DAY || new Date(day).getUTCDay() === 0) continue;
+        if (job.completedAt && day > Date.parse(job.completedAt)) continue;
         for (const w of crewIds) {
           const inAt = day - (day % DAY) + (7.5 + r()) * 3_600_000;
+          if (inAt > now || busy.has(`${w}|${ymd(day)}`)) continue; // a worker is only on one site a day
+          busy.add(`${w}|${ymd(day)}`);
           const outAt = inAt + (8 + r() * 1.5) * 3_600_000;
           timesheets.push({ id: id("t"), rooferId: roofer.id, workerId: w, jobId: job.id, date: ymd(day), clockIn: new Date(inAt).toISOString(), clockOut: outAt < now ? new Date(outAt).toISOString() : undefined });
         }

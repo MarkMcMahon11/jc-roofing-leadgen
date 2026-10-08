@@ -12,7 +12,7 @@ export function notifyAlerts(db: Db, now: number): number {
   const day = ymd(now);
   let added = 0;
   const push = (orgId: string, a: { text: string; href: string; level: "info" | "action" | "warning"; roles?: Role[] }) => {
-    const id = `na_${orgId}_${day}_${hash(a.text)}`;
+    const id = `na_${orgId}_${day}_${hash(a.href + a.text.replace(/[\d£,.]+/g, "#"))}`; // amounts changing in the day don't re-notify
     if (db.notifications.some((n) => n.id === id)) return;
     db.notifications.unshift({ id, at: new Date(now).toISOString(), orgId, roles: a.roles, text: a.text, href: a.href, level: a.level, readBy: [] });
     added++;
@@ -20,7 +20,8 @@ export function notifyAlerts(db: Db, now: number): number {
   for (const o of db.orgs) {
     if (o.kind === "supplier") for (const a of supplierAlerts(db, o.id, now)) push(o.id, a);
     if (o.kind === "roofer") {
-      for (const a of safetyAlerts(db, o.id, now)) push(o.id, { ...a, level: a.level as "warning" });
+      // Job-site safety goes to everyone; paperwork about cards, insurance and hire is for the owner / office.
+      for (const a of safetyAlerts(db, o.id, now)) push(o.id, { ...a, level: a.level as "warning", roles: /^\/r\/(team|hire)/.test(a.href) ? ["owner", "office"] : undefined });
       for (const a of [...moneyAlerts(db, o.id, now), ...profitAlerts(db, o.id, now)]) push(o.id, { ...a, level: a.level as "warning", roles: ["owner", "office"] });
     }
   }

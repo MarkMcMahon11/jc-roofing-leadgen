@@ -161,7 +161,7 @@ export async function fetchForecast(town: string): Promise<Forecast | null> {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=precipitation_sum,precipitation_probability_max,wind_gusts_10m_max,wind_speed_10m_max,weather_code&wind_speed_unit=mph&timezone=Europe%2FLondon&forecast_days=16`;
   let value: Forecast | null = null;
   try {
-    const res = await fetch(url, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(8000) });
+    const res = await fetch(url, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(3500) });
     if (res.ok) value = parseOpenMeteo(name, (await res.json()) as OpenMeteo, new Date().toISOString());
   } catch (e) {
     console.warn("[weather] forecast failed for", name, e instanceof Error ? e.message : e);

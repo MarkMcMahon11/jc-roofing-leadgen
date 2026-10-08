@@ -26,7 +26,7 @@ describe("job profit", () => {
       { id: "t1", rooferId: job.rooferId, workerId: "wA", jobId: job.id, date: "2026-10-07", clockIn: "2026-10-07T07:00:00Z", clockOut: "2026-10-07T15:00:00Z" }, // 8h → £200
       { id: "t2", rooferId: job.rooferId, workerId: "wB", jobId: job.id, date: "2026-10-07", clockIn: "2026-10-07T07:00:00Z", clockOut: "2026-10-07T11:00:00Z" }, // 4h → £60
     );
-    db.hires.push({ id: "h1", rooferId: job.rooferId, item: "Tower", company: "X", jobId: job.id, onHire: "2026-10-06", offHire: "2026-10-08", dailyRate: 50 }); // 3 days → £150
+    db.hires.push({ id: "h1", rooferId: job.rooferId, item: "Tower", company: "X", jobId: job.id, onHire: "2026-10-06", offHire: "2026-10-08", dailyRate: 50 }); // 6th–7th charged, off-hire day free → £100
     job.legacyLabourCost = 40; // ignored: the job has timesheets
     const p = jobProfit(db, job, NOW);
     expect(p.materials).toBe(0);
@@ -34,10 +34,10 @@ describe("job profit", () => {
     expect(p.labourHours).toBeCloseTo(12);
     expect(p.labourDays).toBeCloseTo(1.5);
     expect(p.labourDaysQuoted).toBe(4); // 2 days × crew of 2
-    expect(p.hire).toBe(150);
-    expect(p.costs).toBeCloseTo(410);
-    expect(p.profit).toBeCloseTo(9590);
-    expect(p.marginPct).toBeCloseTo(95.9);
+    expect(p.hire).toBe(100);
+    expect(p.costs).toBeCloseTo(360);
+    expect(p.profit).toBeCloseTo(9640);
+    expect(p.marginPct).toBeCloseTo(96.4);
     expect(p.flags).toEqual([]);
   });
 
@@ -97,8 +97,9 @@ describe("clock helpers", () => {
     expect(shiftHours({ ...t, date: "2026-10-07", clockIn: "2026-10-07T08:00:00Z" }, NOW)).toBe(0);
     expect(shiftHours({ ...t, clockOut: "2026-10-08T07:00:00Z" }, NOW)).toBe(0);
   });
-  it("hire days are inclusive and at least 1", () => {
+  it("hire days: off-hire day free, open hire counts today, at least 1", () => {
     expect(hireDays("2026-10-08", "2026-10-08", NOW)).toBe(1);
+    expect(hireDays("2026-10-01", "2026-10-05", NOW)).toBe(4);
     expect(hireDays("2026-10-01", undefined, NOW)).toBe(8);
   });
   it("weeks start Monday and UK times convert with BST/GMT", () => {

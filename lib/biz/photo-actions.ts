@@ -17,7 +17,7 @@ export async function uploadJobPhoto(jobId: string, stage: string, caption: stri
   if (!STAGES.includes(stage as JobPhoto["stage"])) return fail("Pick before, during, after or damage.");
   if (photoBase64.length > 3_500_000) return fail("That photo is too big. Take it again.");
   const bytes = Buffer.from(photoBase64, "base64");
-  if (bytes.length < 1000 || bytes.length > 2_500_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return fail("That photo didn't come through. Take it again.");
+  if (bytes.length < 1000 || bytes.length > 2_500_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return fail("That photo didn't come through. Take it again.");
   // Check the job belongs to this person's company before storing anything.
   const uid = await currentUserId();
   const db = await getDb();

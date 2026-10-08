@@ -106,9 +106,22 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** One read of the network document per page request, however many components ask for it. */
 export const getDb = cache(readDb);
 
+// Server memory copy of the document: each page view only asks the database for the version number (a few bytes)
+// and downloads the whole document again only when someone has changed it. Pages treat it as read-only.
+let memo: { value: Db; version: number } | null = null;
+async function dbVersion(): Promise<number | null> {
+  const r = await sb(`kv?key=eq.${DOC}&select=version`);
+  if (!r.ok) throw new Error(`Database read failed (${r.status})`);
+  const rows = (await r.json()) as { version: number }[];
+  return rows.length ? rows[0].version : null;
+}
+
 async function readDb(): Promise<Db> {
   if (dbEnabled()) {
-    const { value } = await dbRead();
+    const v = await dbVersion();
+    if (v !== null && memo && memo.version === v) return memo.value;
+    const { value, version } = await dbRead();
+    if (value) memo = { value, version };
     return value ?? mutateDb(() => undefined).then(() => readDb());
   }
   const v = await fileRead();
@@ -137,7 +150,10 @@ export function mutateDb<R>(fn: (db: Db) => R): Promise<R> {
       const db = value ?? seedDb(Date.now());
       const r = fn(db);
       db.rev++;
-      if (await dbWrite(db, version)) return r;
+      if (await dbWrite(db, version)) {
+        memo = { value: db, version: version === 0 ? 1 : version + 1 };
+        return r;
+      }
       await sleep(15 + Math.random() * 45 * (attempt + 1));
     }
     throw new Error("The system is busy. Please try again.");

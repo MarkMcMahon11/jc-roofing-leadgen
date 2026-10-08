@@ -42,10 +42,17 @@ export async function setJobStatus(jobId: string, status: Job["status"]): Promis
   if (typeof jobId !== "string" || !["quoted", "booked", "in_progress", "complete", "cancelled"].includes(status)) return fail("Invalid request.");
   return act((db, { user, org }, now) => {
     const job = db.jobs.find((j) => j.id === jobId && j.rooferId === org.id) ?? no("Job not found.");
-    if (!canManage(user.role) && !(user.role === "crew" && (status === "in_progress" || status === "complete"))) no("Not allowed.");
+    // Allowed steps; crew can only start a booked job and finish one that's on site.
+    const NEXT: Record<Job["status"], Job["status"][]> = {
+      quoted: ["booked", "cancelled"], booked: ["in_progress", "quoted", "cancelled"], in_progress: ["complete", "booked", "cancelled"],
+      complete: ["in_progress"], cancelled: ["quoted"],
+    };
+    if (!NEXT[job.status].includes(status)) no(`A job that is ${job.status.replace("_", " ")} can't go to ${status.replace("_", " ")}.`);
+    if (!canManage(user.role) && !(user.role === "crew" && ((job.status === "booked" && status === "in_progress") || (job.status === "in_progress" && status === "complete")))) no("Not allowed.");
     if (status === "booked" && !job.startDate) no("Set a start date first.");
     job.status = status;
     if (status === "complete") job.completedAt = now;
+    if (job.status !== "complete") job.completedAt = undefined;
   });
 }
 
@@ -55,9 +62,11 @@ export async function updateJob(jobId: string, v: { startDate?: string; days?: n
     if (!canManage(user.role)) no("Only the owner or office can change the job plan.");
     const job = db.jobs.find((j) => j.id === jobId && j.rooferId === org.id) ?? no("Job not found.");
     if (v.startDate !== undefined) {
-      if (v.startDate && !/^\d{4}-\d{2}-\d{2}$/.test(v.startDate)) no("Pick a date.");
+      if (typeof v.startDate !== "string" || (v.startDate && !/^\d{4}-\d{2}-\d{2}$/.test(v.startDate))) no("Pick a date.");
       job.startDate = v.startDate || undefined;
+      if (!job.startDate && job.status === "booked") job.status = "quoted"; // no date = not booked
     }
+    if (v.notes !== undefined && typeof v.notes !== "string") no("Invalid notes.");
     if (v.days !== undefined) {
       if (!Number.isInteger(v.days) || v.days < 1 || v.days > 60) no("Days must be 1–60.");
       job.days = v.days;
@@ -76,7 +85,7 @@ export async function runAutomationsNow(): Promise<Result> {
   let summary = "";
   const r = await act((db, { user, org }) => {
     if (!(org.kind === "platform" || (org.kind === "roofer" && canManage(user.role)))) no("Only the owner or office can run this.");
-    const x = runAutomations(db, Date.now());
+    const x = runAutomations(db, Date.now(), org.kind === "roofer" ? org.id : undefined);
     summary = `${x.chases} payment chases, ${x.customerMessages} customer messages, ${x.safetyReminders} safety reminders, ${x.notifications} new notifications`;
   });
   if (!r.ok) return r;

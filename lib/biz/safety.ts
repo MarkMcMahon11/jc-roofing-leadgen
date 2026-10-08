@@ -1,3 +1,4 @@
+import { hireDays as chargedDays } from "./profit";
 // Site safety & legal paperwork, team cards / insurance and plant hire (pure: no I/O, safe for tests).
 // Scotland / UK rules covered: weekly scaffold inspection (Work at Height Regs), RAMS read and signed by the crew,
 // SEPA duty of care (waste transfer note for every skip), road permits for skips on the street, asbestos checks on
@@ -76,8 +77,7 @@ export function insuranceAlerts(db: Db, rooferId: string, now: number, warnDays 
 // ---------------- Plant hire ----------------
 /** Days charged so far (on-hire day counts as one; off-hire day not charged). */
 export function hireDays(h: Hire, now: number) {
-  const end = h.offHire ?? ymd(now);
-  return Math.max(1, daysBetween(h.onHire, end));
+  return chargedDays(h.onHire, h.offHire, now); // one rule everywhere (see lib/biz/profit.ts)
 }
 export const hireCost = (h: Hire, now: number) => hireDays(h, now) * h.dailyRate;
 /** Still on hire although its job is finished or cancelled. */

@@ -20,11 +20,15 @@ export function materialsCost(db: Db, job: Job): number {
 
 /** Queue an automated message (sent for real once an SMS / email / WhatsApp provider is connected). Mutates db. */
 export function queueMessage(db: Db, m: Omit<Message, "id" | "at" | "status">, now = new Date().toISOString()): Message {
+  // Never send the same thing to the same person twice within 10 minutes (stops repeat button presses spamming customers).
+  const dupe = db.messages.find((x) => x.orgId === m.orgId && x.to === m.to && x.toName === m.toName && x.body === m.body && Date.parse(now) - Date.parse(x.at) < 10 * 60_000);
+  if (dupe) return dupe;
   const msg: Message = { ...m, id: `msg${(++db.counters.id).toString(36)}`, at: now, status: "queued" };
   db.messages.unshift(msg);
+  // Keep the newest 1,000 per company, but never drop a message that hasn't been sent yet.
   const mine = db.messages.filter((x) => x.orgId === m.orgId);
-  if (mine.length > 400) {
-    const drop = new Set(mine.slice(400).map((x) => x.id));
+  if (mine.length > 1000) {
+    const drop = new Set(mine.slice(1000).filter((x) => x.status !== "queued").map((x) => x.id));
     db.messages = db.messages.filter((x) => !drop.has(x.id));
   }
   return msg;

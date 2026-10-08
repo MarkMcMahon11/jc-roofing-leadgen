@@ -15,6 +15,7 @@ type Cell = HourCell & { lat: number; lng: number; name: string };
 const TERRAIN = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 const HAIL = new Set([96, 99]);
 const SNOW = new Set([71, 73, 75, 77, 85, 86]);
+const FREEZING_RAIN = new Set([56, 57, 66, 67]);
 
 const fmt = (t: number, withDay = true) => new Date(t).toLocaleString("en-GB", { ...(withDay ? { weekday: "short" } : {}), hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 const tempColor = (c: number) => (c <= 0 ? "#2563eb" : c <= 5 ? "#0891b2" : c <= 10 ? "#059669" : c <= 15 ? "#ca8a04" : c <= 20 ? "#ea580c" : "#dc2626");
@@ -23,6 +24,9 @@ const tempColor = (c: number) => (c <= 0 ? "#2563eb" : c <= 5 ? "#0891b2" : c <=
 export function verdict(c: Pick<HourCell, "rain" | "gust" | "code" | "temp">): { level: "go" | "caution" | "stop"; why: string } {
   if (c.gust >= 40) return { level: "stop", why: `gusts ${c.gust} mph` };
   if (HAIL.has(c.code)) return { level: "stop", why: "hail / thunder" };
+  if (c.code >= 95) return { level: "stop", why: "thunderstorm" };
+  if (FREEZING_RAIN.has(c.code)) return { level: "stop", why: "freezing rain — ice" };
+  if (SNOW.has(c.code)) return { level: "stop", why: "snow" };
   if (c.rain >= 2) return { level: "stop", why: `heavy rain ${c.rain.toFixed(1)} mm` };
   if (c.gust >= 30) return { level: "caution", why: `gusts ${c.gust} mph` };
   if (c.rain >= 0.3) return { level: "caution", why: `rain ${c.rain.toFixed(1)} mm` };

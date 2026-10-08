@@ -48,7 +48,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           <JobSafety me={me} job={job} />
           <JobPhotos me={me} job={job} />
           <Card title={`Materials for this job (${orders.length} order${orders.length === 1 ? "" : "s"})`} action={<Link href={`/r/orders/new?job=${job.id}`} className={btnPrimary}>+ Order</Link>}>
-            <OrderList rows={orders} base="/r/orders" showRoofer={false} empty="No materials ordered for this job yet." />
+            <OrderList rows={orders} base="/r/orders" showRoofer={false} hidePrices={!mgr} empty="No materials ordered for this job yet." />
             {mgr && orders.length > 0 && <p className="mt-2 text-sm text-mute">Materials so far: <b>{gbp(materialsCost(db, job))}</b></p>}
           </Card>
         </div>
