@@ -26,7 +26,7 @@ export function orderRow(db: Db, o: Order, now = Date.now()): OrderRow {
 }
 
 export const notesFor = (db: Db, user: User, org: Org) =>
-  db.notifications.filter((n) => n.orgId === org.id && (!n.roles || n.roles.includes(user.role)));
+  db.notifications.filter((n) => n.orgId === org.id && (!n.roles || n.roles.includes(user.role)) && (!n.userId || n.userId === user.id));
 
 export const userName = (db: Db, id: string) => {
   const u = db.users.find((x) => x.id === id);

@@ -13,7 +13,7 @@ export type Org = {
 export type RooferRole = "owner" | "office" | "crew";
 export type SupplierRole = "manager" | "counter" | "yard" | "driver";
 export type Role = RooferRole | SupplierRole | "platform";
-export type User = { id: string; orgId: string; name: string; role: Role };
+export type User = { id: string; orgId: string; name: string; role: Role; workerId?: string }; // workerId: an employee's own account, linked to their crew record
 
 export type Product = {
   sku: string;
@@ -106,6 +106,7 @@ export type Notification = {
   href: string;
   level: "info" | "action" | "warning";
   readBy: string[];
+  userId?: string; // for one person only (e.g. "you've been put on JC-512")
 };
 
 export type Db = {
@@ -174,6 +175,7 @@ export type Worker = {
   cards: { type: string; number: string; expires: string }[]; // CSCS, IPAF, PASMA, first aid…
   insuranceExpires?: string; // subcontractors' own public liability
   active: boolean;
+  invite?: { token: string; createdAt: string }; // link for the employee to make their own account
 };
 
 export type Timesheet = {

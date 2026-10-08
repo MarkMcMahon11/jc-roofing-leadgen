@@ -46,9 +46,19 @@ export default async function RooferHome() {
   );
 
   if (user.role === "crew") {
+    const myJobs = user.workerId ? jobs.filter((j) => j.crewIds.includes(user.workerId!) && (j.status === "booked" || j.status === "in_progress")).sort((a, b) => (a.startDate ?? "").localeCompare(b.startDate ?? "")) : [];
     return (
       <>
         {top}
+        {user.workerId && (
+          <Card title={`My jobs (${myJobs.length})`} className="mb-5">
+            {myJobs.length ? (
+              <ul className="-mx-4 divide-y divide-edge">
+                {myJobs.map((j) => <li key={j.id}><Link href={`/r/jobs/${j.id}`} className="flex min-h-11 flex-wrap items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50"><b>{j.ref}</b>{j.title}<span className="text-mute">· {j.address} · {j.startDate ?? "date tbc"}</span></Link></li>)}
+              </ul>
+            ) : <p className="text-sm text-mute">You&apos;re not on any jobs yet. You&apos;ll get a WhatsApp and a notice here when you are.</p>}
+          </Card>
+        )}
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
         <Alerts alerts={alerts} />
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">

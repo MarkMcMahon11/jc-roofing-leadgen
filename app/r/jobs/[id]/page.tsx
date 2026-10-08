@@ -57,7 +57,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             <dl className="space-y-2 text-sm">
               <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Type</dt><dd>{JOB_TYPE_LABEL[job.type]}</dd></div>
               <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Start</dt><dd>{job.startDate ? `${dateOnly(job.startDate)} · ${job.days} day${job.days === 1 ? "" : "s"}` : "Not booked"}</dd></div>
-              <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Crew</dt><dd>{job.crewIds.length ? job.crewIds.map((w) => workerName(db, w)).join(", ") : "Not assigned"}</dd></div>
+              <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Crew</dt><dd>{job.crewIds.length ? job.crewIds.map((w) => workerName(db, w)).join(", ") : "Not assigned"}{mgr && job.status !== "complete" && job.status !== "cancelled" && <> · <Link href="/r/assign" className="font-semibold text-brand">Change</Link></>}</dd></div>
               <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Customer</dt><dd>{cust?.name}<br /><span className="text-mute">{cust?.phone}</span></dd></div>
               {job.notes && <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Notes</dt><dd>{job.notes}</dd></div>}
             </dl>

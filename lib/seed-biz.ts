@@ -82,6 +82,9 @@ export function seedBiz(db: Db, now: number) {
     const subby = crew.find((w) => w.kind === "subcontractor");
     if (subby && big) subby.insuranceExpires = ymd(now + 9 * DAY);
     workers.push(...crew);
+    // The demo "squad leader" login is the lead roofer's own account, so "My jobs" and assignment notices show.
+    const lead = db.users.find((u) => u.orgId === roofer.id && u.role === "crew");
+    if (lead) { lead.workerId = crew[0].id; lead.name = crew[0].name; }
     const busy = new Set<string>(); // workerId|date already on a job
     const gang = () => crew.filter(() => r() < 0.7).slice(0, 3).map((w) => w.id).concat(crew[0].id).filter((v, i, a) => a.indexOf(v) === i);
 

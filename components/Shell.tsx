@@ -12,6 +12,7 @@ const ROOFER_NAV: Nav = [
   { href: "/r", label: "Dashboard" },
   { href: "/r/jobs", label: "Jobs" },
   { href: "/r/schedule", label: "Schedule" },
+  { href: "/r/assign", label: "Crew", roles: ["owner", "office"] },
   { href: "/r/weather", label: "Weather map" },
   { href: "/r/clock", label: "Clock in" },
   { href: "/r/find", label: "Find materials" },
@@ -48,7 +49,7 @@ const ADMIN_NAV: Nav = [
 export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const { user, org, db } = me;
   const nav = (org.kind === "roofer" ? ROOFER_NAV : org.kind === "supplier" ? SUPPLIER_NAV : ADMIN_NAV).filter((n) => !n.roles || n.roles.includes(user.role));
-  const unread = db.notifications.filter((n) => n.orgId === org.id && (!n.roles || n.roles.includes(user.role)) && !n.readBy.includes(user.id)).length;
+  const unread = db.notifications.filter((n) => n.orgId === org.id && (!n.roles || n.roles.includes(user.role)) && (!n.userId || n.userId === user.id) && !n.readBy.includes(user.id)).length;
   const base = org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin";
   return (
     <div className="min-h-dvh">
