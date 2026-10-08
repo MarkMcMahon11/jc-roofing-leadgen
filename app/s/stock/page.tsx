@@ -59,7 +59,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
                 <td className="px-4 py-2.5 tabular">{num(r.onHand)}</td>
                 <td className="px-4 py-2.5 tabular text-mute">{r.reserved ? num(r.reserved) : "—"}</td>
                 <td className={`px-4 py-2.5 font-semibold tabular ${r.status === "out" ? "text-bad" : need ? "text-warn" : ""}`}>{num(r.available)}</td>
-                <td className="px-4 py-2.5 tabular">{r.onOrder ? <Link href="/s/incoming" className="text-blue-800">{num(r.onOrder)}</Link> : "—"}</td>
+                <td className="px-4 py-2.5 tabular">{r.onOrder ? <Link href="/s/deliveries#in" className="text-blue-800">{num(r.onOrder)}</Link> : "—"}</td>
                 <td className="px-4 py-2.5">{r.drafted > 0 ? <Link href="/s/reorder"><Badge tone="amber">{num(r.drafted)} · approve</Badge></Link> : r.suggestQty > 0 ? <Badge tone="red">{num(r.suggestQty)}</Badge> : need && r.onOrder ? <Badge tone="blue">covered</Badge> : <span className="text-mute">—</span>}</td>
                 <td className="px-4 py-2.5 tabular">{r.coverDays === null ? "—" : Math.max(0, Math.floor(r.coverDays))}</td>
               </tr>

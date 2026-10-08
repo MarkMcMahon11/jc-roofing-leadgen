@@ -30,9 +30,9 @@ export function supplierAlerts(db: Db, supplierId: string, now: number): Supplie
   const drafts = db.purchaseOrders.filter((p) => p.supplierId === supplierId && p.status === "draft");
   if (drafts.length) out.push({ text: `${drafts.length} purchase order${drafts.length === 1 ? "" : "s"} ready — approve & order before you run out`, href: "/s/reorder", level: "action", roles: ["manager"] });
   for (const p of db.purchaseOrders.filter((p) => p.supplierId === supplierId && p.status === "sent" && p.expectedAt && p.expectedAt < today))
-    out.push({ text: `${p.id} from ${p.vendor} was due ${p.expectedAt} and hasn't been booked in — chase the manufacturer`, href: "/s/incoming", level: "warning", roles: ["manager"] });
+    out.push({ text: `${p.id} from ${p.vendor} was due ${p.expectedAt} and hasn't been booked in — chase the manufacturer`, href: "/s/deliveries#in", level: "warning", roles: ["manager"] });
   const dueIn = db.purchaseOrders.filter((p) => p.supplierId === supplierId && p.status === "sent" && p.expectedAt === today);
-  if (dueIn.length) out.push({ text: `${dueIn.length} manufacturer deliver${dueIn.length === 1 ? "y" : "ies"} due in today — count it off the lorry on Goods in`, href: "/s/receive", level: "info", roles: ["manager", "counter", "yard"] });
+  if (dueIn.length) out.push({ text: `${dueIn.length} manufacturer deliver${dueIn.length === 1 ? "y" : "ies"} due in today — book it in on Deliveries`, href: "/s/deliveries#in", level: "info", roles: ["manager", "counter", "yard"] });
   const unchecked = mine.filter((o) => o.status === "dispatched" && now - Date.parse(o.updatedAt) > 10 * 3_600_000);
   if (unchecked.length) out.push({ text: `${unchecked.length} deliver${unchecked.length === 1 ? "y" : "ies"} still out on the van after 10 h — mark delivered with photo`, href: "/s/deliveries", level: "action", roles: ["manager", "driver"] });
   return out;
