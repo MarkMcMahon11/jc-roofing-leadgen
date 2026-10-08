@@ -9,6 +9,10 @@ import { Badge, Card, btnGhost, btnPrimary, field, input, label, linkBtn } from 
 
 export type CatalogItem = { sku: string; name: string; category: string; unit: string; price: number; avail: "in" | "low" | "out"; left: number };
 
+/** "slate" → "slates", "box" → "boxes", "kg" stays "kg". */
+const plural = (u: string) => (u === "kg" ? "kg" : /(s|x|ch|sh)$/.test(u) ? `${u}es` : `${u}s`);
+/** Bigger steps for things bought in hundreds. */
+const stepFor = (u: string) => (u === "slate" || u === "tile" ? 50 : 1);
 const gbp = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "GBP" });
 const tomorrow = () => new Date(clock() + 86_400_000).toISOString().slice(0, 10);
 
@@ -42,6 +46,8 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
   const lines = Object.entries(cart).filter(([, n]) => n > 0);
   const total = lines.reduce((s, [sku, n]) => s + (catalog.find((c) => c.sku === sku)?.price ?? 0) * n, 0);
   const setQty = (sku: string, n: number) => setCart((c) => ({ ...c, [sku]: Math.max(0, Math.min(100000, Math.floor(n) || 0)) }));
+  // Change by a step using the latest value, so quick repeated taps all count.
+  const bump = (sku: string, d: number) => setCart((c) => ({ ...c, [sku]: Math.max(0, Math.min(100000, (c[sku] ?? 0) + d)) }));
   const add = (ls: { sku: string; qty: number }[]) => setCart((c) => { const n = { ...c }; for (const l of ls) n[l.sku] = (n[l.sku] ?? 0) + l.qty; return n; });
 
   const submit = () => {
@@ -95,7 +101,7 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
                   <div className="font-medium"><span className="mr-1.5 whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{c.sku}</span>{c.name}</div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-mute">
                     <span>{gbp(c.price)} / {c.unit}</span>
-                    {c.avail === "in" ? <Badge tone="green">In stock</Badge> : c.avail === "low" ? <Badge tone="amber">Only {c.left} left</Badge> : <Badge tone="red">Out of stock here</Badge>}
+                    {c.avail === "in" ? <Badge tone="green">In stock · {c.left.toLocaleString("en-GB")} {plural(c.unit)} left</Badge> : c.avail === "low" ? <Badge tone="amber">Only {c.left.toLocaleString("en-GB")} {c.left === 1 ? c.unit : plural(c.unit)} left</Badge> : <Badge tone="red">Out of stock here</Badge>}
                   </div>
                   {offers && (c.avail === "out" || (cart[c.sku] ?? 0) > c.left) && (() => {
                     const alt = altFor(c.sku, Math.max(cart[c.sku] ?? 0, 1));
@@ -106,7 +112,16 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
                     ) : null;
                   })()}
                 </div>
-                <input aria-label={`Quantity of ${c.name}`} inputMode="numeric" className={`${field("w-24")} shrink-0 text-right`} value={cart[c.sku] || ""} placeholder="0" onChange={(e) => setQty(c.sku, Number(e.target.value.replace(/\D/g, "")))} />
+                {/* Quantity: label, − / + buttons, the unit, and the line total once something's entered */}
+                <div className="flex w-full shrink-0 flex-col items-end sm:w-auto">
+                  <label htmlFor={`q-${c.sku}`} className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-mute">Qty ({plural(c.unit)})</label>
+                  <div className="flex items-center gap-1">
+                    <button type="button" aria-label={`One less ${c.unit}`} className="grid size-10 place-items-center rounded-lg border border-edge text-lg font-bold disabled:opacity-40" disabled={!cart[c.sku]} onClick={() => bump(c.sku, -stepFor(c.unit))}>−</button>
+                    <input id={`q-${c.sku}`} aria-label={`Quantity of ${c.name} in ${plural(c.unit)}`} inputMode="numeric" className={`${field("w-20")} text-center ${cart[c.sku] ? "border-brand font-semibold" : ""}`} value={cart[c.sku] || ""} placeholder="0" onChange={(e) => setQty(c.sku, Number(e.target.value.replace(/\D/g, "")))} />
+                    <button type="button" aria-label={`One more ${c.unit}`} className="grid size-10 place-items-center rounded-lg border border-edge text-lg font-bold" onClick={() => bump(c.sku, stepFor(c.unit))}>+</button>
+                  </div>
+                  <span className="mt-0.5 min-h-4 text-xs tabular text-mute">{cart[c.sku] ? `${cart[c.sku].toLocaleString("en-GB")} ${cart[c.sku] === 1 ? c.unit : plural(c.unit)} = ${gbp(c.price * cart[c.sku])}` : `${gbp(c.price)} per ${c.unit}`}</span>
+                </div>
               </li>
             ))}
           </ul>
@@ -123,7 +138,7 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
                 const alt = short && offers ? altFor(sku, n) : undefined;
                 return (
                   <li key={sku} className="flex flex-wrap items-center justify-between gap-x-2">
-                    <span className={`min-w-0 flex-1 truncate ${short ? "text-warn" : ""}`}>{n} × {c.name}</span>
+                    <span className={`min-w-0 flex-1 truncate ${short ? "text-warn" : ""}`}><b>{n.toLocaleString("en-GB")} {n === 1 ? c.unit : plural(c.unit)}</b> · {c.name}</span>
                     <button className="-my-2 min-h-10 shrink-0 px-2 text-xs font-medium text-bad" onClick={() => setQty(sku, 0)} aria-label={`Remove ${c.name}`}>Remove</button>
                     {short && (
                       <span className="w-full text-xs text-warn">
