@@ -5,6 +5,7 @@
 // Prices, stock levels and lead times are placeholders until each supplier gives real figures.
 import type { Db, Movement, Order, OrderLine, Org, Product, User } from "./types";
 import { autoDraft } from "./engine";
+import { seedBiz } from "./seed-biz";
 
 export const SUPPLIER_ID = "healeys";
 
@@ -293,8 +294,10 @@ export function seedDb(now: number): Db {
       { id: "PO-2001", supplierId: SUPPLIER_ID, vendor: "Klöber", lines: [{ sku: "MB-PERMO", qty: 8 }], status: "sent", createdAt: new Date(now - 3 * DAY).toISOString(), expectedAt: ymd(now + 4 * DAY), by: "h-manager" },
     ],
     notifications: [],
+    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [],
     counters: { order: orderNo, po: 2001, id: idNo },
   };
+  seedBiz(db, now);
   for (const s of SUPPLIERS) autoDraft(db, s.id, now);
   return db;
 }

@@ -28,6 +28,13 @@ const isDb = (v: unknown): v is Db => {
   return !!d && typeof d === "object" && d.version === 1 && Array.isArray(d.orders) && Array.isArray(d.products) && Array.isArray(d.movements);
 };
 
+/** Documents saved before a feature existed get its empty lists, so old data keeps working. */
+const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages"] as const;
+function withDefaults(d: Db): Db {
+  for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
+  return d;
+}
+
 // ---------- files ----------
 async function fileRead(): Promise<Db | null> {
   let text: string;
@@ -39,7 +46,7 @@ async function fileRead(): Promise<Db | null> {
   }
   try {
     const v = JSON.parse(text);
-    if (isDb(v)) return v;
+    if (isDb(v)) return withDefaults(v);
   } catch {
     /* quarantine below */
   }
@@ -68,7 +75,7 @@ async function dbRead(): Promise<{ value: Db | null; version: number }> {
   const rows = (await r.json()) as { value: unknown; version: number }[];
   if (!rows.length) return { value: null, version: 0 };
   if (!isDb(rows[0].value)) throw new Error("Database document has an unexpected shape"); // fail closed
-  return { value: rows[0].value, version: rows[0].version };
+  return { value: withDefaults(rows[0].value), version: rows[0].version };
 }
 async function dbWrite(value: Db, version: number): Promise<boolean> {
   if (version === 0) {

@@ -60,6 +60,7 @@ export type OrderEvent = { at: string; by: string; kind: string; text: string };
 
 export type Order = {
   id: string; // e.g. HR-1042
+  jobId?: string; // the roofing company's job this order is for
   supplierId: string;
   rooferId: string;
   placedBy: string; // user id (roofer staff, or supplier counter staff for phone orders)
@@ -118,5 +119,91 @@ export type Db = {
   orders: Order[];
   purchaseOrders: PurchaseOrder[];
   notifications: Notification[];
-  counters: { order: number; po: number; id: number };
+  // roofing company back office
+  customers: Customer[];
+  jobs: Job[];
+  workers: Worker[];
+  timesheets: Timesheet[];
+  invoices: Invoice[];
+  hires: Hire[];
+  leftovers: Leftover[];
+  messages: Message[];
+  counters: { order: number; po: number; id: number; invoice?: number };
+};
+
+// ---------------- Roofing company back office (one set per roofing company, keyed by rooferId) ----------------
+
+export type Customer = {
+  id: string; rooferId: string; name: string; phone: string; email: string; address: string; town: string;
+  createdAt: string; builtBefore2000?: boolean; // older buildings need an asbestos check before work
+  remindersOff?: boolean; // customer opted out of yearly reminders / storm alerts
+};
+
+export type JobType = "reslate" | "retile" | "repair" | "flat" | "gutters" | "chimney" | "leadwork" | "insurance";
+export type JobStatus = "quoted" | "booked" | "in_progress" | "complete" | "cancelled";
+
+export type JobPhoto = { key: string; stage: "before" | "during" | "after" | "damage"; at: string; by: string; caption?: string };
+
+export type Job = {
+  id: string; rooferId: string; customerId: string; ref: string; title: string; type: JobType; status: JobStatus;
+  address: string; town: string;
+  quoteValue: number; // £ ex VAT agreed with the customer
+  labourDaysQuoted: number;
+  startDate?: string; // YYYY-MM-DD
+  days: number; // planned working days
+  crewIds: string[]; // worker ids
+  createdAt: string; completedAt?: string;
+  photos: JobPhoto[];
+  rams?: { hazards?: string[]; method?: string; signed: { workerId: string; at: string }[] }; // hazards/method default to the job type's template
+  scaffold?: { company: string; erectedAt: string; lastInspection?: string; tagPhoto?: string; struckAt?: string };
+  skip?: { company: string; size: string; deliveredAt?: string; collectedAt?: string; wtnRef?: string; permitNeeded?: boolean; permitRef?: string };
+  asbestos?: "not_needed" | "survey_booked" | "survey_clear" | "found";
+  insurance?: { insurer: string; claimRef: string; damage: string };
+  guarantee?: { issuedAt: string; years: number; manufacturerRegistered?: boolean };
+  reportToken?: string; // unguessable id for the customer's public job report
+  reviewRequestedAt?: string;
+  weatherMoves?: { from: string; to: string; at: string; reason: string }[];
+  legacyLabourCost?: number; // £ labour for jobs finished before timesheets were kept in the system
+  notes: string;
+};
+
+export type Worker = {
+  id: string; rooferId: string; name: string; phone: string;
+  kind: "employee" | "subcontractor"; trade: string; dayRate: number; // £ per 8-hour day
+  cis?: { status: "gross" | "net20" | "net30"; utr: string }; // subcontractors only
+  cards: { type: string; number: string; expires: string }[]; // CSCS, IPAF, PASMA, first aid…
+  insuranceExpires?: string; // subcontractors' own public liability
+  active: boolean;
+};
+
+export type Timesheet = {
+  id: string; rooferId: string; workerId: string; jobId: string; date: string;
+  clockIn: string; clockOut?: string; // ISO
+  where?: { lat: number; lng: number; accuracy?: number }; // captured on clock-in when the phone allows it
+};
+
+export type Invoice = {
+  id: string; rooferId: string; jobId: string; customerId: string; number: string;
+  kind: "deposit" | "stage" | "final";
+  lines: { desc: string; amount: number }[]; // £ ex VAT
+  vat: "standard" | "reverse_charge" | "none"; // reverse charge = construction services to a VAT-registered contractor
+  issuedAt: string; dueAt: string; paidAt?: string; paidVia?: string;
+  chases: { at: string; stage: "7" | "14" | "30"; channel: string }[];
+};
+
+export type Hire = {
+  id: string; rooferId: string; item: string; company: string; jobId?: string;
+  onHire: string; offHire?: string; dailyRate: number;
+};
+
+export type Leftover = {
+  id: string; rooferId: string; jobId: string; supplierId: string; sku: string; qty: number;
+  action: "return" | "next_job" | "store"; toJobId?: string; status: "logged" | "requested" | "done"; at: string;
+};
+
+/** Every automated text / email / WhatsApp. "queued" until a real provider is connected. */
+export type Message = {
+  id: string; orgId: string; at: string; channel: "sms" | "email" | "whatsapp";
+  to: string; toName: string; subject?: string; body: string; reason: string; // e.g. "payment chase 7 days"
+  status: "queued" | "sent" | "failed"; ref?: string; // job / invoice id
 };

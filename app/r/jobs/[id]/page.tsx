@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireMe } from "@/lib/auth";
+import { canManage, customerOf, JOB_STATUS_LABEL, JOB_TYPE_LABEL, materialsCost, ordersForJob, workerName } from "@/lib/biz/common";
+import { orderRow } from "@/lib/views";
+import { dateOnly, gbp } from "@/lib/format";
+import { Badge, Card, btnGhost, btnPrimary } from "@/components/ui";
+import { OrderList } from "@/components/OrderList";
+import { ActButton } from "@/components/ActButton";
+import { setJobStatus } from "@/lib/biz/job-actions";
+import { JobMoney } from "@/components/biz/money/JobMoney";
+import { JobSafety } from "@/components/biz/safety/JobSafety";
+import { JobPhotos } from "@/components/biz/photos/JobPhotos";
+import { JobProfit } from "@/components/biz/time/JobProfit";
+import { JobWeather } from "@/components/biz/weather/JobWeather";
+
+export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const me = await requireMe("roofer");
+  const { db, org, user } = me;
+  const job = db.jobs.find((j) => j.id === id && j.rooferId === org.id);
+  if (!job || (user.role === "crew" && job.status === "quoted")) notFound();
+  const cust = customerOf(db, job);
+  const orders = ordersForJob(db, job).map((o) => orderRow(db, o));
+  const mgr = canManage(user.role);
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <Link href="/r/jobs" className="inline-flex min-h-10 items-center text-sm text-brand">← Jobs</Link>
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold">{job.ref} · {job.title} <Badge tone={job.status === "complete" ? "green" : job.status === "in_progress" ? "amber" : "blue"}>{JOB_STATUS_LABEL[job.status]}</Badge></h1>
+          <p className="text-mute">{cust?.name} · {job.address}</p>
+        </div>
+        {mgr && <div className="text-right"><div className="text-xl font-semibold tabular">{gbp(job.quoteValue)}</div><div className="text-xs text-mute">quoted, ex VAT</div></div>}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {job.status === "quoted" && mgr && job.startDate && <ActButton action={setJobStatus.bind(null, job.id, "booked")}>Customer accepted — book it</ActButton>}
+        {job.status === "booked" && <ActButton action={setJobStatus.bind(null, job.id, "in_progress")}>Start job on site</ActButton>}
+        {job.status === "in_progress" && <ActButton action={setJobStatus.bind(null, job.id, "complete")} confirm="Mark the job complete? The final invoice, report and review request follow from this.">Job finished</ActButton>}
+        <Link href={`/r/orders/new?job=${job.id}`} className={btnGhost}>Order materials</Link>
+        {mgr && job.status !== "complete" && job.status !== "cancelled" && <ActButton action={setJobStatus.bind(null, job.id, "cancelled")} className={btnGhost} confirm="Cancel this job?">Cancel job</ActButton>}
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className="min-w-0 space-y-5 lg:col-span-2">
+          <JobWeather me={me} job={job} />
+          <JobSafety me={me} job={job} />
+          <JobPhotos me={me} job={job} />
+          <Card title={`Materials for this job (${orders.length} order${orders.length === 1 ? "" : "s"})`} action={<Link href={`/r/orders/new?job=${job.id}`} className={btnPrimary}>+ Order</Link>}>
+            <OrderList rows={orders} base="/r/orders" showRoofer={false} empty="No materials ordered for this job yet." />
+            {mgr && orders.length > 0 && <p className="mt-2 text-sm text-mute">Materials so far: <b>{gbp(materialsCost(db, job))}</b></p>}
+          </Card>
+        </div>
+        <div className="order-first min-w-0 space-y-5 lg:order-none">
+          <Card title="Job">
+            <dl className="space-y-2 text-sm">
+              <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Type</dt><dd>{JOB_TYPE_LABEL[job.type]}</dd></div>
+              <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Start</dt><dd>{job.startDate ? `${dateOnly(job.startDate)} · ${job.days} day${job.days === 1 ? "" : "s"}` : "Not booked"}</dd></div>
+              <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Crew</dt><dd>{job.crewIds.length ? job.crewIds.map((w) => workerName(db, w)).join(", ") : "Not assigned"}</dd></div>
+              <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Customer</dt><dd>{cust?.name}<br /><span className="text-mute">{cust?.phone}</span></dd></div>
+              {job.notes && <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Notes</dt><dd>{job.notes}</dd></div>}
+            </dl>
+          </Card>
+          {mgr && <JobProfit me={me} job={job} />}
+          {mgr && <JobMoney me={me} job={job} />}
+        </div>
+      </div>
+    </div>
+  );
+}

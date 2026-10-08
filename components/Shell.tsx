@@ -10,10 +10,18 @@ type Nav = { href: string; label: string; roles?: Role[] }[];
 
 const ROOFER_NAV: Nav = [
   { href: "/r", label: "Dashboard" },
+  { href: "/r/jobs", label: "Jobs" },
+  { href: "/r/schedule", label: "Schedule" },
+  { href: "/r/clock", label: "Clock in", roles: ["crew"] },
   { href: "/r/find", label: "Find materials" },
-  { href: "/r/orders/new", label: "New order" },
   { href: "/r/orders", label: "Orders" },
+  { href: "/r/money", label: "Money", roles: ["owner", "office"] },
+  { href: "/r/team", label: "Team", roles: ["owner", "office"] },
+  { href: "/r/safety", label: "Safety" },
+  { href: "/r/customers", label: "Customers", roles: ["owner", "office"] },
+  { href: "/r/hire", label: "Hire", roles: ["owner", "office"] },
   { href: "/r/spend", label: "Spend", roles: ["owner", "office"] },
+  { href: "/r/outbox", label: "Messages", roles: ["owner", "office"] },
 ];
 const SUPPLIER_NAV: Nav = [
   { href: "/s", label: "Dashboard" },

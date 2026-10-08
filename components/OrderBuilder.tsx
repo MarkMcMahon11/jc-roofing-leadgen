@@ -12,7 +12,8 @@ export type CatalogItem = { sku: string; name: string; category: string; unit: s
 const gbp = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "GBP" });
 const tomorrow = () => new Date(clock() + 86_400_000).toISOString().slice(0, 10);
 
-export function OrderBuilder({ catalog: single, catalogs, offers, suppliers, initialSupplier, initialCart, roofers, mode, base, lastOrder }: {
+export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offers, suppliers, initialSupplier, initialCart, roofers, mode, base, lastOrder }: {
+  jobs?: { id: string; label: string; address: string }[]; initialJob?: string;
   catalog?: CatalogItem[]; catalogs?: Record<string, CatalogItem[]>; offers?: Record<string, Offer[]>; suppliers?: { id: string; name: string }[]; initialSupplier?: string; initialCart?: Record<string, number>;
   roofers?: { id: string; name: string }[]; mode: "roofer" | "counter"; base: string; lastOrder?: Record<string, { sku: string; qty: number }[]>;
 }) {
@@ -22,7 +23,9 @@ export function OrderBuilder({ catalog: single, catalogs, offers, suppliers, ini
   const [cart, setCart] = useState<Record<string, number>>(initialCart ?? {});
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
-  const [f, setF] = useState({ rooferId: roofers?.[0]?.id ?? "", channel: "phone", jobRef: "", siteAddress: "", fulfilment: "delivery" as "delivery" | "collect", neededBy: tomorrow(), window: "am" as "am" | "pm" | "any", notes: "" });
+  const startJob = jobs?.find((j) => j.id === initialJob);
+  const [jobId, setJobId] = useState(startJob?.id ?? "");
+  const [f, setF] = useState({ rooferId: roofers?.[0]?.id ?? "", channel: "phone", jobRef: startJob?.label ?? "", siteAddress: startJob?.address ?? "", fulfilment: "delivery" as "delivery" | "collect", neededBy: tomorrow(), window: "am" as "am" | "pm" | "any", notes: "" });
   const [kit, setKit] = useState({ type: "scotch-slate" as KitType, area: "", ridge: "" });
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
@@ -44,7 +47,7 @@ export function OrderBuilder({ catalog: single, catalogs, offers, suppliers, ini
   const submit = () => {
     setErr("");
     start(async () => {
-      const r = await placeOrder({ ...f, supplierId: mode === "roofer" ? supplierId : undefined, channel: mode === "counter" ? (f.channel as "phone") : "app", rooferId: mode === "counter" ? f.rooferId : undefined, lines: lines.map(([sku, qty]) => ({ sku, qty })) });
+      const r = await placeOrder({ ...f, jobId: jobId || undefined, supplierId: mode === "roofer" ? supplierId : undefined, channel: mode === "counter" ? (f.channel as "phone") : "app", rooferId: mode === "counter" ? f.rooferId : undefined, lines: lines.map(([sku, qty]) => ({ sku, qty })) });
       if (!r.ok) setErr(r.error);
       else router.push(`${base}/${r.id}`);
     });
@@ -139,6 +142,18 @@ export function OrderBuilder({ catalog: single, catalogs, offers, suppliers, ini
               <div className="grid grid-cols-2 gap-2">
                 <div><label className={label} htmlFor="rf">Roofer</label><select id="rf" className={input} value={f.rooferId} onChange={(e) => setF({ ...f, rooferId: e.target.value })}>{roofers!.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
                 <div><label className={label} htmlFor="ch">Came in by</label><select id="ch" className={input} value={f.channel} onChange={(e) => setF({ ...f, channel: e.target.value })}><option value="phone">Phone</option><option value="counter">At the counter</option><option value="email">Email</option></select></div>
+              </div>
+            )}
+            {jobs && jobs.length > 0 && (
+              <div><label className={label} htmlFor="jb">For job</label>
+                <select id="jb" className={input} value={jobId} onChange={(e) => {
+                  const j = jobs.find((x) => x.id === e.target.value);
+                  setJobId(e.target.value);
+                  if (j) setF((v) => ({ ...v, jobRef: j.label, siteAddress: j.address }));
+                }}>
+                  <option value="">Not for a specific job</option>
+                  {jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}
+                </select>
               </div>
             )}
             <div><label className={label} htmlFor="jr">Job reference</label><input id="jr" className={input} value={f.jobRef} onChange={(e) => setF({ ...f, jobRef: e.target.value })} placeholder="e.g. JC-514 Smith re-slate" /></div>

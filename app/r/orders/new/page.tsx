@@ -3,7 +3,7 @@ import { catalogFor, offersFor } from "@/lib/views";
 import { clock } from "@/lib/format";
 import { OrderBuilder } from "@/components/OrderBuilder";
 
-export default async function NewOrder({ searchParams }: { searchParams: Promise<{ supplier?: string; sku?: string; qty?: string }> }) {
+export default async function NewOrder({ searchParams }: { searchParams: Promise<{ supplier?: string; sku?: string; qty?: string; job?: string }> }) {
   const { db, org } = await requireMe("roofer");
   const sp = await searchParams;
   const suppliers = db.orgs.filter((o) => o.kind === "supplier");
@@ -23,7 +23,7 @@ export default async function NewOrder({ searchParams }: { searchParams: Promise
     <>
       <h1 className="mb-1 text-2xl font-bold">New order</h1>
       <p className="mb-4 text-sm text-mute">Goes straight into the supplier&apos;s system. You&apos;ll see when it&apos;s accepted, picked, on the van and delivered — or ready to collect.</p>
-      <OrderBuilder catalogs={catalogs} offers={offers} suppliers={suppliers.map((s) => ({ id: s.id, name: `${org.trusted?.includes(s.id) ? "★ " : ""}${s.name}` }))} initialSupplier={initialSupplier} initialCart={initialCart}
+      <OrderBuilder jobs={db.jobs.filter((j) => j.rooferId === org.id && ["quoted", "booked", "in_progress"].includes(j.status)).map((j) => ({ id: j.id, label: `${j.ref} ${j.title}`, address: j.address }))} initialJob={typeof sp.job === "string" ? sp.job : undefined} catalogs={catalogs} offers={offers} suppliers={suppliers.map((s) => ({ id: s.id, name: `${org.trusted?.includes(s.id) ? "★ " : ""}${s.name}` }))} initialSupplier={initialSupplier} initialCart={initialCart}
         mode="roofer" base="/r/orders" lastOrder={lastOrder} />
     </>
   );

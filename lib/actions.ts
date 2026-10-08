@@ -5,67 +5,14 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { mutateDb, resetDb, getDb } from "./store";
+import { resetDb, getDb } from "./store";
 import { savePhoto } from "./photos";
 import { SESSION_COOKIE, demoMode, signSession, verifySession } from "./session";
-import { allocate, autoDraft, canMove, dispatchMovements, lineTotal, roundUpTo, stockRows, STATUS_LABEL } from "./engine";
-import type { Db, Notification, Order, OrderStatus, Role, User } from "./types";
+import { allocate, canMove, dispatchMovements, lineTotal, roundUpTo, stockRows, STATUS_LABEL } from "./engine";
+import type { Db, Order, OrderStatus, Role, User } from "./types";
 
-export type Result = { ok: true; id?: string } | { ok: false; error: string };
-const fail = (error: string): Result => ({ ok: false, error });
-
-class UserError extends Error {}
-const no = (msg: string): never => {
-  throw new UserError(msg);
-};
-
-async function who(db: Db) {
-  const uid = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
-  const user = db.users.find((u) => u.id === uid);
-  const org = user && db.orgs.find((o) => o.id === user.orgId);
-  if (!user || !org) no("Please sign in again.");
-  return { user: user!, org: org! };
-}
-
-/** Run a change against the database as the signed-in user. */
-async function act(fn: (db: Db, me: { user: User; org: Db["orgs"][number] }, now: string) => string | void): Promise<Result> {
-  const uid = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
-  if (!uid) return fail("Please sign in again.");
-  try {
-    const id = await mutateDb((db) => {
-      const user = db.users.find((u) => u.id === uid);
-      const org = user && db.orgs.find((o) => o.id === user.orgId);
-      if (!user || !org) no("Please sign in again.");
-      const r = fn(db, { user: user!, org: org! }, new Date().toISOString());
-      // After any change, top up the auto-drafted purchase orders and tell the manager about new ones.
-      for (const s of db.orgs.filter((o) => o.kind === "supplier")) {
-        const before = new Set(db.purchaseOrders.filter((p) => p.auto && p.status === "draft").flatMap((p) => p.lines.map((l) => `${p.id}|${l.sku}`)));
-        if (autoDraft(db, s.id, Date.now()) > 0) {
-          const fresh = db.purchaseOrders.filter((p) => p.supplierId === s.id && p.auto && p.status === "draft").flatMap((p) => p.lines.filter((l) => !before.has(`${p.id}|${l.sku}`)).map((l) => db.products.find((x) => x.sku === l.sku && x.supplierId === s.id)?.name ?? l.sku));
-          if (fresh.length) notify(db, s.id, `Purchase order ready to approve: ${fresh.slice(0, 3).join(", ")}${fresh.length > 3 ? ` +${fresh.length - 3} more` : ""}`, "/s/reorder", "action", ["manager"]);
-        }
-      }
-      return r;
-    });
-    revalidatePath("/", "layout");
-    return { ok: true, id: id || undefined };
-  } catch (e) {
-    if (e instanceof UserError) return fail(e.message);
-    console.error("[action]", e);
-    return fail("Something went wrong saving that. Please try again.");
-  }
-}
-
-const nextId = (db: Db, p: string) => `${p}${(++db.counters.id).toString(36)}`;
-
-function notify(db: Db, orgId: string, text: string, href: string, level: Notification["level"] = "info", roles?: Role[]) {
-  db.notifications.unshift({ id: nextId(db, "n"), at: new Date().toISOString(), orgId, roles, text, href, level, readBy: [] });
-  const mine = db.notifications.filter((n) => n.orgId === orgId);
-  if (mine.length > 300) {
-    const drop = new Set(mine.slice(300).map((n) => n.id));
-    db.notifications = db.notifications.filter((n) => !drop.has(n.id));
-  }
-}
+import { act, fail, no, nextId, notify, who, type Result } from "./act";
+export type { Result } from "./act";
 
 function findOrder(db: Db, id: string, orgId: string) {
   const o = db.orders.find((x) => x.id === id);
@@ -107,6 +54,7 @@ export async function signOut() {
 // ---------- orders ----------
 const OrderInput = z.object({
   supplierId: z.string().optional(), // which supplier a roofer is ordering from
+  jobId: z.string().optional(), // roofer's job this is for
   rooferId: z.string().optional(), // only used when a supplier logs a phone/counter order
   channel: z.enum(["app", "phone", "counter", "email"]).default("app"),
   jobRef: z.string().trim().min(1, "Add a job reference").max(80),
@@ -146,6 +94,7 @@ export async function placeOrder(input: z.input<typeof OrderInput>): Promise<Res
       id, supplierId: supplier.id, rooferId, placedBy: user.id, channel, jobRef: v.jobRef, siteAddress: v.fulfilment === "collect" ? "Collect from yard" : v.siteAddress,
       fulfilment: v.fulfilment, neededBy: v.neededBy, window: v.window, notes: v.notes, status: "submitted",
       lines: [...merged].map(([sku, qty]) => ({ sku, qty })),
+      jobId: org.kind === "roofer" && v.jobId && db.jobs.some((j) => j.id === v.jobId && j.rooferId === org.id) ? v.jobId : undefined,
       events: [{ at: now, by: user.id, kind: "submitted", text: org.kind === "supplier" ? `Logged by ${user.name} (${channel} order)` : "Order placed" }],
       createdAt: now, updatedAt: now,
     };
