@@ -20,13 +20,13 @@ const NewJob = z.object({
 
 export async function createJob(input: z.input<typeof NewJob>): Promise<Result> {
   const p = NewJob.safeParse(input);
-  if (!p.success) return fail(p.error.issues[0]?.message ?? "Check the job");
+  if (!p.success) { const m = p.error.issues[0]?.message ?? "Check the job"; return fail(/^(Customer name|Site address)$/.test(m) ? `Enter the ${m.toLowerCase()}` : m); }
   const v = p.data;
   return act((db, { user, org }, now) => {
     if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can add jobs.");
     const c: Customer = { id: nextId(db, "c"), rooferId: org.id, name: v.customerName, phone: v.phone, email: v.email, address: v.address, town: v.town || org.town, createdAt: now, builtBefore2000: v.builtBefore2000 };
     db.customers.push(c);
-    const n = db.jobs.filter((j) => j.rooferId === org.id).length + 301;
+    const n = Math.max(300, ...db.jobs.filter((j) => j.rooferId === org.id).map((j) => Number(j.ref.match(/-(\d+)$/)?.[1] ?? 0))) + 1;
     const job: Job = {
       id: nextId(db, "j"), rooferId: org.id, customerId: c.id, ref: `${org.id.slice(0, 3).toUpperCase()}-${n}`, title: v.title || ({ reslate: "Re-slate", retile: "Re-tile", repair: "Roof repair", flat: "Flat roof (GRP)", gutters: "Gutters & fascias", chimney: "Chimney rebuild", leadwork: "Leadwork", insurance: "Storm damage (insurance)" } as const)[v.type],
       type: v.type, status: v.startDate ? "booked" : "quoted", address: v.address, town: c.town, quoteValue: v.quoteValue, labourDaysQuoted: v.days, days: v.days,

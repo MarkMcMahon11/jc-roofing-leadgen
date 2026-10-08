@@ -34,7 +34,7 @@ export function JobProfit({ me, job }: { me: Me; job: Job }) {
         <div>
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-mute">Margin</span>
-            <span className={`text-2xl font-semibold tabular ${red ? "text-bad" : "text-good"}`}>{p.quote > 0 ? `${Math.round(p.marginPct)}%` : "—"}</span>
+            <span className={`text-2xl font-semibold tabular ${red ? "text-bad" : "text-good"}`}>{p.quote > 0 && p.costs > 0 ? `${Math.round(p.marginPct)}%` : "—"}</span>
           </div>
           <p className={`text-right text-sm tabular ${p.profit < 0 ? "text-bad" : ""}`}>{p.profit < 0 ? "Loss" : "Profit"} {gbp(Math.abs(p.profit))}{job.status !== "complete" ? " so far" : ""}</p>
         </div>

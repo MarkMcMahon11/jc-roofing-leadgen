@@ -149,7 +149,7 @@ export function seedBiz(db: Db, now: number) {
         if (day > now || day < now - 21 * DAY || new Date(day).getUTCDay() === 0) continue;
         if (job.completedAt && day > Date.parse(job.completedAt)) continue;
         for (const w of crewIds) {
-          const inAt = day - (day % DAY) + (7.5 + r()) * 3_600_000;
+          const inAt = day - (day % DAY) + (6.5 + r()) * 3_600_000; // ~07:30–08:30 UK (BST)
           if (inAt > now || busy.has(`${w}|${ymd(day)}`)) continue; // a worker is only on one site a day
           busy.add(`${w}|${ymd(day)}`);
           const outAt = inAt + (8 + r() * 1.5) * 3_600_000;

@@ -76,7 +76,7 @@ export default async function SupplierHome() {
                   {r.status === "ready" ? (
                     <ActButton action={moveOrder.bind(null, r.id, "dispatched", { van: "Van 1" })}>Loaded — leaving</ActButton>
                   ) : (
-                    <Link href={`/s/orders/${r.id}`} className={btnPrimary}>Delivered →</Link>
+                    <Link href={`/s/orders/${r.id}`} className={btnPrimary}>Mark delivered →</Link>
                   )}
                 </li>
               ))}

@@ -40,7 +40,7 @@ export async function moveJobForWeather(jobId: string, to: string): Promise<Resu
     if (cust && reach) {
       queueMessage(db, {
         orgId: org.id, ...reach, toName: cust.name, subject: reach.channel === "email" ? `Your roof work has moved to ${dateOnly(to)}` : undefined,
-        body: `Hi ${greetName(cust.name)}, the weather forecast doesn't suit your ${job.title.toLowerCase()} at ${job.address}, so we've moved the start to ${dateOnly(to)} (was ${dateOnly(from)}). Any problem with the new date, call ${org.phone}. – ${co}`,
+        body: `Hi ${greetName(cust.name)}, the weather forecast doesn't suit your ${job.title.toLowerCase()} at ${job.address}, so we've moved the start to ${dateOnly(to)} (was ${dateOnly(from)}). ${org.phone ? `Any problem with the new date, call ${org.phone}.` : "Any problem with the new date, just reply to this message."} – ${co}`,
         reason: "weather move", ref: job.id,
       }, now);
     }

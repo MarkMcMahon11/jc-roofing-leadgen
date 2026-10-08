@@ -30,7 +30,8 @@ export default async function RooferHome() {
   const mgr = canManage(user.role);
   let weather: Alert[] = [];
   try { weather = await weatherAlerts(db, org.id, now); } catch { /* forecast unavailable: skip */ }
-  const alerts: Alert[] = [...weather, ...safetyAlerts(db, org.id, now), ...(mgr ? [...moneyAlerts(db, org.id, now), ...profitAlerts(db, org.id, now)] : [])];
+  const OWNER_ONLY = /^\/r\/(team|hire|money|profit|timesheets|customers|outbox)/;
+  const alerts: Alert[] = [...weather, ...safetyAlerts(db, org.id, now), ...(mgr ? [...moneyAlerts(db, org.id, now), ...profitAlerts(db, org.id, now)] : [])].filter((a) => mgr || !OWNER_ONLY.test(a.href));
   const jobs = jobsOf(db, org.id);
   const onSite = jobs.filter((j) => j.status === "in_progress");
   const weekAhead = jobs.filter((j) => j.status === "booked" && j.startDate && j.startDate <= ymd(now + 7 * DAY));
