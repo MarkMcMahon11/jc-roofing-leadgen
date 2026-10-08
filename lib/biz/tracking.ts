@@ -29,7 +29,7 @@ export async function trackedDeliveries(db: Db, scope: { supplierId?: string; ro
   const today = new Date(now).toISOString().slice(0, 10);
   const list = db.orders.filter((o) => o.fulfilment === "delivery" && o.status !== "cancelled" &&
     (!scope.supplierId || o.supplierId === scope.supplierId) && (!scope.rooferId || o.rooferId === scope.rooferId) && (!scope.orderId || o.id === scope.orderId) &&
-    (["accepted", "picking", "ready", "dispatched"].includes(o.status) || (o.status === "delivered" && (o.podAt ?? o.updatedAt).slice(0, 10) === today)))
+    (["submitted", "accepted", "picking", "ready", "dispatched"].includes(o.status) || (o.status === "delivered" && (o.podAt ?? o.updatedAt).slice(0, 10) === today)))
     .sort((a, b) => RANK[b.status] - RANK[a.status] || a.neededBy.localeCompare(b.neededBy))
     .slice(0, 60);
   return Promise.all(list.map(async (o) => {

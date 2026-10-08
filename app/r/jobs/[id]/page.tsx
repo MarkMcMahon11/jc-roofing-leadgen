@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/auth";
 import { canManage, customerOf, JOB_STATUS_LABEL, JOB_TYPE_LABEL, materialsCost, ordersForJob, workerName } from "@/lib/biz/common";
-import { orderRow } from "@/lib/views";
-import { dateOnly, gbp } from "@/lib/format";
+import { orderRow, userName } from "@/lib/views";
+import { dateOnly, gbp, when } from "@/lib/format";
 import { Badge, Card, btnGhost, btnPrimary } from "@/components/ui";
 import { OrderList } from "@/components/OrderList";
 import { ActButton } from "@/components/ActButton";
@@ -47,6 +47,27 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           <JobWeather me={me} job={job} />
           <JobSafety me={me} job={job} />
           <JobPhotos me={me} job={job} />
+          <Card title="Job history — deliveries">
+            {(() => {
+              // Every delivery step for this job: the orders' own records plus anything logged on the job itself.
+              const fromOrders = ordersForJob(db, job).flatMap((o) => o.events.map((e) => ({ at: e.at, by: e.by, text: `${o.id}: ${e.text}`, ref: o.id })));
+              const extra = (job.log ?? []).filter((l) => !l.ref);
+              const items = [...fromOrders, ...extra].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
+              return items.length ? (
+                <ol className="space-y-2 text-sm">
+                  {items.map((e, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand" />
+                      <div className="min-w-0">
+                        <div>{e.ref ? <><Link href={`/r/orders/${e.ref}`} className="font-semibold text-brand">{e.ref}</Link>{e.text.slice(e.ref.length)}</> : e.text}</div>
+                        <div className="text-xs text-mute">{userName(db, e.by)} · {when(e.at)}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="text-sm text-mute">No deliveries for this job yet. Use “Order materials” to send one to the site.</p>;
+            })()}
+          </Card>
           <Card title={`Materials for this job (${orders.length} order${orders.length === 1 ? "" : "s"})`} action={<Link href={`/r/orders/new?job=${job.id}`} className={btnPrimary}>+ Order</Link>}>
             <OrderList rows={orders} base="/r/orders" showRoofer={false} hidePrices={!mgr} empty="No materials ordered for this job yet." />
             {mgr && orders.length > 0 && <p className="mt-2 text-sm text-mute">Materials so far: <b>{gbp(materialsCost(db, job))}</b></p>}

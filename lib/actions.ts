@@ -12,6 +12,7 @@ import { allocate, canMove, dispatchMovements, lineTotal, roundUpTo, stockRows, 
 import type { Db, Order, OrderStatus, Role, User } from "./types";
 
 import { act, fail, no, nextId, notify, who, type Result } from "./act";
+import { recordJobDelivery } from "./biz/common";
 export type { Result } from "./act";
 
 function findOrder(db: Db, id: string, orgId: string) {
@@ -99,6 +100,7 @@ export async function placeOrder(input: z.input<typeof OrderInput>): Promise<Res
       createdAt: now, updatedAt: now,
     };
     db.orders.push(order);
+    recordJobDelivery(db, order, `ordered from ${supplier.short} for ${order.neededBy} (${order.window === "am" ? "morning" : order.window === "pm" ? "afternoon" : "any time"})${org.kind === "supplier" ? ` — logged by ${supplier.short} (${channel})` : ` by ${user.name}`}`, user.id, now, true);
     notify(db, supplier.id, `New order ${id} from ${orgName(db, rooferId)} — needed ${v.neededBy}`, `/s/orders/${id}`, "action", ["manager", "counter"]);
     if (org.kind === "supplier") notify(db, rooferId, `${supplier.short} logged order ${id} for you (${channel}). Check it's right.`, `/r/orders/${id}`, "action");
     return id;
@@ -159,6 +161,8 @@ function applyMove(db: Db, { user, org }: Me2, orderId: string, to: OrderStatus,
       to === "cancelled" ? `Cancelled: ${extra.reason!.trim().slice(0, 200)}` :
       to === "ready" ? (o.fulfilment === "collect" ? "Ready for collection" : "Picked and ready to load") : STATUS_LABEL[to];
     o.events.push({ at: now, by: user.id, kind: to, text });
+    // Every step also goes on the job's history; the crew hear when it's on the van and when it lands.
+    recordJobDelivery(db, o, text, user.id, now, to === "dispatched" || to === "delivered" || to === "cancelled" || (to === "ready" && o.fulfilment === "collect"));
     const other = side === "supplier" ? o.rooferId : o.supplierId;
     const href = side === "supplier" ? `/r/orders/${o.id}` : `/s/orders/${o.id}`;
     const level = to === "cancelled" || to === "delivered" || (to === "ready" && o.fulfilment === "collect") ? "action" : "info";
@@ -260,8 +264,10 @@ export async function confirmReceipt(orderId: string, allGood: boolean, note: st
     o.updatedAt = now;
     if (allGood) {
       o.events.push({ at: now, by: user.id, kind: "received", text: "Checked in on site — all correct" });
+      recordJobDelivery(db, o, "checked in on site — all correct", user.id, now, false);
     } else {
       o.issue = { open: true, text: note.trim().slice(0, 400), at: now };
+      recordJobDelivery(db, o, `problem reported on arrival — ${o.issue.text}`, user.id, now, false);
       o.events.push({ at: now, by: user.id, kind: "issue", text: `Problem reported: ${o.issue.text}` });
       notify(db, o.supplierId, `Problem on ${o.id} (${orgName(db, o.rooferId)}): ${o.issue.text}`, `/s/orders/${o.id}`, "warning", ["manager", "counter"]);
     }

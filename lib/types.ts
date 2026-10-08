@@ -166,6 +166,7 @@ export type Job = {
   reviewRequestedAt?: string;
   weatherMoves?: { from: string; to: string; at: string; reason: string }[];
   legacyLabourCost?: number; // £ labour for jobs finished before timesheets were kept in the system
+  log?: { at: string; by: string; text: string; ref?: string }[]; // job history: deliveries and other events, newest last
   notes: string;
 };
 

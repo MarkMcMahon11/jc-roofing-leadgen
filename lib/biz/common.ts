@@ -36,3 +36,21 @@ export function queueMessage(db: Db, m: Omit<Message, "id" | "at" | "status">, n
 
 export const canManage = (role: string) => role === "owner" || role === "office";
 export const companyName = (org: Org) => org.name.replace(/ \(demo\)$/, "");
+
+/**
+ * Record a delivery step on the job it's for (job history), and tell the job's crew: WhatsApp to each, plus an
+ * in-app notice for any crew member with their own account. Mutates db. Safe to call for orders with no job.
+ */
+export function recordJobDelivery(db: Db, o: { id: string; jobId?: string; rooferId: string }, text: string, by: string, now: string, tellCrew: boolean) {
+  const job = o.jobId ? db.jobs.find((j) => j.id === o.jobId && j.rooferId === o.rooferId) : undefined;
+  if (!job) return;
+  job.log = [...(job.log ?? []), { at: now, by, text: `${o.id}: ${text}`, ref: o.id }].slice(-200);
+  if (!tellCrew) return;
+  const msg = `${job.ref} ${job.title} (${job.address}) — materials ${o.id}: ${text}`;
+  for (const wid of job.crewIds) {
+    const w = db.workers.find((x) => x.id === wid);
+    if (w?.phone) queueMessage(db, { orgId: job.rooferId, channel: "whatsapp", to: w.phone, toName: w.name, body: msg, reason: "job delivery", ref: o.id }, now);
+    const account = db.users.find((u) => u.orgId === job.rooferId && u.workerId === wid);
+    if (account) db.notifications.unshift({ id: `jd_${o.id}_${wid}_${Date.parse(now)}`, at: now, orgId: job.rooferId, userId: account.id, text: msg, href: `/r/orders/${o.id}`, level: "info", readBy: [] });
+  }
+}

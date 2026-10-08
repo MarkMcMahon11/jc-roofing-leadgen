@@ -91,7 +91,7 @@ export function Tracker({ initial, side, single = false, compact = false }: { in
   const [data, setData] = useState(initial);
   const [now, setNow] = useState(() => Date.now());
   const [sel, setSel] = useState<string | null>(single ? initial[0]?.id ?? null : null);
-  const [filter, setFilter] = useState<"road" | "all">("road");
+  const [filter, setFilter] = useState<"road" | "all">("all");
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const vans = useRef(new Map<string, MlMarker>());
@@ -105,7 +105,8 @@ export function Tracker({ initial, side, single = false, compact = false }: { in
   }, [single]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
-  const shown = useMemo(() => data.filter((d) => filter === "all" || d.status === "dispatched" || d.status === "ready" || (d.status === "delivered" && now - (d.deliveredAt ?? 0) < DAY)), [data, filter, now]);
+  // "Active": everything ordered and not yet delivered, plus today's deliveries. "On the road": vans out now.
+  const shown = useMemo(() => data.filter((d) => (filter === "all" ? d.status !== "delivered" || now - (d.deliveredAt ?? 0) < DAY : d.status === "dispatched")), [data, filter, now]);
 
   // Map setup
   useEffect(() => {
@@ -230,7 +231,7 @@ export function Tracker({ initial, side, single = false, compact = false }: { in
       {!single && (
         <aside className="min-w-0">
           {!compact && <div className="mb-2 flex gap-1.5">
-            {(["road", "all"] as const).map((f) => <button key={f} onClick={() => setFilter(f)} className={`inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold ring-1 ${filter === f ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-300"}`}>{f === "road" ? "On the road & loading" : "All deliveries"}</button>)}
+            {(["all", "road"] as const).map((f) => <button key={f} onClick={() => setFilter(f)} className={`inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold ring-1 ${filter === f ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-300"}`}>{f === "road" ? "On the road now" : "All active"}</button>)}
           </div>}
           <ul className={`space-y-2 overflow-auto pr-1 ${compact ? "max-h-72" : "max-h-[58vh]"}`}>
             {shown.length ? (compact ? shown.slice(0, 3) : shown).map((d) => (
@@ -246,7 +247,7 @@ export function Tracker({ initial, side, single = false, compact = false }: { in
                 </button>
                 {d.id === sel && <a href={`${base}/${d.id}`} className="mt-1 inline-flex min-h-10 items-center px-1 text-sm font-semibold text-brand">Open order →</a>}
               </li>
-            )) : <li className="rounded-xl border border-edge bg-card p-4 text-sm text-mute">No deliveries on the road right now. Switch to “All deliveries” to see what&apos;s coming.</li>}
+            )) : <li className="rounded-xl border border-edge bg-card p-4 text-sm text-mute">No deliveries here right now.</li>}
           </ul>
           {compact && <a href={side === "supplier" ? "/s/deliveries" : "/r/deliveries"} className="mt-1 inline-flex min-h-10 items-center text-sm font-semibold text-brand">{shown.length > 3 ? `All ${shown.length} deliveries →` : "All deliveries →"}</a>}
         </aside>
