@@ -80,6 +80,7 @@ export type Order = {
   podName?: string; // proof of delivery: who signed for it
   podPhoto?: string; // proof of delivery photo (storage key), taken by the driver
   podAt?: string;
+  track?: { lat: number; lng: number; at: string; by: string }; // driver's last shared GPS position while out for delivery
   receipt?: { at: string; by: string; allGood: boolean; note?: string };
   issue?: { open: boolean; text: string; at: string; resolvedAt?: string; resolution?: string };
 };

@@ -15,6 +15,8 @@ import { itemInfo, placedBy, stepInfos } from "@/lib/order-info";
 import { milesBetween, milesLabel } from "@/lib/geo";
 import { describeCode, fetchForecast, forecastTown, riskFor } from "@/lib/biz/weather";
 import { clock } from "@/lib/format";
+import { trackedDeliveries } from "@/lib/biz/tracking";
+import { Tracker } from "./biz/track/Tracker";
 
 const STEPS = ["submitted", "accepted", "picking", "ready", "dispatched", "delivered"] as const;
 
@@ -44,6 +46,7 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
     } catch { /* forecast unavailable */ }
   }
   const job = o.jobId ? db.jobs.find((j) => j.id === o.jobId) : undefined;
+  const track = o.fulfilment === "delivery" && ["ready", "dispatched", "delivered"].includes(o.status) ? (await trackedDeliveries(db, { orderId: o.id }, now))[0] : undefined;
   const who = placedBy(db, o);
   const sameSite = db.orders.filter((x) => x.id !== o.id && x.siteAddress === o.siteAddress && x.rooferId === o.rooferId && RESERVING.concat(["dispatched"]).includes(x.status));
   const coverNote = (i: number, sku: string) => {
@@ -74,6 +77,12 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
 
       {o.status !== "cancelled" && (
         <StepBar steps={stepInfos(db, o, steps)} />
+      )}
+
+      {track && (
+        <Card title={o.status === "dispatched" ? "🚚 Where's the van?" : o.status === "ready" ? "Delivery route" : "Delivered"} action={<Link href={side === "supplier" ? "/s/tracking" : "/r/tracking"} className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">All deliveries →</Link>}>
+          <Tracker initial={[track]} side={side} single />
+        </Card>
       )}
 
       {o.issue?.open && (

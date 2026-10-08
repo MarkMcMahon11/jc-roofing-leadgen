@@ -457,3 +457,14 @@ export async function resetDemo(): Promise<Result> {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+/** Driver's phone shares its position while out for delivery: stored on every order they took out that isn't delivered yet. */
+export async function shareLocation(lat: number, lng: number): Promise<Result> {
+  if (![lat, lng].every((n) => typeof n === "number" && Number.isFinite(n)) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return fail("Bad position.");
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "supplier" || !(["driver", "manager"] as Role[]).includes(user.role)) no("Only drivers share their location.");
+    const mine = db.orders.filter((o) => o.supplierId === org.id && o.status === "dispatched" && [...o.events].reverse().find((e) => e.kind === "dispatched")?.by === user.id);
+    for (const o of mine) o.track = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, at: now, by: user.id };
+    return String(mine.length);
+  });
+}
