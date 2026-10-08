@@ -53,8 +53,9 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
     const c = cover?.get(`${o.id}|${i}|${sku}`);
     if (!c || (!c.incoming.length && !c.uncovered)) return null;
     const due = c.incoming.filter((x) => !x.draft).map((x) => x.eta).filter(Boolean).sort().at(-1);
-    if (side === "roofer") return c.uncovered || c.incoming.some((x) => x.draft) ? `Waiting for stock — ${c.fromStock} in the yard now, the rest being ordered` : `Waiting for stock — ${c.fromStock} in the yard now, rest due ~${due}`;
-    return [c.fromStock ? `${c.fromStock} from yard` : "", ...c.incoming.map((x) => `${x.qty} on ${x.poId}${x.draft ? " (draft — approve)" : ` due ${x.eta}`}`), c.uncovered ? `${c.uncovered} NOT ORDERED from manufacturer` : ""].filter(Boolean).join(" · ");
+    const road = c.incoming.find((x) => x.onRoad);
+    if (side === "roofer") return c.uncovered || c.incoming.some((x) => x.draft) ? `Waiting for stock — ${c.fromStock} in the yard now, the rest being ordered` : `Waiting for stock — ${c.fromStock} in the yard now, rest ${road ? `on the lorry from ${road.vendor} now` : `ordered from ${c.incoming[0]?.vendor ?? "the manufacturer"}`}, due at the yard ~${due}`;
+    return [c.fromStock ? `${c.fromStock} from yard` : "", ...c.incoming.map((x) => `${x.qty} on ${x.poId}${x.vendor ? ` (${x.vendor})` : ""}${x.draft ? " (draft — approve)" : x.onRoad ? ` on the road, due ${x.eta}` : ` due ${x.eta}`}`), c.uncovered ? `${c.uncovered} NOT ORDERED from manufacturer` : ""].filter(Boolean).join(" · ");
   };
 
   return (

@@ -49,15 +49,19 @@ export function catalogFor(db: Db, supplierId: string) {
 }
 
 import { milesBetween } from "./geo";
-export type Offer = { supplierId: string; name: string; short: string; color: string; town: string; price: number; left: number; onOrder: number; miles: number | null; trusted: boolean; unit: string };
+export type Offer = { supplierId: string; name: string; short: string; color: string; town: string; price: number; left: number; onOrder: number; miles: number | null; trusted: boolean; unit: string; nextIn?: { vendor: string; eta?: string; onRoad: boolean } };
 
 /** Every supplier's offer for every product, from one roofer's point of view (distance from their town, trusted flag). */
 export function offersFor(db: Db, roofer: Org, now = Date.now()): Map<string, Offer[]> {
   const out = new Map<string, Offer[]>();
   for (const s of db.orgs.filter((o) => o.kind === "supplier")) {
+    // The soonest delivery from a manufacturer for each item, so roofers can see when an empty shelf fills again
+    const next = new Map<string, { vendor: string; eta?: string; onRoad: boolean }>();
+    for (const p of db.purchaseOrders.filter((x) => x.supplierId === s.id && x.status === "sent").sort((a, b) => Number(b.stage === "on_the_way") - Number(a.stage === "on_the_way") || (a.expectedAt ?? "9").localeCompare(b.expectedAt ?? "9")))
+      for (const l of p.lines) if (!next.has(l.sku)) next.set(l.sku, { vendor: p.vendor, eta: p.expectedAt, onRoad: p.stage === "on_the_way" });
     for (const r of stockRows(db, s.id, now)) {
       const arr = out.get(r.product.sku) ?? [];
-      arr.push({ supplierId: s.id, name: s.name, short: s.short, color: s.color, town: s.town, price: r.product.price, left: Math.max(0, r.available), onOrder: r.onOrder, miles: milesBetween(roofer.town, s.town), trusted: !!roofer.trusted?.includes(s.id), unit: r.product.unit });
+      arr.push({ supplierId: s.id, name: s.name, short: s.short, color: s.color, town: s.town, price: r.product.price, left: Math.max(0, r.available), onOrder: r.onOrder, miles: milesBetween(roofer.town, s.town), trusted: !!roofer.trusted?.includes(s.id), unit: r.product.unit, nextIn: next.get(r.product.sku) });
       out.set(r.product.sku, arr);
     }
   }

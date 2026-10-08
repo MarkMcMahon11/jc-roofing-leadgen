@@ -91,6 +91,13 @@ export type PurchaseOrder = {
   vendor: string;
   lines: { sku: string; qty: number; received?: number }[];
   status: "draft" | "sent" | "received" | "cancelled";
+  // While "sent": where the delivery from the manufacturer has got to
+  stage?: "ordered" | "confirmed" | "on_the_way";
+  confirmedAt?: string;
+  dispatchedAt?: string; // lorry left the manufacturer's depot
+  etaAt?: string; // arrival time the manufacturer / haulier gave (ISO)
+  haulier?: string;
+  vehicle?: string; // lorry reg or trailer no.
   auto?: boolean; // drafted by the system when stock hit its reorder point
   createdAt: string;
   expectedAt?: string;

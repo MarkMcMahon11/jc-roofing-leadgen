@@ -38,6 +38,7 @@ const SUPPLIER_NAV: Nav = [
   { href: "/s/orders/new", label: "Phone order", roles: ["manager", "counter"] },
   { href: "/s/deliveries", label: "Deliveries" },
   { href: "/s/stock", label: "Yard stock" },
+  { href: "/s/manufacturers", label: "Manufacturers", roles: ["manager", "counter", "yard"] },
   { href: "/s/reorder", label: "Reorder", roles: ["manager"] },
   { href: "/s/sales", label: "Sales", roles: ["manager"] },
   { href: "/s/import", label: "Import", roles: ["manager"] },

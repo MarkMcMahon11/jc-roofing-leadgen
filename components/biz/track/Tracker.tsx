@@ -10,7 +10,7 @@ const hhmm = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-d
 const DAY = 86_400_000;
 
 /** Point along a polyline at fraction f (0–1). */
-function along(coords: [number, number][], f: number): [number, number] {
+export function along(coords: [number, number][], f: number): [number, number] {
   if (coords.length < 2) return coords[0];
   const seg: number[] = [];
   let total = 0;
@@ -77,7 +77,8 @@ export function DeliveryStatusBar({ d, now }: { d: TrackedDelivery; now: number 
               <div className="h-2 overflow-hidden rounded-full bg-slate-200">
                 <div className={`h-2 rounded-full ${s.done ? "bg-brand" : "bg-amber-500"}`} style={{ width: s.done ? "100%" : active && s.key === "delivered" && onWay ? `${Math.round(w.progress * 100)}%` : active ? "15%" : "0%" }} />
               </div>
-              <div className={`mt-1 truncate ${s.done ? "text-ink" : "text-mute"}`}>{s.label}{s.at && s.done ? ` ${hhmm(Date.parse(s.at))}` : ""}</div>
+              <div className={`mt-1 truncate ${s.done ? "text-ink" : "text-mute"}`}>{s.label}</div>
+                {s.at && s.done && <div className="tabular text-[10px] font-normal text-mute">{hhmm(Date.parse(s.at))}</div>}
             </li>
           );
         })}

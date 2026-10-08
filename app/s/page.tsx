@@ -11,6 +11,7 @@ import { ActButton } from "@/components/ActButton";
 import { moveOrder } from "@/lib/actions";
 import { supplierAlerts } from "@/lib/biz/supplier-alerts";
 import { Alerts } from "@/components/biz/Alerts";
+import { ComingInCard } from "@/components/biz/track/ComingInCard";
 
 export default async function SupplierHome() {
   const me = await requireMe("supplier");
@@ -50,6 +51,7 @@ export default async function SupplierHome() {
           <Stat label="Collections waiting" value={collections.length} />
         </div>
         <Card title="Pick queue (most urgent first)"><OrderList rows={toPick} base="/s/orders" empty="Nothing to pick. Nice." /></Card>
+        <ComingInCard db={db} org={org} className="mt-5" />
         <Card title="Ready for collection" className="mt-5"><OrderList rows={collections} base="/s/orders" empty="No collections waiting." /></Card>
       </>
     );
@@ -155,6 +157,7 @@ export default async function SupplierHome() {
           <Card title="Due today and tomorrow" action={<Link href="/s/orders" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Order board →</Link>}>
             <OrderList rows={rows((o) => RESERVING.includes(o.status) && o.neededBy <= tomorrow)} base="/s/orders" empty="Nothing due." />
           </Card>
+          <ComingInCard db={db} org={org} />
         </div>
         <Card title="Buy before it runs out" action={<Link href="/s/reorder" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Reorder →</Link>}>
           {low.length ? (

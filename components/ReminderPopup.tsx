@@ -27,10 +27,19 @@ export function ReminderPopup({ items, userId }: { items: Reminder[]; userId: st
     const first = setTimeout(check, 600); // let the page settle first
     const again = setInterval(check, 15 * 60_000);
     return () => { clearTimeout(first); clearInterval(again); };
-  }, [items, store]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- re-check only when the set of reminders changes, not on every refresh
+  }, [items.map((i) => i.key).join("|"), store]);
 
   if (!open) return null;
-  const save = (v: object) => { try { localStorage.setItem(store, JSON.stringify(v)); } catch { /* ignore */ } setOpen(false); };
+  const save = (v: { until?: number; day?: string; hidden?: string[] }) => {
+    try {
+      const old = JSON.parse(localStorage.getItem(store) ?? "{}");
+      const today = new Date().toDateString();
+      const keep = old.day === today ? old : {};
+      localStorage.setItem(store, JSON.stringify({ ...keep, ...v, hidden: [...new Set([...(keep.hidden ?? []), ...(v.hidden ?? [])])], day: v.day ?? keep.day }));
+    } catch { /* ignore */ }
+    setOpen(false);
+  };
   const warn = shown.filter((i) => i.level === "warning").length;
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-3 sm:items-center print:hidden" role="dialog" aria-modal="true" aria-labelledby="remind-title">

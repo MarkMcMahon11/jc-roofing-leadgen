@@ -5,10 +5,12 @@ import { Tracker } from "@/components/biz/track/Tracker";
 import { LocationShare } from "@/components/biz/track/LocationShare";
 import { DeliverySchedule } from "@/components/biz/track/DeliverySchedule";
 import { IncomingSection } from "@/components/biz/track/IncomingSection";
+import { InboundTracker } from "@/components/biz/track/InboundTracker";
+import { inboundDeliveries } from "@/lib/biz/inbound";
 
 export default async function Deliveries() {
   const { db, org, user } = await requireMe("supplier");
-  const deliveries = await trackedDeliveries(db, { supplierId: org.id }, clock());
+  const [deliveries, inbound] = await Promise.all([trackedDeliveries(db, { supplierId: org.id }, clock()), inboundDeliveries(db, org.id, clock())]);
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold">Deliveries</h1>
@@ -23,7 +25,7 @@ export default async function Deliveries() {
         <Tracker initial={deliveries} side="supplier" />
       </section>
       <section id="in" className="mt-8 scroll-mt-44">
-        <IncomingSection db={db} org={org} role={user.role} />
+        <IncomingSection db={db} org={org} role={user.role} tracker={<InboundTracker initial={inbound} canUpdate={["manager", "counter", "yard"].includes(user.role)} yardName={org.short} />} />
       </section>
       <div id="schedule" className="scroll-mt-44">
         <DeliverySchedule db={db} scope={{ supplierId: org.id }} base="/s/orders" showRoofer />

@@ -293,15 +293,23 @@ export function seedDb(now: number): Db {
   const db: Db = {
     version: 1, rev: 0, seededAt: new Date(now).toISOString(), orgs: structuredClone(orgs), users: structuredClone(users), products, movements: [...openings, ...movements], orders,
     purchaseOrders: [
-      { id: "PO-2001", supplierId: SUPPLIER_ID, vendor: "Klöber", lines: [{ sku: "MB-PERMO", qty: 8 }], status: "sent", createdAt: new Date(now - 3 * DAY).toISOString(), expectedAt: ymd(now + 4 * DAY), by: "h-manager" },
+      // Coming in from manufacturers: two lorries on the road, one shipment at sea, one confirmed, one just ordered
+      { id: "PO-2001", supplierId: SUPPLIER_ID, vendor: "Klöber", lines: [{ sku: "MB-PERMO", qty: 8 }], status: "sent", stage: "on_the_way", createdAt: new Date(now - 3 * DAY).toISOString(), confirmedAt: new Date(now - 2 * DAY).toISOString(), dispatchedAt: new Date(now - 100 * 60_000).toISOString(), haulier: "Pallet network", expectedAt: ymd(now), by: uid(SUPPLIER_ID, "manager") },
+      { id: "PO-2002", supplierId: SUPPLIER_ID, vendor: "Welsh Slate", lines: [{ sku: "SL-WE-5025", qty: 1000 }], status: "sent", stage: "on_the_way", createdAt: new Date(now - 6 * DAY).toISOString(), confirmedAt: new Date(now - 4 * DAY).toISOString(), dispatchedAt: new Date(now - 140 * 60_000).toISOString(), haulier: "Quarry haulage", expectedAt: ymd(now), by: uid(SUPPLIER_ID, "manager") },
+      { id: "PO-2003", supplierId: SUPPLIER_ID, vendor: "Cupa Pizarras", lines: [{ sku: "SL-SP-5025", qty: 4000 }, { sku: "SL-SP-4025", qty: 2000 }], status: "sent", stage: "on_the_way", createdAt: new Date(now - 10 * DAY).toISOString(), confirmedAt: new Date(now - 8 * DAY).toISOString(), dispatchedAt: new Date(now - 2 * DAY).toISOString(), expectedAt: ymd(now + 3 * DAY), by: uid(SUPPLIER_ID, "manager") },
+      { id: "PO-2004", supplierId: SUPPLIER_ID, vendor: "Marley", lines: [{ sku: "TL-MOD-SG", qty: 800 }, { sku: "RD-HR-GY", qty: 40 }, { sku: "VG-DRY-UNI", qty: 50 }], status: "sent", stage: "confirmed", createdAt: new Date(now - 2 * DAY).toISOString(), confirmedAt: new Date(now - DAY).toISOString(), expectedAt: ymd(now + 2 * DAY), by: uid(SUPPLIER_ID, "manager") },
+      { id: "PO-2005", supplierId: SUPPLIER_ID, vendor: "BSW Timber", lines: [{ sku: "BT-2550-48", qty: 200 }, { sku: "SK-15020", qty: 120 }], status: "sent", stage: "ordered", createdAt: new Date(now - 5 * 3_600_000).toISOString(), expectedAt: ymd(now + DAY), by: uid(SUPPLIER_ID, "manager") },
+      // One lorry on the road to every other yard too
+      ...SUPPLIERS.filter((s) => s.id !== SUPPLIER_ID).map((s, i) => ({ id: `PO-${2006 + i}`, supplierId: s.id, vendor: i % 2 ? "IKO" : "Marley", lines: [i % 2 ? { sku: "MB-1F", qty: 40 } : { sku: "TL-MOD-SG", qty: 600 }], status: "sent" as const, stage: "on_the_way" as const, createdAt: new Date(now - 4 * DAY).toISOString(), confirmedAt: new Date(now - 3 * DAY).toISOString(), dispatchedAt: new Date(now - (60 + i * 50) * 60_000).toISOString(), expectedAt: ymd(now), by: uid(s.id, "manager") })),
     ],
     notifications: [],
     customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [],
-    counters: { order: orderNo, po: 2001, id: idNo },
+    counters: { order: orderNo, po: 2005 + SUPPLIERS.length - 1, id: idNo },
   };
   seedBiz(db, now);
   runAutomations(db, now); // so the demo already shows chases, review requests and reminders in Messages
   announceFeatures(db, new Date(now).toISOString());
+  for (const sp of SUPPLIERS) db.notifications.push({ id: `nf_${sp.id}_manufacturers`, at: new Date(now).toISOString(), orgId: sp.id, roles: ["manager", "counter", "yard"], text: "New: Manufacturers & inbound tracking — every lorry coming to your yard from Marley, Welsh Slate, Cupa, BSW and the rest on a live map, with what's on board, which bay it goes to and which roofers are waiting on it. Press “Lorry has left” when the manufacturer tells you, and the yard and waiting roofers are told.", href: "/s/manufacturers", level: "info", readBy: [] });
   for (const s of SUPPLIERS) autoDraft(db, s.id, now);
   return db;
 }

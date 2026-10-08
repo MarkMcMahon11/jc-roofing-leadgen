@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 
 type Mode = "system" | "light" | "dark";
@@ -12,13 +12,13 @@ function apply(mode: Mode) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0e131a" : "#0f5c4d");
 }
 
+const readMode = (): Mode => { try { return (localStorage.getItem("theme") as Mode) || "system"; } catch { return "system"; } };
+const subscribe = (cb: () => void) => { window.addEventListener("rl-theme", cb); window.addEventListener("storage", cb); return () => { window.removeEventListener("rl-theme", cb); window.removeEventListener("storage", cb); }; };
+
 /** Sun / moon / auto switch. `floating` shows it bottom-right on pages without the app header. */
 export function ThemeToggle({ floating = false, className = "" }: { floating?: boolean; className?: string }) {
   // Read the saved choice on first render (the icon may differ from the server's, hence suppressHydrationWarning below).
-  const [mode, setMode] = useState<Mode>(() => {
-    if (typeof window === "undefined") return "system";
-    try { return (localStorage.getItem("theme") as Mode) || "system"; } catch { return "system"; }
-  });
+  const mode = useSyncExternalStore(subscribe, readMode, () => "system" as Mode);
   const path = usePathname();
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -29,9 +29,9 @@ export function ThemeToggle({ floating = false, className = "" }: { floating?: b
   if (floating && /^\/(r|s|admin)(\/|$)/.test(path)) return null; // those pages have it in the header
   const click = () => {
     const m = NEXT[mode];
-    setMode(m);
     try { localStorage.setItem("theme", m); } catch { /* private mode */ }
     apply(m);
+    window.dispatchEvent(new Event("rl-theme"));
   };
   const icon = mode === "light" ? "☀️" : mode === "dark" ? "🌙" : "🌓";
   return (

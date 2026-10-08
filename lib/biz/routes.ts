@@ -12,21 +12,29 @@ function straight(a: [number, number], b: [number, number]): Route {
   return { coords: [a, b], miles: Math.round(miles * 10) / 10, minutes: Math.max(5, Math.round((miles / 32) * 60)), road: false };
 }
 
-/** a, b are [lng, lat]. */
+const pending = new Map<string, Promise<Route>>();
+
+/** a, b are [lng, lat]. Road routes are cached 6 h; a straight-line fallback only 2 minutes, so a blip in OSRM doesn't stick. */
 export async function route(a: [number, number], b: [number, number]): Promise<Route> {
   const k = key(a, b);
   const hit = cache.get(k);
-  if (hit && Date.now() - hit.at < 6 * 3_600_000) return hit.r;
-  let r = straight(a, b);
-  try {
-    const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=simplified&geometries=geojson`, { signal: AbortSignal.timeout(4000), next: { revalidate: 21600 } });
-    if (res.ok) {
-      const j = await res.json();
-      const rt = j?.routes?.[0];
-      if (rt?.geometry?.coordinates?.length) r = { coords: rt.geometry.coordinates, miles: Math.round((rt.distance / 1609.34) * 10) / 10, minutes: Math.max(3, Math.round(rt.duration / 60 * 1.15)), road: true }; // vans are slower than cars
-    }
-  } catch { /* straight line */ }
-  cache.set(k, { at: Date.now(), r });
-  if (cache.size > 2000) cache.delete(cache.keys().next().value!);
-  return r;
+  if (hit && Date.now() - hit.at < (hit.r.road ? 6 * 3_600_000 : 120_000)) return hit.r;
+  const inFlight = pending.get(k);
+  if (inFlight) return inFlight;
+  const p = (async () => {
+    let r = straight(a, b);
+    try {
+      const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=simplified&geometries=geojson`, { signal: AbortSignal.timeout(3000), next: { revalidate: 21600 } });
+      if (res.ok) {
+        const j = await res.json();
+        const rt = j?.routes?.[0];
+        if (rt?.geometry?.coordinates?.length) r = { coords: rt.geometry.coordinates, miles: Math.round((rt.distance / 1609.34) * 10) / 10, minutes: Math.max(3, Math.round(rt.duration / 60 * 1.15)), road: true }; // vans are slower than cars
+      }
+    } catch { /* straight line */ }
+    cache.set(k, { at: Date.now(), r });
+    if (cache.size > 2000) cache.delete(cache.keys().next().value!);
+    return r;
+  })().finally(() => pending.delete(k));
+  pending.set(k, p);
+  return p;
 }

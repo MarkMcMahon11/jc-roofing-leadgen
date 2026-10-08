@@ -101,7 +101,7 @@ export default async function Find({ searchParams }: { searchParams: Promise<{ q
                         <div className="ml-auto shrink-0 text-right text-sm">
                           <div className={`font-semibold ${o.left <= 0 ? "text-bad" : !enough ? "text-warn" : "text-good"}`}>{o.left <= 0 ? "Out of stock" : `${units(o.left, o.unit)} left`}</div>
                           {need > 0 && <div className="tabular">{enough ? `${num(need)} = ${gbp(o.price * need)}` : `has ${num(o.left)} of ${num(need)}`}</div>}
-                          {o.left <= 0 && o.onOrder > 0 && <div className="text-xs text-blue-800">{num(o.onOrder)} on the way</div>}
+                          {o.left <= 0 && o.onOrder > 0 && <div className="text-xs text-blue-800">{num(o.onOrder)} {o.nextIn?.onRoad ? `on the lorry from ${o.nextIn.vendor} now` : `ordered from ${o.nextIn?.vendor ?? "the manufacturer"}`}{o.nextIn?.eta ? `, due ${o.nextIn.eta.slice(8, 10)}/${o.nextIn.eta.slice(5, 7)}` : ""}</div>}
                         </div>
                         {o.left > 0 ? <Link href={`/r/orders/new?supplier=${o.supplierId}&sku=${encodeURIComponent(sku)}&qty=${enough ? need || 1 : o.left}`} className={o === best ? btnPrimary : btnGhost}>Order</Link> : <span className="w-[4.5rem]" />}
                       </li>

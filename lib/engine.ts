@@ -233,7 +233,7 @@ export function autoDraft(db: Db, supplierId: string, now: number): number {
   return added;
 }
 
-export type LineCover = { fromStock: number; incoming: { poId: string; qty: number; eta?: string; draft: boolean }[]; uncovered: number };
+export type LineCover = { fromStock: number; incoming: { poId: string; qty: number; eta?: string; draft: boolean; vendor?: string; onRoad?: boolean }[]; uncovered: number };
 export type PoLineAlloc = { orderId: string; rooferId: string; qty: number }[];
 
 /**
@@ -246,7 +246,7 @@ export function allocate(db: Pick<Db, "orders" | "movements" | "purchaseOrders">
   const onHand = onHandMap(db.movements, supplierId);
   const pos = db.purchaseOrders
     .filter((p) => p.supplierId === supplierId && (p.status === "sent" || p.status === "draft"))
-    .sort((a, b) => (a.status === b.status ? (a.expectedAt ?? "9").localeCompare(b.expectedAt ?? "9") : a.status === "sent" ? -1 : 1));
+    .sort((a, b) => (a.status === b.status ? Number(b.stage === "on_the_way") - Number(a.stage === "on_the_way") || (a.expectedAt ?? "9").localeCompare(b.expectedAt ?? "9") : a.status === "sent" ? -1 : 1));
   const poLeft = new Map<string, number>(); // `${poId}|${sku}` -> qty still unallocated
   for (const p of pos) for (const l of p.lines) poLeft.set(`${p.id}|${l.sku}`, (poLeft.get(`${p.id}|${l.sku}`) ?? 0) + l.qty);
   const stockLeft = new Map(onHand);
@@ -271,7 +271,7 @@ export function allocate(db: Pick<Db, "orders" | "movements" | "purchaseOrders">
           const take = Math.min(left, need);
           poLeft.set(k, left - take);
           need -= take;
-          incoming.push({ poId: p.id, qty: take, eta: p.expectedAt, draft: p.status === "draft" });
+          incoming.push({ poId: p.id, qty: take, eta: p.expectedAt, draft: p.status === "draft", vendor: p.vendor, onRoad: p.stage === "on_the_way" });
           const arr = poAlloc.get(k) ?? [];
           arr.push({ orderId: o.id, rooferId: o.rooferId, qty: take });
           poAlloc.set(k, arr);

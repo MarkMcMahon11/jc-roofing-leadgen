@@ -402,10 +402,24 @@ export async function approvePo(poId: string, qtys: number[]): Promise<Result> {
 }
 
 export async function setPoStatus(poId: string, status: "sent" | "cancelled"): Promise<Result> {
-  return act((db, { user, org }) => {
+  if (status !== "sent" && status !== "cancelled") return fail("Invalid request.");
+  return act((db, { user, org }, now) => {
     supplierOnly(org, user, ["manager"]);
     const po = db.purchaseOrders.find((p) => p.id === poId && p.supplierId === org.id) ?? no("Not found.");
     if (po.status !== "draft" && !(po.status === "sent" && status === "cancelled")) no("This purchase order can't change now.");
+    if (po.status === "sent" && status === "cancelled") {
+      // Roofers who were waiting on this delivery hear about it
+      const { poAlloc } = allocate(db, org.id);
+      const told = new Set<string>();
+      for (const l of po.lines) for (const a of poAlloc.get(`${po.id}|${l.sku}`) ?? []) {
+        if (told.has(a.orderId)) continue;
+        told.add(a.orderId);
+        const o = db.orders.find((x) => x.id === a.orderId);
+        if (o) o.events.push({ at: now, by: user.id, kind: "note", text: `The manufacturer delivery this order was waiting on (${po.id}, ${po.vendor}) was cancelled — ${org.short} is sorting another supply` });
+        notify(db, a.rooferId, `${a.orderId}: the ${po.vendor} delivery your stock was coming on was cancelled — ${org.short} is sorting another supply. We'll update you.`, `/r/orders/${a.orderId}`, "warning");
+      }
+      notify(db, org.id, `${po.id} from ${po.vendor} cancelled${told.size ? ` — ${told.size} roofer order(s) were waiting on it and have been told` : ""}`, "/s/reorder", "warning", ["manager"]);
+    }
     po.status = status;
   });
 }
