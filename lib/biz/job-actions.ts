@@ -79,5 +79,15 @@ export async function runAutomationsNow(): Promise<Result> {
     const x = runAutomations(db, Date.now());
     summary = `${x.chases} payment chases, ${x.customerMessages} customer messages, ${x.safetyReminders} safety reminders, ${x.notifications} new notifications`;
   });
-  return r.ok ? { ok: true, id: summary } : r;
+  if (!r.ok) return r;
+  // Weather Watch needs the live forecast, fetched outside the save.
+  const { loadMapWeather, placeOf } = await import("./weathermap");
+  const { weatherWatch } = await import("./weatherwatch");
+  const wx = await loadMapWeather();
+  let warned = 0;
+  const w = await act((db, { org }) => {
+    // Only this company's jobs when a roofer presses the button; everyone when the system owner does.
+    warned = weatherWatch(db, Date.now(), wx.grid, (j) => placeOf(j.town, j.id), org.kind === "roofer" ? org.id : undefined);
+  });
+  return w.ok ? { ok: true, id: `${summary}, ${warned} weather warnings` } : w;
 }
