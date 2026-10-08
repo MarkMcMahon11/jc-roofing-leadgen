@@ -82,7 +82,7 @@ export function seedBiz(db: Db, now: number) {
     const subby = crew.find((w) => w.kind === "subcontractor");
     if (subby && big) subby.insuranceExpires = ymd(now + 9 * DAY);
     workers.push(...crew);
-    const gang = () => crew.filter((w) => r() < 0.7).slice(0, 3).map((w) => w.id).concat(crew[0].id).filter((v, i, a) => a.indexOf(v) === i);
+    const gang = () => crew.filter(() => r() < 0.7).slice(0, 3).map((w) => w.id).concat(crew[0].id).filter((v, i, a) => a.indexOf(v) === i);
 
     // ---- jobs from the orders this roofer already placed (one job per job reference) ----
     const mine = db.orders.filter((o) => o.rooferId === roofer.id && o.status !== "cancelled").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
