@@ -9,10 +9,16 @@ import { Badge, Card, StatusBadge, btnDanger, btnGhost } from "./ui";
 import { ActButton } from "./ActButton";
 import { moveOrder, decideSub } from "@/lib/actions";
 import { PickLine, SubForm, DeliverForm, CancelForm, ReceiptForm, ResolveForm, MessageForm, DispatchForm } from "./OrderForms";
+import { StepBar } from "./StepBar";
+import { Disclosure, Facts } from "./Disclosure";
+import { itemInfo, placedBy, stepInfos } from "@/lib/order-info";
+import { milesBetween, milesLabel } from "@/lib/geo";
+import { describeCode, fetchForecast, forecastTown, riskFor } from "@/lib/biz/weather";
+import { clock } from "@/lib/format";
 
 const STEPS = ["submitted", "accepted", "picking", "ready", "dispatched", "delivered"] as const;
 
-export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
+export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
   const { db, user, org } = me;
   const side = org.kind as "roofer" | "supplier";
   const roofer = db.orgs.find((x) => x.id === o.rooferId)!;
@@ -21,10 +27,25 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
   const canManage = side === "supplier" && (role === "manager" || role === "counter");
   const canPick = side === "supplier" && role !== "driver";
   const steps = o.fulfilment === "collect" ? (["submitted", "accepted", "picking", "ready", "collected"] as const) : STEPS;
-  const at = steps.indexOf(o.status as never);
   const blocker = o.status === "picking" ? pickBlocker(o) : null;
   const products = db.products.filter((p) => p.supplierId === o.supplierId && p.active);
   const cover = RESERVING.includes(o.status) ? allocate(db, o.supplierId).lines : null;
+  const now = clock();
+  const value = orderValue(o, db.products);
+  const siteTown = o.fulfilment === "collect" ? supplier.town : (o.siteAddress.split(",").pop() ?? "").trim() || roofer.town;
+  const miles = milesBetween(supplier.town, siteTown);
+  // Weather at the site on the day it's needed (shown when "Needed" is opened); never blocks the page if unavailable.
+  let wx: { label: string; rain: number; prob: number; gust: number; risk: string } | null = null;
+  if (!["delivered", "collected", "cancelled"].includes(o.status)) {
+    try {
+      const f = await fetchForecast(forecastTown(siteTown, roofer.town));
+      const d = f?.days.find((x) => x.date === o.neededBy);
+      if (d) { const r = riskFor(d); wx = { label: describeCode(d.code).label, rain: d.rainMm, prob: d.rainProb, gust: d.gustMph, risk: r.level === "ok" ? "Fine for deliveries and roof work" : r.reason }; }
+    } catch { /* forecast unavailable */ }
+  }
+  const job = o.jobId ? db.jobs.find((j) => j.id === o.jobId) : undefined;
+  const who = placedBy(db, o);
+  const sameSite = db.orders.filter((x) => x.id !== o.id && x.siteAddress === o.siteAddress && x.rooferId === o.rooferId && RESERVING.concat(["dispatched"]).includes(x.status));
   const coverNote = (i: number, sku: string) => {
     const c = cover?.get(`${o.id}|${i}|${sku}`);
     if (!c || (!c.incoming.length && !c.uncovered)) return null;
@@ -40,23 +61,19 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
           <Link href={side === "supplier" ? "/s/orders" : "/r/orders"} className="inline-flex min-h-10 items-center text-sm text-brand">← Orders</Link>
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold">{o.id} <StatusBadge s={o.status} /></h1>
           <p className="text-mute">
-            {side === "supplier" ? <span className="font-semibold" style={{ color: roofer.color }}>{roofer.name}</span> : supplier.name} · {o.jobRef}
+            {side === "supplier" ? <span className="font-semibold" style={{ color: roofer.color }}>{roofer.name}</span> : supplier.name} · {side === "roofer" && job ? <Link href={`/r/jobs/${job.id}`} className="font-medium text-brand underline">{o.jobRef}</Link> : o.jobRef}
           </p>
         </div>
-        <div className="text-right">
-          <div className="text-xl font-semibold tabular">{gbp(orderValue(o, db.products))}</div>
-          <div className="text-xs text-mute">ex VAT · trade</div>
-        </div>
+        <Disclosure className="w-full sm:w-72" summary={<div className="text-right"><div className="text-xl font-semibold tabular">{gbp(value)}</div><div className="text-xs text-mute">ex VAT · trade — tap for breakdown</div></div>}>
+          <ul className="space-y-1">
+            {o.lines.flatMap(effectiveLines).map((e, k) => { const p = productOf(db, o.supplierId, e.sku); return <li key={k} className="flex justify-between gap-2"><span className="min-w-0 truncate">{num(e.qty)} × {p?.name ?? e.sku}</span><span className="shrink-0 tabular">{gbp((p?.price ?? 0) * e.qty)}</span></li>; })}
+          </ul>
+          <div className="mt-2 border-t border-edge pt-2"><Facts items={[["Subtotal", gbp(value)], ["VAT 20%", gbp(Math.round(value * 20) / 100)], ["Total inc VAT", <b key="t">{gbp(Math.round(value * 120) / 100)}</b>]]} /></div>
+        </Disclosure>
       </div>
 
       {o.status !== "cancelled" && (
-        <ol className="grid overflow-hidden rounded-xl border border-edge bg-card text-[11px] font-medium leading-tight sm:text-xs" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-          {steps.map((s, i) => (
-            <li key={s} className={`flex min-w-0 items-center justify-center px-0.5 py-2 text-center [overflow-wrap:anywhere] text-[10px] sm:text-xs ${i <= at ? "bg-brand text-white" : "text-mute"} ${i ? "border-l border-white/30" : ""}`}>
-              {STATUS_LABEL[s]}
-            </li>
-          ))}
-        </ol>
+        <StepBar steps={stepInfos(db, o, steps)} />
       )}
 
       {o.issue?.open && (
@@ -75,8 +92,10 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
               {o.lines.map((l, i) => {
                 const p = productOf(db, o.supplierId, l.sku);
                 const total = lineTotal(l);
+                const info = itemInfo(db, o, l, side, now);
                 return (
                   <li key={i} className="px-4 py-3">
+                    <Disclosure summary={
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="font-medium">{p?.name ?? l.sku}</div>
@@ -87,7 +106,34 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
                         {l.picked !== undefined && <div className={`text-xs ${l.picked < l.qty ? "text-warn" : "text-good"}`}>{l.picked < l.qty ? `Picked ${num(l.picked)} — short` : "✓ Picked"}</div>}
                         {l.received !== undefined && l.received !== total && <div className="text-xs text-bad">Received {num(l.received)}</div>}
                       </div>
-                    </div>
+                    </div>}>
+                      <Facts items={[
+                        ["Item code", <span key="c" className="font-mono">{l.sku}</span>],
+                        ["Category", info.category],
+                        ["Price", `${gbp(info.price)} per ${info.unit}`],
+                        ["This line", gbp(info.lineTotal)],
+                        ...(l.picked !== undefined ? [["Picked", `${num(l.picked)}${l.pickedBy ? ` by ${userName(db, l.pickedBy)}` : ""}`] as [string, React.ReactNode]] : []),
+                        ...(info.supplierStock ? [
+                          ["In the yard", `${num(info.supplierStock.inYard)} (bay ${info.supplierStock.bay})`],
+                          ["Promised to orders", num(info.supplierStock.reserved)],
+                          ["Left to sell", <span key="l" className={info.supplierStock.left <= 0 ? "text-bad" : ""}>{num(info.supplierStock.left)}</span>],
+                          ["On the way", info.supplierStock.onOrder ? num(info.supplierStock.onOrder) : info.supplierStock.drafted ? `${num(info.supplierStock.drafted)} waiting for approval` : "—"],
+                          ["Reorder at", `${num(info.supplierStock.reorderAt)} · selling ~${info.supplierStock.perDay >= 10 ? Math.round(info.supplierStock.perDay) : info.supplierStock.perDay.toFixed(1)}/day`],
+                        ] as [string, React.ReactNode][] : []),
+                        ...(info.leftHere !== undefined ? [["Left at " + supplier.short, info.leftHere > 0 ? units(info.leftHere, info.unit) : "Out of stock"] as [string, React.ReactNode]] : []),
+                      ]} />
+                      {info.elsewhere && info.elsewhere.length > 0 && (
+                        <div className="mt-2"><div className="text-xs font-semibold uppercase tracking-wide text-mute">Other suppliers</div>
+                          <ul className="mt-1 space-y-0.5">{info.elsewhere.map((x) => <li key={x.name} className="flex justify-between gap-2"><span>{x.name}{x.trusted ? " ★" : ""} · {milesLabel(x.miles)}</span><span className="tabular">{gbp(x.price)} · {x.left > 0 ? `${num(x.left)} left` : "out"}</span></li>)}</ul>
+                        </div>
+                      )}
+                      {info.history.length > 0 && (
+                        <div className="mt-2"><div className="text-xs font-semibold uppercase tracking-wide text-mute">{side === "roofer" ? "Your" : `${roofer.short}'s`} last orders of this</div>
+                          <ul className="mt-1 space-y-0.5">{info.history.map((h) => <li key={h.id}><Link className="text-brand underline" href={`${side === "roofer" ? "/r" : "/s"}/orders/${h.id}`}>{h.id}</Link> · {dateOnly(h.date)} · {num(h.qty)} from {h.supplier}</li>)}</ul>
+                        </div>
+                      )}
+                      <div className="mt-2">{side === "roofer" ? <Link className="font-semibold text-brand" href={`/r/find?q=${encodeURIComponent(l.sku)}&qty=${l.qty}`}>Compare all suppliers →</Link> : <Link className="font-semibold text-brand" href={`/s/stock/${encodeURIComponent(l.sku)}`}>Stock history →</Link>}</div>
+                    </Disclosure>
                     {l.shortReason && <p className="mt-1 text-sm text-warn">Short: {l.shortReason}</p>}
                     {effectiveLines(l).map((e) => { const n = coverNote(i, e.sku); return n ? <p key={e.sku} className="mt-1 rounded bg-blue-50 px-2 py-1 text-xs text-blue-900">📦 {n}</p> : null; })}
                     {l.sub && (
@@ -112,6 +158,7 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
             </ul>
           </Card>
 
+          <div id="messages" className="scroll-mt-32" />
           <Card title="History & messages">
             <ol className="space-y-3">
               {[...o.events].reverse().map((e, i) => (
@@ -131,11 +178,36 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
         <div className="order-first min-w-0 space-y-5 lg:order-none">
           <Card title="Next step">
             <NextStep me={me} o={o} blocker={blocker} canManage={canManage} canPick={canPick} />
+            {o.status !== "cancelled" && (
+              <Disclosure className="mt-3" summary={<span className="text-sm font-semibold text-brand">What happens from here</span>}>
+                <ol className="space-y-1.5">
+                  {stepInfos(db, o, steps).map((s) => (
+                    <li key={s.key} className="flex gap-2"><span className={`mt-1.5 size-2 shrink-0 rounded-full ${s.state === "done" ? "bg-good" : s.state === "current" ? "bg-amber-500" : "bg-slate-400"}`} /><span><b>{s.label}</b> — {s.state === "todo" ? s.lines[0] : s.headline}{s.state === "todo" && s.lines[1] ? <span className="block text-xs text-mute">{s.lines[1]}</span> : null}</span></li>
+                  ))}
+                </ol>
+                <p className="mt-2 text-xs text-mute">Questions? Use the message box under History — the {side === "roofer" ? `${supplier.short} counter` : `${roofer.short} office`} sees it straight away.</p>
+              </Disclosure>
+            )}
           </Card>
           <Card title="Details">
+            <div className="-mx-1 mb-2 space-y-1 text-sm">
+              <Disclosure summary={<Row k="Needed">{["delivered", "collected", "cancelled"].includes(o.status) ? dateOnly(o.neededBy) : dayLabel(o.neededBy)} · {WINDOW[o.window]}</Row>}>
+                <Facts items={[
+                  ["Date", dateOnly(o.neededBy)],
+                  ["Time", o.window === "am" ? "Morning (before 12:00)" : o.window === "pm" ? "Afternoon" : "Any time"],
+                  ...(wx ? [["Weather at site", `${wx.label} · ${wx.rain} mm (${wx.prob}%) · gusts ${wx.gust} mph`] as [string, React.ReactNode], ["Verdict", wx.risk] as [string, React.ReactNode]] : []),
+                ]} />
+                <div className="mt-2 flex flex-wrap gap-3">{side === "roofer" ? <><Link className="font-semibold text-brand" href="/r/weather">Weather map →</Link><Link className="font-semibold text-brand" href="/r/schedule">Schedule →</Link></> : <Link className="font-semibold text-brand" href="/s/deliveries">Delivery schedule →</Link>}</div>
+              </Disclosure>
+              <Disclosure summary={<Row k={o.fulfilment === "collect" ? "Collection" : "Deliver to"}>{o.siteAddress}</Row>}>
+                <Facts items={[
+                  ...(o.fulfilment === "collect" ? [["Collect from", `${supplier.name.replace(" (demo)", "")}, ${supplier.town}`] as [string, React.ReactNode]] : [["Site", o.siteAddress] as [string, React.ReactNode], ["From the yard", `${milesLabel(miles) || "—"} (${supplier.town})`] as [string, React.ReactNode]]),
+                  ["Other open orders here", sameSite.length ? sameSite.map((x) => x.id).join(", ") : "none"],
+                ]} />
+                <a className="mt-2 inline-flex min-h-10 items-center font-semibold text-brand" target="_blank" rel="noopener" href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(`${supplier.town}, Scotland`)}&destination=${encodeURIComponent(o.fulfilment === "collect" ? `${supplier.town}, Scotland` : `${o.siteAddress}, Scotland`)}`}>Directions in Google Maps ↗</a>
+              </Disclosure>
+            </div>
             <dl className="space-y-2 text-sm">
-              <Row k="Needed">{["delivered", "collected", "cancelled"].includes(o.status) ? dateOnly(o.neededBy) : dayLabel(o.neededBy)} · {WINDOW[o.window]}</Row>
-              <Row k={o.fulfilment === "collect" ? "Collection" : "Deliver to"}>{o.siteAddress}</Row>
               {o.van && <Row k="Van">{o.van}</Row>}
               {o.podName && <Row k="Received by">{o.podName}{o.podAt ? ` · ${when(o.podAt)}` : ""}</Row>}
               {o.podPhoto && (
@@ -146,8 +218,24 @@ export function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
                   </a>
                 </Row>
               )}
-              <Row k="Placed">{when(o.createdAt)} by {userName(db, o.placedBy)} {o.channel !== "app" && <Badge>{o.channel}</Badge>}</Row>
-              {o.notes && <Row k="Notes">{o.notes}</Row>}
+            </dl>
+            <div className="-mx-1 mt-2 space-y-1 text-sm">
+              <Disclosure summary={<Row k="Placed">{when(o.createdAt)} by {who.name} {o.channel !== "app" && <Badge>{o.channel}</Badge>}</Row>}>
+                <Facts items={[
+                  ["Person", who.name], ["Role", who.role], ["Company", who.company],
+                  ["How", o.channel === "app" ? "Ordered in the app" : `${o.channel[0].toUpperCase()}${o.channel.slice(1)} order, logged by the counter`],
+                  ["When", when(o.createdAt)],
+                  ...(job && side === "roofer" ? [["For job", <Link key="j" className="text-brand underline" href={`/r/jobs/${job.id}`}>{job.ref} {job.title}</Link>] as [string, React.ReactNode]] : []),
+                ]} />
+              </Disclosure>
+              {o.notes && (
+                <Disclosure summary={<Row k="Notes"><span className="line-clamp-2">{o.notes}</span></Row>}>
+                  <p className="whitespace-pre-line">{o.notes}</p>
+                  <a href="#messages" className="mt-2 inline-flex min-h-10 items-center font-semibold text-brand">Reply in messages ↓</a>
+                </Disclosure>
+              )}
+            </div>
+            <dl className="mt-2 space-y-2 text-sm">
               {o.receipt && <Row k="Checked in">{o.receipt.allGood ? "All correct" : "Problem reported"} · {when(o.receipt.at)}</Row>}
             </dl>
           </Card>
