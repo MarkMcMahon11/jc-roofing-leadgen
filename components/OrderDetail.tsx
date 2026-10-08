@@ -80,7 +80,7 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
       )}
 
       {track && (
-        <Card title={o.status === "dispatched" ? "🚚 Where's the van?" : o.status === "ready" ? "Delivery route" : "Delivered"} action={<Link href={side === "supplier" ? "/s/tracking" : "/r/tracking"} className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">All deliveries →</Link>}>
+        <Card title={o.status === "dispatched" ? "🚚 Where's the van?" : o.status === "ready" ? "Delivery route" : "Delivered"} action={<Link href={side === "supplier" ? "/s/deliveries" : "/r/deliveries"} className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">All deliveries →</Link>}>
           <Tracker initial={[track]} side={side} single />
         </Card>
       )}
