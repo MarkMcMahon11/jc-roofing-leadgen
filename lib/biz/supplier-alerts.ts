@@ -29,7 +29,7 @@ export function supplierAlerts(db: Db, supplierId: string, now: number): Supplie
   if (outNoPo.length) out.push({ text: `${outNoPo.length} item${outNoPo.length === 1 ? "" : "s"} out of stock with nothing ordered: ${outNoPo.slice(0, 3).map((r) => r.product.name).join(", ")}`, href: "/s/reorder", level: "warning", roles: ["manager"] });
   const drafts = db.purchaseOrders.filter((p) => p.supplierId === supplierId && p.status === "draft");
   if (drafts.length) out.push({ text: `${drafts.length} purchase order${drafts.length === 1 ? "" : "s"} ready — approve & order before you run out`, href: "/s/reorder", level: "action", roles: ["manager"] });
-  for (const p of db.purchaseOrders.filter((p) => p.supplierId === supplierId && p.status === "sent" && p.expectedAt && p.expectedAt < today))
+  for (const p of db.purchaseOrders.filter((p) => p.supplierId === supplierId && p.status === "sent" && p.stage !== "on_the_way" && p.expectedAt && p.expectedAt < today))
     out.push({ text: `${p.id} from ${p.vendor} was due ${p.expectedAt} and hasn't been booked in — chase the manufacturer`, href: "/s/deliveries#in", level: "warning", roles: ["manager"] });
   const dueIn = db.purchaseOrders.filter((p) => p.supplierId === supplierId && p.status === "sent" && p.stage !== "on_the_way" && p.expectedAt === today);
   if (dueIn.length) out.push({ text: `${dueIn.length} manufacturer deliver${dueIn.length === 1 ? "y" : "ies"} due in today — book it in on Deliveries`, href: "/s/deliveries#in", level: "info", roles: ["manager", "counter", "yard"] });

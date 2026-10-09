@@ -105,3 +105,7 @@ body {
 /* Dark mode: company and manufacturer colours are set inline for the light theme — lift them so they read on dark cards */
 .dark :is(span, b, a, div, dd)[style^="color"] { filter: brightness(1.8) saturate(0.85); }
 .dark .text-brand { color: #3ec4a2; }
+
+/* Map hover / tap boxes (MapLibre popups) are always white — keep their text dark in both themes */
+.maplibregl-popup-content { background: #fff; color: #0f172a; font-weight: 500; }
+.maplibregl-popup-content * { color: inherit; }
