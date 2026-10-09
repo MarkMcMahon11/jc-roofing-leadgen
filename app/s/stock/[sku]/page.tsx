@@ -3,7 +3,8 @@ import { clock } from "@/lib/format";
 import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/auth";
 import { stockRows } from "@/lib/engine";
-import { userName } from "@/lib/views";
+import { againLine, userName } from "@/lib/views";
+import { OrderAgainButton } from "@/components/OrderAgainButton";
 import { gbp, num, when } from "@/lib/format";
 import { Card, Stat, Table } from "@/components/ui";
 import { StockForms } from "@/components/StockForms";
@@ -19,7 +20,13 @@ export default async function Item({ params }: { params: Promise<{ sku: string }
     <>
       <Link href="/s/stock" className="inline-flex min-h-10 items-center text-sm text-brand">← Yard stock</Link>
       <h1 className="mt-1 text-2xl font-bold">{p.name}</h1>
-      <p className="mb-4 text-sm text-mute">{p.sku} · {p.location} · {gbp(p.price)}/{p.unit} · bought from {p.vendor}</p>
+      <p className="mb-4 text-sm text-mute">{p.sku} · {p.location} · {gbp(p.price)}/{p.unit} · bought from <Link className="text-brand underline" href={`/s/manufacturers/${encodeURIComponent(p.vendor)}`}>{p.vendor}</Link></p>
+      {["manager", "counter", "yard"].includes(user.role) && (
+        <div className={`mb-5 flex flex-wrap items-start gap-3 rounded-xl border p-3 ${r.status === "out" ? "border-red-300 bg-bad-tint/60" : r.status === "low" ? "border-amber-300 bg-warn-tint/70" : "border-edge bg-card"}`}>
+          <p className="min-w-[14rem] flex-1 text-sm">{r.status === "out" ? <b className="text-bad">Out of stock.</b> : r.status === "low" ? <b className="text-warn">Running low.</b> : <b>Stock is fine.</b>} {num(r.available)} {p.unit}s left, reorder point {num(r.reorderPoint)}{r.onOrder ? ` · ${num(r.onOrder)} on its way` : ""}{r.drafted ? ` · ${num(r.drafted)} on a draft to approve` : ""}.</p>
+          <OrderAgainButton lines={[againLine(r)]} manager={user.role === "manager"} onOrder={r.onOrder + r.drafted} label={r.status === "ok" ? "Order more" : undefined} />
+        </div>
+      )}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="In yard" value={num(r.onHand)} />
         <Stat label="Reserved" value={num(r.reserved)} sub="for open orders" />

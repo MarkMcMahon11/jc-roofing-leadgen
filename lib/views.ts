@@ -37,7 +37,7 @@ export const userName = (db: Db, id: string) => {
 
 export const productOf = (db: Db, supplierId: string, sku: string) => db.products.find((p) => p.sku === sku && p.supplierId === supplierId);
 
-import { stockRows } from "./engine";
+import { stockRows, type StockRow } from "./engine";
 /** What a roofer sees about availability: in stock / only N left / out (never the yard's full figures). */
 export function catalogFor(db: Db, supplierId: string) {
   return stockRows(db, supplierId, Date.now())
@@ -74,12 +74,30 @@ export function rankOffers(offers: Offer[], qty: number): Offer[] {
   return [...offers].sort((a, b) => enough(a) - enough(b) || Number(b.trusted) - Number(a.trusted) || (a.miles ?? 999) - (b.miles ?? 999) || a.price - b.price);
 }
 
+// Read-only pages ask for the same yard's stock rows many times per request (one per low item); work them out once
+// per database snapshot and keep them for a few seconds. Only used by page rendering, never inside a write.
+const rowsMemo = new WeakMap<Db, Map<string, { at: number; rows: StockRow[] }>>();
+function readRows(db: Db, supplierId: string, now: number) {
+  let m = rowsMemo.get(db);
+  if (!m) { m = new Map(); rowsMemo.set(db, m); }
+  const hit = m.get(supplierId);
+  if (hit && Math.abs(now - hit.at) < 5_000) return hit.rows;
+  const rows = stockRows(db, supplierId, now);
+  m.set(supplierId, { at: now, rows });
+  return rows;
+}
+
 /** Other suppliers on the network that have this item in stock, nearest first (for a yard that has run out). */
 export function elsewhere(db: Db, supplier: Org, sku: string, now = Date.now()) {
   return db.orgs
     .filter((o) => o.kind === "supplier" && o.id !== supplier.id)
-    .map((o) => ({ org: o, row: stockRows(db, o.id, now).find((r) => r.product.sku === sku), miles: milesBetween(supplier.town, o.town) }))
+    .map((o) => ({ org: o, row: readRows(db, o.id, now).find((r) => r.product.sku === sku), miles: milesBetween(supplier.town, o.town) }))
     .filter((x) => x.row && x.row.available > 0)
     .sort((a, b) => (a.miles ?? 999) - (b.miles ?? 999))
     .map((x) => ({ id: x.org.id, short: x.org.short, color: x.org.color, miles: x.miles, left: x.row!.available, price: x.row!.product.price }));
+}
+
+/** One "Order again" line for a stock row: the suggested amount, or one manufacturer pack if nothing is suggested. */
+export function againLine(r: StockRow) {
+  return { sku: r.product.sku, name: r.product.name, unit: r.product.unit, qty: r.suggestQty || r.product.restockPack, pack: r.product.restockPack };
 }

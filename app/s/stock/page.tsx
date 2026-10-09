@@ -2,13 +2,15 @@ import Link from "next/link";
 import { clock } from "@/lib/format";
 import { requireMe } from "@/lib/auth";
 import { stockRows } from "@/lib/engine";
-import { elsewhere } from "@/lib/views";
+import { againLine, elsewhere } from "@/lib/views";
+import { OrderAgainButton } from "@/components/OrderAgainButton";
 import { milesLabel } from "@/lib/geo";
 import { num } from "@/lib/format";
 import { Badge, Card, Table } from "@/components/ui";
 
 export default async function Stock({ searchParams }: { searchParams: Promise<{ q?: string; f?: string }> }) {
-  const { db, org } = await requireMe("supplier");
+  const { db, org, user } = await requireMe("supplier");
+  const canOrder = ["manager", "counter", "yard"].includes(user.role);
   const { q = "", f = "all" } = await searchParams;
   const rows = stockRows(db, org.id, clock())
     .filter((r) => (f === "low" ? r.status !== "ok" : true) && (!q || `${r.product.name} ${r.product.sku} ${r.product.location}`.toLowerCase().includes(q.toLowerCase())))
@@ -43,12 +45,13 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
                   </div>
                   {need && (() => { const alt = elsewhere(db, org, r.product.sku)[0]; return alt ? <div className="mt-1 text-xs font-medium text-good">In stock at {alt.short} ({milesLabel(alt.miles)})</div> : null; })()}
                 </Link>
+                {need && canOrder && <div className="px-4 pb-3"><OrderAgainButton lines={[againLine(r)]} manager={user.role === "manager"} onOrder={r.onOrder + r.drafted} /></div>}
               </li>
             );
           })}
         </ul>
         <div className="hidden sm:block">
-        <Table head={["Code", "Item", "In yard", "Reserved", "Left", "On its way", "To buy", "Days left"]}>
+        <Table head={["Code", "Item", "In yard", "Reserved", "Left", "On its way", "To buy", "Days left", ""]}>
           {rows.map((r) => {
             const need = r.status !== "ok";
             return (
@@ -62,6 +65,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
                 <td className="px-4 py-2.5 tabular">{r.onOrder ? <Link href="/s/deliveries#in" className="text-blue-800">{num(r.onOrder)}</Link> : "—"}</td>
                 <td className="px-4 py-2.5">{r.drafted > 0 ? <Link href="/s/reorder"><Badge tone="amber">{num(r.drafted)} · approve</Badge></Link> : r.suggestQty > 0 ? <Badge tone="red">{num(r.suggestQty)}</Badge> : need && r.onOrder ? <Badge tone="blue">covered</Badge> : <span className="text-mute">—</span>}</td>
                 <td className="px-4 py-2.5 tabular">{r.coverDays === null ? "—" : Math.max(0, Math.floor(r.coverDays))}</td>
+                <td className="px-4 py-2.5">{need && canOrder && <OrderAgainButton lines={[againLine(r)]} manager={user.role === "manager"} onOrder={r.onOrder + r.drafted} compact />}</td>
               </tr>
             );
           })}

@@ -98,7 +98,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           </div>
         </div>
       )}
-      <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pb-24 pt-5">{children}</main>
       <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} />
     </div>
   );

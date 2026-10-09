@@ -67,6 +67,7 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
           <p className="text-mute">
             {side === "supplier" ? <span className="font-semibold" style={{ color: roofer.color }}>{roofer.name}</span> : supplier.name} · {side === "roofer" && job ? <Link href={`/r/jobs/${job.id}`} className="font-medium text-brand underline">{o.jobRef}</Link> : o.jobRef}
           </p>
+          {side === "roofer" && <Link href={`/r/orders/new?again=${o.id}`} className="mt-2 inline-flex min-h-10 items-center gap-1 rounded-lg bg-amber-500 px-3 text-sm font-semibold text-slate-950 hover:bg-amber-400">🔁 Order again</Link>}
         </div>
         <Disclosure className="w-full sm:w-72" summary={<div className="text-right"><div className="text-xl font-semibold tabular">{gbp(value)}</div><div className="text-xs text-mute">ex VAT · trade — tap for breakdown</div></div>}>
           <ul className="space-y-1">

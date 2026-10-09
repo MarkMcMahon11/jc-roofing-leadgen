@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/auth";
 import { stockRows } from "@/lib/engine";
-import { clock, dayLabel, num, ymd } from "@/lib/format";
+import { clock, dayLabel, dueLabel, num, ymd } from "@/lib/format";
 import { townCoords } from "@/lib/geo";
 import { inboundDeliveries } from "@/lib/biz/inbound";
 import { MANUFACTURERS, NEARBY, inboundStage, manufacturerOf, STAGE_LABEL } from "@/lib/biz/manufacturers";
 import { Badge, Card, Stat } from "@/components/ui";
+import { againLine } from "@/lib/views";
+import { OrderAgainButton } from "@/components/OrderAgainButton";
 import { InboundTracker } from "@/components/biz/track/InboundTracker";
 
 const miles = (a: [number, number], b: [number, number]) => {
@@ -50,9 +52,9 @@ export default async function Manufacturers() {
       <h2 className="mb-2 text-xl font-bold">Who you buy from</h2>
       <div className="mb-8 grid grid-cols-1 gap-3 md:grid-cols-2">
         {cards.map((c) => (
-          <Card key={c.v} title={<span className="flex flex-wrap items-center gap-2"><span className="size-3 rounded-full" style={{ background: c.m?.color ?? "#64748b" }} />{c.m?.name ?? c.v}{c.m?.local && <Badge tone="teal">Local</Badge>}{c.open.length > 0 && <Badge tone="blue">{c.open.length} on order</Badge>}</span>}>
+          <Card key={c.v} className="relative transition hover:border-brand hover:shadow-md" title={<span className="flex flex-wrap items-center gap-2"><span className="size-3 rounded-full" style={{ background: c.m?.color ?? "#64748b" }} /><Link href={`/s/manufacturers/${encodeURIComponent(c.v)}`} className="after:absolute after:inset-0 after:content-[''] hover:underline">{c.m?.name ?? c.v}</Link>{c.m?.local && <Badge tone="teal">Local</Badge>}{c.open.length > 0 && <Badge tone="blue">{c.open.length} on order</Badge>}</span>}>
             <p className="text-sm">{c.m?.makes ?? "—"}</p>
-            <p className="mt-1 text-sm text-mute">📍 {c.m?.depot ?? "Depot not set — ask the manufacturer"}{c.m?.confirmed && c.m.source && <> · <a className="text-brand underline" href={c.m.source} target="_blank" rel="noopener">source ↗</a></>}</p>
+            <p className="mt-1 text-sm text-mute">📍 {c.m?.depot ?? "Depot not set — ask the manufacturer"}{c.m?.confirmed && c.m.source && <> · <a className="relative z-[1] text-brand underline" href={c.m.source} target="_blank" rel="noopener">source ↗</a></>}</p>
             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm sm:grid-cols-4">
               <div><dt className="text-xs text-mute">Distance</dt><dd className="font-semibold">{c.m?.mode === "sea" ? "Sea + road" : c.dist != null ? `~${num(c.dist)} mi` : "—"}</dd></div>
               <div><dt className="text-xs text-mute">Usual lead time</dt><dd className="font-semibold">{c.lead} days</dd></div>
@@ -61,11 +63,19 @@ export default async function Manufacturers() {
             </dl>
             {c.open.length > 0 && (
               <ul className="mt-2 space-y-1 text-sm">
-                {c.open.map((p) => <li key={p.id}><Link href="/s/deliveries#in" className="font-semibold text-brand">{p.id}</Link> · {STAGE_LABEL[inboundStage(p)]} · {num(p.lines.reduce((s, l) => s + l.qty, 0))} units{p.expectedAt ? ` · due ${dayLabel(p.expectedAt)}` : ""}</li>)}
+                {c.open.map((p) => <li key={p.id}><Link href="/s/deliveries#in" className="relative z-[1] font-semibold text-brand">{p.id}</Link> · {STAGE_LABEL[inboundStage(p)]} · {num(p.lines.reduce((s, l) => s + l.qty, 0))} units{p.expectedAt ? ` · ${dueLabel(p.expectedAt)}` : ""}</li>)}
               </ul>
             )}
-            {c.low.length > 0 && <p className="mt-2 text-sm text-warn">Running low: {c.low.slice(0, 3).map((r) => r.product.name).join(", ")}{c.low.length > 3 ? ` +${c.low.length - 3}` : ""} — <Link href="/s/reorder" className="underline">reorder</Link></p>}
-            {c.last && <p className="mt-1 text-xs text-mute">Last delivery booked in {dayLabel(c.last.slice(0, 10))}</p>}
+            {c.low.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-start gap-2">
+                <p className="min-w-0 flex-1 text-sm text-warn">Running low: {c.low.slice(0, 3).map((r) => r.product.name).join(", ")}{c.low.length > 3 ? ` +${c.low.length - 3}` : ""}</p>
+                {canUpdate && <OrderAgainButton lines={c.low.map(againLine)} manager={user.role === "manager"} onOrder={c.low.reduce((s, r) => s + r.onOrder + r.drafted, 0)} label={c.low.every((r) => r.onOrder + r.drafted > 0) ? "Order more" : c.low.length > 1 ? `Order again (${c.low.length})` : undefined} compact />}
+              </div>
+            )}
+            <div className="mt-2 flex items-center justify-between text-xs text-mute">
+              <span>{c.last ? `Last delivery booked in ${dayLabel(c.last.slice(0, 10))}` : ""}</span>
+              <span className="font-semibold text-brand">Details →</span>
+            </div>
           </Card>
         ))}
       </div>
@@ -74,9 +84,9 @@ export default async function Manufacturers() {
       <p className="mb-3 max-w-3xl text-sm text-mute">Manufacturers on your doorstep you don&apos;t buy from yet. Shorter haulage usually means shorter lead times and fewer roofers left waiting.</p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {NEARBY.map((m) => (
-          <Card key={m.vendor} title={<span className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} />{m.name}<Badge tone="teal">~{num(miles(m.pos, yard))} mi</Badge></span>}>
+          <Card key={m.vendor} className="relative transition hover:border-brand hover:shadow-md" title={<span className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} /><Link href={`/s/manufacturers/${encodeURIComponent(m.vendor)}`} className="after:absolute after:inset-0 after:content-[''] hover:underline">{m.name}</Link><Badge tone="teal">~{num(miles(m.pos, yard))} mi</Badge></span>}>
             <p className="text-sm">{m.makes}</p>
-            <p className="mt-1 text-sm text-mute">📍 {m.depot}{m.source && <> · <a className="text-brand underline" href={m.source} target="_blank" rel="noopener">source ↗</a></>}</p>
+            <p className="mt-1 text-sm text-mute">📍 {m.depot}{m.source && <> · <a className="relative z-[1] text-brand underline" href={m.source} target="_blank" rel="noopener">source ↗</a></>}</p>
             <p className="mt-2 text-sm">{m.why}</p>
           </Card>
         ))}

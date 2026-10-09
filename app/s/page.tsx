@@ -2,7 +2,8 @@ import Link from "next/link";
 import { clock } from "@/lib/format";
 import { requireMe } from "@/lib/auth";
 import { ACCEPT_ALERT_MIN, DAY, RESERVING, stockRows, waitingMinutes, orderValue } from "@/lib/engine";
-import { elsewhere, orderRow } from "@/lib/views";
+import { againLine, elsewhere, orderRow } from "@/lib/views";
+import { OrderAgainButton } from "@/components/OrderAgainButton";
 import { milesLabel } from "@/lib/geo";
 import { gbp, num, ymd } from "@/lib/format";
 import { Badge, Card, Empty, Stat, btnGhost, btnPrimary } from "@/components/ui";
@@ -133,7 +134,10 @@ export default async function SupplierHome() {
       {hello}
       {outItems.length > 0 && (
         <div className="mb-5 rounded-xl border border-red-200 bg-bad-tint p-4">
-          <div className="font-semibold text-bad">Out of stock: {outItems.length} item{outItems.length === 1 ? "" : "s"}</div>
+          <div className="flex flex-wrap items-start gap-2">
+            <div className="flex-1 font-semibold text-bad">Out of stock: {outItems.length} item{outItems.length === 1 ? "" : "s"}</div>
+            {outItems.some((s) => !s.onOrder && !s.drafted) && <OrderAgainButton lines={outItems.filter((s) => !s.onOrder && !s.drafted).map(againLine)} manager label={`Order all ${outItems.filter((s) => !s.onOrder && !s.drafted).length} not on order`} />}
+          </div>
           <ul className="mt-1 space-y-1 text-sm">
             {outItems.map((s) => { const a = elsewhere(db, org, s.product.sku)[0]; return (
               <li key={s.product.sku}><Link href={`/s/stock/${s.product.sku}`} className="font-medium underline">{s.product.name}</Link>{s.reserved > 0 ? ` — ${num(s.reserved)} promised to roofers` : ""}{s.onOrder ? ` · ${num(s.onOrder)} on the way` : s.drafted ? " · purchase order waiting for approval" : ""}{a ? <span className="text-good"> · in stock at {a.short} ({milesLabel(a.miles)}, {a.left} left) if you need it sooner</span> : ""}</li>
@@ -172,6 +176,7 @@ export default async function SupplierHome() {
                     </span>
                     <Badge tone={s.status === "out" ? "red" : "amber"}>{s.status === "out" ? "Out" : "Low"}</Badge>
                   </Link>
+                  <div className="mt-1.5"><OrderAgainButton lines={[againLine(s)]} manager onOrder={s.onOrder + s.drafted} compact /></div>
                 </li>
               ))}
             </ul>

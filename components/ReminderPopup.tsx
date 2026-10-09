@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { Reminder } from "@/lib/reminders";
 
 const SNOOZE = 60 * 60_000;
@@ -18,6 +19,8 @@ export function ReminderPopup({ items, userId }: { items: Reminder[]; userId: st
   const [left, setLeft] = useState<Reminder[]>([]);
   const [ticked, setTicked] = useState(0);
   const [open, setOpen] = useState(false);
+  const path = usePathname();
+  const stickyBar = /\/orders\/new/.test(path); // order builders have a sticky total bar at the bottom
 
   const read = (): Saved => {
     try {
@@ -58,7 +61,7 @@ export function ReminderPopup({ items, userId }: { items: Reminder[]; userId: st
   if (!open) {
     if (!left.length) return null;
     return (
-      <button type="button" onClick={reopen} className="fixed bottom-4 left-4 z-[55] inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white shadow-lg print:hidden">
+      <button type="button" onClick={reopen} className={`fixed ${stickyBar ? "bottom-24" : "bottom-4"} left-4 z-[55] inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white shadow-lg print:hidden`}>
         🔔 {left.length} to do
       </button>
     );

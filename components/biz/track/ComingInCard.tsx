@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Db, Org } from "@/lib/types";
-import { dayLabel, num } from "@/lib/format";
+import { dueLabel, num } from "@/lib/format";
 import { inboundStage, manufacturerOf, STAGE_LABEL } from "@/lib/biz/manufacturers";
 import { Badge, Card, Empty } from "@/components/ui";
 
@@ -21,7 +21,7 @@ export function ComingInCard({ db, org, className = "" }: { db: Db; org: Org; cl
                 <Link href="/s/deliveries#in" className="flex items-start justify-between gap-2">
                   <span className="min-w-0">
                     <span className="block font-medium"><span style={{ color: m?.color }}>{m?.name ?? p.vendor}</span> · <span className="whitespace-nowrap">{p.id}</span></span>
-                    <span className="block truncate text-mute">{num(p.lines[0]?.qty ?? 0)} {first?.unit ?? ""}s {first?.name ?? ""}{p.lines.length > 1 ? ` +${p.lines.length - 1} more` : ""}{p.expectedAt ? ` · due ${dayLabel(p.expectedAt)}` : ""}</span>
+                    <span className="block truncate text-mute">{num(p.lines[0]?.qty ?? 0)} {first?.unit ?? ""}s {first?.name ?? ""}{p.lines.length > 1 ? ` +${p.lines.length - 1} more` : ""}{p.expectedAt ? ` · ${dueLabel(p.expectedAt)}` : ""}</span>
                   </span>
                   <Badge tone={p.stage === "on_the_way" ? "amber" : p.stage === "confirmed" ? "teal" : "gray"}>{p.stage === "on_the_way" ? "🚛 " : ""}{STAGE_LABEL[inboundStage(p)]}</Badge>
                 </Link>

@@ -42,3 +42,9 @@ export const clock = () => Date.now();
 const NO_PLURAL = new Set(["kg"]);
 /** "12 kg", "1 roll", "28 lengths" */
 export const units = (n: number, unit = "") => `${num(n)} ${unit}${n === 1 || NO_PLURAL.has(unit) || !unit ? "" : unit.endsWith("s") ? "es" : "s"}`.trim();
+
+/** "due Tomorrow", "due Fri 16 Oct" — or just "Overdue · 8 Oct" when the date has passed. */
+export function dueLabel(d: string, now = Date.now()) {
+  const l = dayLabel(d, now);
+  return l.startsWith("Overdue") ? l : `due ${l}`;
+}
