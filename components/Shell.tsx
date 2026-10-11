@@ -31,6 +31,7 @@ const ROOFER_NAV: Nav = [
   { href: "/r/spend", label: "Spend", roles: ["owner", "office"] },
   { href: "/r/outbox", label: "Messages", roles: ["owner", "office"] },
   { href: "/r/guide", label: "What's new" },
+  { href: "/legal", label: "Legal & privacy" },
 ];
 const SUPPLIER_NAV: Nav = [
   { href: "/s", label: "Dashboard" },
@@ -42,11 +43,13 @@ const SUPPLIER_NAV: Nav = [
   { href: "/s/reorder", label: "Reorder", roles: ["manager"] },
   { href: "/s/sales", label: "Sales", roles: ["manager"] },
   { href: "/s/import", label: "Import", roles: ["manager"] },
+  { href: "/legal", label: "Legal & privacy" },
 ];
 const ADMIN_NAV: Nav = [
   { href: "/admin", label: "Network" },
   { href: "/admin/activity", label: "All activity" },
   { href: "/admin/orders", label: "All orders" },
+  { href: "/legal", label: "Legal & privacy" },
 ];
 
 export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
@@ -99,7 +102,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
         </div>
       )}
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-5">{children}</main>
-      <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} />
+      <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} role={user.role} />
     </div>
   );
 }

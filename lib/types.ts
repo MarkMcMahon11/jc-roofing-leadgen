@@ -137,8 +137,19 @@ export type Db = {
   hires: Hire[];
   leftovers: Leftover[];
   messages: Message[];
+  // privacy & legal (see lib/legal.ts)
+  legalAcceptances: LegalAcceptance[];
+  dataRequests: DataRequest[];
   counters: { order: number; po: number; id: number; invoice?: number };
 };
+
+/** One person's agreement to the privacy notice / terms (and, for owners and managers, the SA + DPA for their company). */
+export type LegalAcceptance = {
+  id: string; userId: string; role: Role; orgId: string; company: string; name: string;
+  version: string; consents: Record<string, boolean>; at: string; userAgent?: string;
+};
+/** "Ask to delete my data" requests, for the owner / system owner to act on. */
+export type DataRequest = { id: string; userId: string; orgId: string; name: string; role: Role; kind: "delete"; note?: string; at: string; status: "open" | "done" };
 
 // ---------------- Roofing company back office (one set per roofing company, keyed by rooferId) ----------------
 

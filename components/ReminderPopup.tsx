@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Reminder } from "@/lib/reminders";
+import type { Role } from "@/lib/types";
+import { isAccepted, LEGAL_EVENT, readSaved } from "@/lib/legal";
 
 const SNOOZE = 60 * 60_000;
 type Saved = { until?: number; day?: string; hidden?: string[] };
@@ -13,7 +15,7 @@ type Saved = { until?: number; day?: string; hidden?: string[] };
  * "Go" opens the item, "✓" ticks it off for today. "Done for today" ticks everything at once; "Remind me in 1 hour" snoozes.
  * Anything new still pops up. A small 🔔 chip stays bottom-right to reopen the list. Remembered on this device only.
  */
-export function ReminderPopup({ items, userId }: { items: Reminder[]; userId: string }) {
+export function ReminderPopup({ items, userId, role }: { items: Reminder[]; userId: string; role: Role }) {
   const store = `rl-remind-${userId}`;
   const [shown, setShown] = useState<Reminder[]>([]);
   const [left, setLeft] = useState<Reminder[]>([]);
@@ -33,6 +35,7 @@ export function ReminderPopup({ items, userId }: { items: Reminder[]; userId: st
 
   useEffect(() => {
     const check = () => {
+      if (!isAccepted(readSaved(), role)) return; // the privacy & agreement pop-up comes first; LEGAL_EVENT re-checks
       const s = read();
       const p = pending(s);
       setLeft(p);
@@ -42,9 +45,11 @@ export function ReminderPopup({ items, userId }: { items: Reminder[]; userId: st
     };
     const first = setTimeout(check, 600); // let the page settle first
     const again = setInterval(check, 15 * 60_000);
-    return () => { clearTimeout(first); clearInterval(again); };
+    const accepted = () => setTimeout(check, 400);
+    window.addEventListener(LEGAL_EVENT, accepted);
+    return () => { clearTimeout(first); clearInterval(again); window.removeEventListener(LEGAL_EVENT, accepted); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- re-check only when the set of reminders changes, not on every refresh
-  }, [items.map((i) => i.key).join("|"), store]);
+  }, [items.map((i) => i.key).join("|"), store, role]);
 
   const tick = (key: string) => {
     const s = read();

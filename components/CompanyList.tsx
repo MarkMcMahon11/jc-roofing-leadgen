@@ -31,6 +31,7 @@ export function CompanyList({ title, intro, orgs, stats, back = "/" }: { title: 
           </li>
         ))}
       </ul>
+      <p className="mt-8 text-sm"><Link href="/legal" className="inline-flex min-h-10 items-center font-medium text-brand underline">🔒 Privacy protected · Legal &amp; privacy</Link></p>
     </main>
   );
 }

@@ -49,6 +49,9 @@ export default async function Home() {
           <span className="shrink-0 font-semibold">Open →</span>
         </button>
       </form>
+      <footer className="mt-10 border-t border-edge pt-4 text-sm text-mute">
+        <Link href="/legal" className="inline-flex min-h-10 items-center gap-1.5 font-medium text-brand underline">🔒 Privacy protected · Legal &amp; privacy</Link>
+      </footer>
     </main>
   );
 }

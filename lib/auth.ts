@@ -27,3 +27,13 @@ export async function requireMe(side?: Org["kind"], roles?: Role[]): Promise<Me>
 }
 
 export { ROLE_LABEL } from "./auth-labels";
+
+/** The signed-in person, or null (no redirect): for pages open to everyone, like /legal. */
+export async function optionalMe(): Promise<Me | null> {
+  const uid = await currentUserId();
+  if (!uid) return null;
+  const db = await getDb();
+  const user = db.users.find((u) => u.id === uid);
+  const org = user && db.orgs.find((o) => o.id === user.orgId);
+  return user && org ? { user, org, db } : null;
+}

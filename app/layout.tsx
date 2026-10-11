@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LegalGate, type LegalWho } from "@/components/LegalGate";
+import { currentUserId, optionalMe, ROLE_LABEL } from "@/lib/auth";
+import { companyName } from "@/lib/biz/common";
+import { latestAcceptance } from "@/lib/biz/legal";
+import { LEGAL_VERSION, requiredDone } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "RoofLink D&G — roofers and suppliers on one system",
@@ -11,7 +16,25 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 // Runs before the page paints so dark mode never flashes white: saved choice, otherwise the device setting.
 const THEME_SCRIPT = `try{var t=localStorage.getItem("theme")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+/** Who is signed in (if anyone), for the privacy & agreement pop-up. Never lets a storage error break every page. */
+async function legalWho(): Promise<LegalWho> {
+  const uid = await currentUserId(); // outside the try: Next needs to see the cookie read
+  if (!uid) return null;
+  try {
+    const me = await optionalMe();
+    if (!me) return null;
+    const last = latestAcceptance(me.db, me.user.id);
+    return {
+      role: me.user.role, name: me.user.name, roleLabel: ROLE_LABEL[me.user.role], company: companyName(me.org),
+      serverAccepted: !!last && last.version === LEGAL_VERSION && requiredDone(last.consents, me.user.role),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const who = await legalWho();
   return (
     <html lang="en-GB" suppressHydrationWarning>
       <head>
@@ -20,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh antialiased">
         {children}
         <ThemeToggle floating />
+        <LegalGate who={who} />
       </body>
     </html>
   );
