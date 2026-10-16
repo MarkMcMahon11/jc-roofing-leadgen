@@ -71,3 +71,27 @@ export async function nudgeRoofer(jobId: string): Promise<Result> {
     db.notifications[0].id = `${key}_${db.notifications[0].id}`;
   });
 }
+
+/**
+ * Owner / office: set the job's real materials list (what the whole job needs). An empty list goes back to the
+ * suggested list for the job type. "Running low" and the ready-made orders follow this list straight away.
+ */
+export async function setJobMaterials(jobId: string, lines: { sku: string; qty: number }[]): Promise<Result> {
+  if (typeof jobId !== "string" || !Array.isArray(lines) || lines.length > 80) return fail("Invalid request.");
+  if (lines.some((l) => typeof l?.sku !== "string" || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 1_000_000)) return fail("Quantities must be whole numbers from 1.");
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can change a job's materials list.");
+    const job = db.jobs.find((j) => j.id === jobId && j.rooferId === org.id) ?? no("Job not found.");
+    if (job.status === "complete" || job.status === "cancelled") no("This job is finished.");
+    const merged = new Map<string, number>();
+    for (const l of lines) {
+      if (!db.products.some((p) => p.sku === l.sku && p.active)) no(`${l.sku} isn't sold by any supplier on the network.`);
+      merged.set(l.sku, (merged.get(l.sku) ?? 0) + l.qty);
+    }
+    if (merged.size) {
+      job.materials = [...merged].map(([sku, qty]) => ({ sku, qty }));
+      job.materialsBy = { name: user.name, at: now };
+    } else { job.materials = undefined; job.materialsBy = undefined; }
+    job.log = [...(job.log ?? []), { at: now, by: user.id, text: merged.size ? `Materials list updated by ${user.name} (${merged.size} items)` : `Materials list reset to the suggested list by ${user.name}` }].slice(-200);
+  });
+}

@@ -186,6 +186,7 @@ export type Job = {
   legacyLabourCost?: number; // £ labour for jobs finished before timesheets were kept in the system
   log?: { at: string; by: string; text: string; ref?: string }[]; // job history: deliveries and other events, newest last
   materials?: { sku: string; qty: number }[]; // planned materials for the whole job (default: worked out from the job type and size)
+  materialsBy?: { name: string; at: string }; // who last set the materials list by hand
   notes: string;
 };
 

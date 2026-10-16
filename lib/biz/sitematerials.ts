@@ -19,6 +19,11 @@ const RECIPES: Record<JobType, { typical: number; items: [string, number][] }> =
 /** The job's materials list: the one saved on the job, otherwise worked out from its type and size. */
 export function materialsPlan(job: Job): { sku: string; qty: number }[] {
   if (job.materials?.length) return job.materials;
+  return suggestedPlan(job);
+}
+
+/** The usual list for this type and size of job — what "Use the suggested list" puts back. */
+export function suggestedPlan(job: Pick<Job, "type" | "quoteValue">): { sku: string; qty: number }[] {
   const r = RECIPES[job.type];
   if (!r) return [];
   const f = Math.min(2.5, Math.max(0.4, (job.quoteValue || r.typical) / r.typical));
@@ -171,4 +176,11 @@ export function customerSitesLow(db: Db, supplierId: string, now: number, availa
 /** For people who don't see money (crew): the same status with every price and total removed before it leaves the server. */
 export function withoutPrices(s: SiteStatus): SiteStatus {
   return { ...s, drafts: s.drafts.map((d) => ({ ...d, total: 0, lines: d.lines.map((l) => ({ ...l, price: 0 })) })) };
+}
+
+/** Every item sold on the network, once each — for picking items into a job's materials list. */
+export function networkCatalog(db: Db) {
+  const seen = new Map<string, { sku: string; name: string; unit: string; category: string }>();
+  for (const p of db.products) if (p.active && !seen.has(p.sku)) seen.set(p.sku, { sku: p.sku, name: p.name, unit: p.unit, category: p.category });
+  return [...seen.values()].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
 }

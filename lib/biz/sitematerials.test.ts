@@ -47,3 +47,13 @@ describe("site materials", () => {
     expect(d[0].supplierId).toBe("trust");
   });
 });
+
+describe("materials list editing", () => {
+  it("a saved list replaces the suggested one; clearing goes back", () => {
+    const job = { type: "retile", quoteValue: 6500 } as Job;
+    const suggested = materialsPlan(job);
+    expect(suggested.length).toBeGreaterThan(0);
+    expect(materialsPlan({ ...job, materials: [{ sku: "TL-MOD-SG", qty: 1200 }] })).toEqual([{ sku: "TL-MOD-SG", qty: 1200 }]);
+    expect(materialsPlan({ ...job, materials: [] })).toEqual(suggested);
+  });
+});

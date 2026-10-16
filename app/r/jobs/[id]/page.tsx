@@ -13,7 +13,8 @@ import { JobSafety } from "@/components/biz/safety/JobSafety";
 import { JobPhotos } from "@/components/biz/photos/JobPhotos";
 import { JobProfit } from "@/components/biz/time/JobProfit";
 import { JobWeather } from "@/components/biz/weather/JobWeather";
-import { siteLines, siteStatus, withoutPrices } from "@/lib/biz/sitematerials";
+import { materialsPlan, networkCatalog, siteLines, siteStatus, suggestedPlan, withoutPrices } from "@/lib/biz/sitematerials";
+import { MaterialsEditor } from "@/components/biz/MaterialsEditor";
 import { RestockPanel } from "@/components/biz/RestockPanel";
 import { SiteMaterialsTable } from "@/components/biz/SiteMaterials";
 import { clock } from "@/lib/format";
@@ -80,6 +81,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             {site ? <div className="mb-3"><RestockPanel s={site} canApprove={mgr} showPrices={mgr} /></div>
               : (job.status === "booked" || job.status === "in_progress") && siteList.length > 0 && <p className="mb-3 font-semibold text-good">✓ Everything this job needs is delivered or on the way.</p>}
             <SiteMaterialsTable lines={siteList} />
+            {mgr && job.status !== "complete" && job.status !== "cancelled" && <MaterialsEditor jobId={job.id} current={materialsPlan(job)} suggested={suggestedPlan(job)} catalog={networkCatalog(db)} custom={!!job.materials?.length} by={job.materialsBy?.name} />}
           </Card>
           <Card title={`Materials for this job (${orders.length} order${orders.length === 1 ? "" : "s"})`} action={<Link href={`/r/orders/new?job=${job.id}`} className={btnPrimary}>+ Order</Link>}>
             <OrderList rows={orders} base="/r/orders" showRoofer={false} hidePrices={!mgr} empty="No materials ordered for this job yet." />

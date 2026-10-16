@@ -11,7 +11,8 @@ const n = (x: number) => x.toLocaleString("en-GB");
 // Same text on the server and in the browser (toLocaleDateString punctuation differs between engines)
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayName = (d: string) => { const t = new Date(`${d}T12:00:00Z`); return `${DAYS[t.getUTCDay()]} ${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}`; };
-const plural = (u: string, q: number) => (q === 1 || !u || u.endsWith("s") ? u : `${u}s`);
+const NO_S = new Set(["kg", "g", "m", "mm", "ml", "l"]); // measures don't take an "s"
+const plural = (u: string, q: number) => (q === 1 || !u || u.endsWith("s") || NO_S.has(u) ? u : `${u}s`);
 
 export function RestockPanel({ s, canApprove, compact = false, showPrices = true }: { s: SiteStatus; canApprove: boolean; compact?: boolean; showPrices?: boolean }) {
   const router = useRouter();

@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/auth";
 import { canManage } from "@/lib/biz/common";
 import { clock } from "@/lib/format";
-import { siteLines, siteStatus, withoutPrices } from "@/lib/biz/sitematerials";
+import { materialsPlan, networkCatalog, siteLines, siteStatus, suggestedPlan, withoutPrices } from "@/lib/biz/sitematerials";
+import { MaterialsEditor } from "@/components/biz/MaterialsEditor";
 import { Card } from "@/components/ui";
 import { RestockPanel } from "@/components/biz/RestockPanel";
 import { SiteMaterialsTable } from "@/components/biz/SiteMaterials";
@@ -24,7 +25,10 @@ export default async function Restock({ params }: { params: Promise<{ id: string
       <p className="mb-4 text-sm text-mute">What this job needs, what&apos;s already on site or on its way, and what to send. The order is filled in for you from your trusted supplier (or the nearest with stock) — check it and approve.</p>
       {st ? <div className="mb-5 max-w-2xl"><RestockPanel s={st} canApprove={canManage(user.role)} showPrices={canManage(user.role)} /></div>
         : <p className="mb-5 rounded-xl border border-green-300 bg-good-tint px-4 py-3 font-semibold text-good">✓ This site has everything it needs — delivered or on the way.</p>}
-      <Card title="Materials list for the whole job"><SiteMaterialsTable lines={lines} /></Card>
+      <Card title="Materials list for the whole job">
+        <SiteMaterialsTable lines={lines} />
+        {canManage(user.role) && job.status !== "complete" && job.status !== "cancelled" && <MaterialsEditor jobId={job.id} current={materialsPlan(job)} suggested={suggestedPlan(job)} catalog={networkCatalog(db)} custom={!!job.materials?.length} by={job.materialsBy?.name} />}
+      </Card>
     </>
   );
 }
