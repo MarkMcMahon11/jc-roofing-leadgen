@@ -14,7 +14,10 @@ export type JobPin = {
   low?: SiteStatus; // site running low on materials (with the ready-made order)
 };
 
-const COLOR: Record<JobPin["status"], string> = { in_progress: "#d97706", booked: "#2563eb", quoted: "#64748b", complete: "#16a34a", cancelled: "#94a3b8" };
+const COLOR: Record<JobPin["status"], string> = { in_progress: "#16a34a", booked: "#2563eb", quoted: "#64748b", complete: "#0f766e", cancelled: "#94a3b8" };
+// "Running low" badge: bright yellow with red writing — fixed colours so it looks the same in light and dark mode
+const LOW_STYLE = "background:#facc15;color:#b91c1c";
+const LOW = { background: "#facc15", color: "#b91c1c" };
 
 export function JobsMap({ jobs, canApprove = false, showPrices = true, initial = null }: { jobs: JobPin[]; canApprove?: boolean; showPrices?: boolean; initial?: string | null }) {
   const box = useRef<HTMLDivElement>(null);
@@ -66,8 +69,8 @@ export function JobsMap({ jobs, canApprove = false, showPrices = true, initial =
         el.type = "button";
         el.setAttribute("aria-label", `${j.ref} ${j.title} — ${j.statusLabel}${j.low ? ` — running low on ${j.low.shortLines.length} materials` : ""}`);
         // Fixed colours (not theme classes) so the badge stays black-on-bright / red-on-white in dark mode too
-        const low = j.low ? `<span class="ml-1 rounded-full px-1.5 py-px text-[11px] font-extrabold" style="${j.low.urgent ? "background:#ffffff;color:#991b1b" : "background:#fde68a;color:#1c1917"}">⚠ LOW ${j.low.shortLines.length}</span>` : "";
-        el.innerHTML = `<div class="flex max-w-[15rem] items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ${j.low?.urgent ? "ring-red-500" : j.low ? "ring-amber-400" : "ring-white"}" style="background:${COLOR[j.status]}">⌂ ${j.ref}<span class="min-w-0 truncate ${j.low ? "hidden sm:inline" : ""}"> · ${j.title}</span>${low}</div>`;
+        const low = j.low ? `<span class="ml-1 rounded-full px-1.5 py-px text-[11px] font-extrabold uppercase" style="${LOW_STYLE}">⚠ Running low</span>` : "";
+        el.innerHTML = `<div class="flex max-w-[15rem] items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ${j.low ? "ring-yellow-400" : "ring-white"}" style="background:${COLOR[j.status]}">⌂ ${j.ref}<span class="min-w-0 truncate ${j.low ? "hidden sm:inline" : ""}"> · ${j.title}</span>${low}</div>`;
         if (j.low) el.style.zIndex = "4";
         el.onclick = (e) => { e.stopPropagation(); setSel(j.id); };
         return new ml.Marker({ element: el }).setLngLat([j.lng, j.lat]).addTo(map);
@@ -96,7 +99,7 @@ export function JobsMap({ jobs, canApprove = false, showPrices = true, initial =
         <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>
         <div className="absolute bottom-7 left-2 z-[3] flex flex-wrap gap-1.5 rounded-lg bg-white/90 px-2 py-1.5 text-[11px] shadow backdrop-blur">
           {(["in_progress", "booked", "quoted"] as const).map((s) => <span key={s} className="flex items-center gap-1"><span className="size-2.5 rounded-full" style={{ background: COLOR[s] }} />{s === "in_progress" ? "On site" : s === "booked" ? "Booked" : "Quoted"}</span>)}
-          {jobs.some((x) => x.low) && <span className="flex items-center gap-1 font-bold text-bad">⚠ Running low ({jobs.filter((x) => x.low).length})</span>}
+          {jobs.some((x) => x.low) && <span className="flex items-center gap-1 rounded-full px-1.5 font-extrabold uppercase" style={LOW}>⚠ Running low ({jobs.filter((x) => x.low).length})</span>}
         </div>
       </div>
       <aside className="min-w-0 rounded-xl border border-edge bg-card p-4 text-sm shadow-sm">
@@ -135,7 +138,7 @@ export function JobsMap({ jobs, canApprove = false, showPrices = true, initial =
             <p className="font-semibold text-ink">Job site map</p>
             <p className="mt-1">Tap a pin to see the job: customer, site, dates, crew, weather, materials and deliveries.</p>
             <ul className="mt-3 max-h-64 space-y-1 overflow-auto">
-              {jobs.map((x) => <li key={x.id}><button onClick={() => setSel(x.id)} className="flex min-h-9 w-full items-center gap-2 rounded px-1 text-left hover:bg-slate-50"><span className="size-2.5 shrink-0 rounded-full" style={{ background: COLOR[x.status] }} /><b className="shrink-0 whitespace-nowrap text-ink">{x.ref}</b><span className="truncate">{x.title} · {x.address}</span>{x.low && <span className={`ml-auto shrink-0 rounded-full px-1.5 text-[11px] font-bold ${x.low.urgent ? "bg-bad-tint text-bad" : "bg-warn-tint text-warn"}`}>⚠ low</span>}</button></li>)}
+              {jobs.map((x) => <li key={x.id}><button onClick={() => setSel(x.id)} className="flex min-h-9 w-full items-center gap-2 rounded px-1 text-left hover:bg-slate-50"><span className="size-2.5 shrink-0 rounded-full" style={{ background: COLOR[x.status] }} /><b className="shrink-0 whitespace-nowrap text-ink">{x.ref}</b><span className="truncate">{x.title} · {x.address}</span>{x.low && <span className="ml-auto shrink-0 whitespace-nowrap rounded-full px-1.5 text-[11px] font-extrabold uppercase" style={LOW}>⚠ Running low</span>}</button></li>)}
             </ul>
           </div>
         )}

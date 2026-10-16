@@ -12,7 +12,7 @@ import { Badge, Card, Empty, btnPrimary, type Tone } from "@/components/ui";
 import { sitesRunningLow, withoutPrices } from "@/lib/biz/sitematerials";
 import type { Job } from "@/lib/types";
 
-const TONE: Record<Job["status"], Tone> = { quoted: "gray", booked: "blue", in_progress: "amber", complete: "green", cancelled: "gray" };
+const TONE: Record<Job["status"], Tone> = { quoted: "gray", booked: "blue", in_progress: "green", complete: "teal", cancelled: "gray" };
 const ORDER: Job["status"][] = ["in_progress", "booked", "quoted", "complete"];
 
 export default async function Jobs({ searchParams }: { searchParams: Promise<{ s?: string; job?: string }> }) {
@@ -64,7 +64,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
         ))}
       </div>
       {lowSites.size > 0 && (
-        <p className="mb-3 rounded-xl border border-red-300 bg-bad-tint/60 px-4 py-2.5 text-sm"><b className="text-bad">⚠ {lowSites.size} site{lowSites.size === 1 ? " is" : "s are"} running low on materials.</b> Tap a pin marked <b>LOW</b> — the order is already filled in{mgr ? ", just approve delivery" : "; ask the office to approve it"}.</p>
+        <p className="mb-3 rounded-xl border border-red-300 bg-bad-tint/60 px-4 py-2.5 text-sm"><b className="text-bad">⚠ {lowSites.size} site{lowSites.size === 1 ? " is" : "s are"} running low on materials.</b> Tap a pin marked <b className="rounded-full px-1.5 uppercase" style={{ background: "#facc15", color: "#b91c1c" }}>⚠ Running low</b> — the order is already filled in{mgr ? ", just approve delivery" : "; ask the office to approve it"}.</p>
       )}
       <JobsMap jobs={pins} canApprove={mgr} showPrices={mgr} initial={typeof sp.job === "string" && pins.some((p) => p.id === sp.job) ? sp.job : null} />
       <Card>

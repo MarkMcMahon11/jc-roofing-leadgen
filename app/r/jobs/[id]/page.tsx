@@ -35,7 +35,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link href="/r/jobs" className="inline-flex min-h-10 items-center text-sm text-brand">← Jobs</Link>
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold">{job.ref} · {job.title} <Badge tone={job.status === "complete" ? "green" : job.status === "in_progress" ? "amber" : "blue"}>{JOB_STATUS_LABEL[job.status]}</Badge></h1>
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold">{job.ref} · {job.title} <Badge tone={job.status === "complete" ? "teal" : job.status === "in_progress" ? "green" : "blue"}>{JOB_STATUS_LABEL[job.status]}</Badge></h1>
           <p className="text-mute">{cust?.name} · {job.address}</p>
         </div>
         {mgr && <div className="text-right"><div className="text-xl font-semibold tabular">{gbp(job.quoteValue)}</div><div className="text-xs text-mute">quoted, ex VAT</div></div>}
