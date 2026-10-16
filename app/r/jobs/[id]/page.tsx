@@ -13,6 +13,10 @@ import { JobSafety } from "@/components/biz/safety/JobSafety";
 import { JobPhotos } from "@/components/biz/photos/JobPhotos";
 import { JobProfit } from "@/components/biz/time/JobProfit";
 import { JobWeather } from "@/components/biz/weather/JobWeather";
+import { siteLines, siteStatus, withoutPrices } from "@/lib/biz/sitematerials";
+import { RestockPanel } from "@/components/biz/RestockPanel";
+import { SiteMaterialsTable } from "@/components/biz/SiteMaterials";
+import { clock } from "@/lib/format";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,6 +27,9 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const cust = customerOf(db, job);
   const orders = ordersForJob(db, job).map((o) => orderRow(db, o));
   const mgr = canManage(user.role);
+  const found = siteStatus(db, org, job.id, clock());
+  const site = found && !mgr ? withoutPrices(found) : found;
+  const siteList = siteLines(db, job);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -67,6 +74,12 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                 </ol>
               ) : <p className="text-sm text-mute">No deliveries for this job yet. Use “Order materials” to send one to the site.</p>;
             })()}
+          </Card>
+          <Card title="Site materials" action={<Link href={`/r/jobs/${job.id}/restock`} className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Full list →</Link>}>
+            <div id="materials" className="scroll-mt-40" />
+            {site ? <div className="mb-3"><RestockPanel s={site} canApprove={mgr} showPrices={mgr} /></div>
+              : (job.status === "booked" || job.status === "in_progress") && siteList.length > 0 && <p className="mb-3 font-semibold text-good">✓ Everything this job needs is delivered or on the way.</p>}
+            <SiteMaterialsTable lines={siteList} />
           </Card>
           <Card title={`Materials for this job (${orders.length} order${orders.length === 1 ? "" : "s"})`} action={<Link href={`/r/orders/new?job=${job.id}`} className={btnPrimary}>+ Order</Link>}>
             <OrderList rows={orders} base="/r/orders" showRoofer={false} hidePrices={!mgr} empty="No materials ordered for this job yet." />

@@ -3,6 +3,7 @@
 // Only Healeys Roofing Supplies and JC Roofing are real names (the companies being pitched). Every other company is
 // made up and marked "(demo)": real names go in only once a company agrees to take part.
 // Prices, stock levels and lead times are placeholders until each supplier gives real figures.
+import { lineUnits } from "./biz/sitematerials";
 import type { Db, Movement, Order, OrderLine, Org, Product, User } from "./types";
 import { autoDraft } from "./engine";
 import { seedBiz } from "./seed-biz";
@@ -307,6 +308,16 @@ export function seedDb(now: number): Db {
     counters: { order: orderNo, po: 2005 + SUPPLIERS.length - 1, id: idNo },
   };
   seedBiz(db, now);
+  // Site materials: most active jobs already have everything ordered (their list = what was ordered);
+  // about one in three keeps the full list for its job type, so the demo shows a few sites running low.
+  for (const r of db.orgs.filter((o) => o.kind === "roofer")) {
+    db.jobs.filter((j) => j.rooferId === r.id && (j.status === "in_progress" || j.status === "booked")).forEach((j, i) => {
+      if (i % 3 === 0) return;
+      const got = new Map<string, number>();
+      for (const o of db.orders.filter((x) => x.jobId === j.id && x.status !== "cancelled")) for (const l of o.lines) got.set(l.sku, (got.get(l.sku) ?? 0) + lineUnits(l));
+      if (got.size) j.materials = [...got].map(([sku, qty]) => ({ sku, qty }));
+    });
+  }
   runAutomations(db, now); // so the demo already shows chases, review requests and reminders in Messages
   announceFeatures(db, new Date(now).toISOString());
   for (const sp of SUPPLIERS) db.notifications.push({ id: `nf_${sp.id}_manufacturers`, at: new Date(now).toISOString(), orgId: sp.id, roles: ["manager", "counter", "yard"], text: "New: Manufacturers & inbound tracking — every lorry coming to your yard from Marley, Welsh Slate, Cupa, BSW and the rest on a live map, with what's on board, which bay it goes to and which roofers are waiting on it. Press “Lorry has left” when the manufacturer tells you, and the yard and waiting roofers are told.", href: "/s/manufacturers", level: "info", readBy: [] });

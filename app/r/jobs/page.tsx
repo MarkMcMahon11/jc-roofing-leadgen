@@ -9,14 +9,16 @@ import { safetyAlerts } from "@/lib/biz/safety";
 import { STATUS_LABEL } from "@/lib/engine";
 import { workerName } from "@/lib/biz/common";
 import { Badge, Card, Empty, btnPrimary, type Tone } from "@/components/ui";
+import { sitesRunningLow, withoutPrices } from "@/lib/biz/sitematerials";
 import type { Job } from "@/lib/types";
 
 const TONE: Record<Job["status"], Tone> = { quoted: "gray", booked: "blue", in_progress: "amber", complete: "green", cancelled: "gray" };
 const ORDER: Job["status"][] = ["in_progress", "booked", "quoted", "complete"];
 
-export default async function Jobs({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
+export default async function Jobs({ searchParams }: { searchParams: Promise<{ s?: string; job?: string }> }) {
   const { db, org, user } = await requireMe("roofer");
-  const s = String((await searchParams).s ?? "");
+  const sp = await searchParams;
+  const s = String(sp.s ?? "");
   let jobs = jobsOf(db, org.id).filter((j) => j.status !== "cancelled");
   if (user.role === "crew") jobs = jobs.filter((j) => j.status !== "quoted");
   const shown = ORDER.includes(s as Job["status"]) ? jobs.filter((j) => j.status === s) : jobs.filter((j) => j.status !== "complete");
@@ -28,6 +30,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
   const onMap = sorted.filter((j) => j.status !== "complete" || s === "complete").slice(0, 80);
   const forecasts = await fetchForecasts(onMap.map((j) => j.town), org.town).catch(() => new Map());
   const safety = safetyAlerts(db, org.id, now);
+  const lowSites = new Map(sitesRunningLow(db, org, now).map((x) => [x.jobId, mgr ? x : withoutPrices(x)]));
   const pins: JobPin[] = onMap.map((j) => {
     const day = j.status === "in_progress" ? today : j.startDate ?? "";
     const f = forecasts.get(j.town)?.days.find((d: { date: string }) => d.date === day);
@@ -44,6 +47,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
       nextDelivery: next ? `${next.id} ${STATUS_LABEL[next.status].toLowerCase()} — needed ${dayLabel(next.neededBy)}` : undefined,
       weather: f && r ? { level: r.level, text: r.level !== "ok" ? `${dayLabel(day)}: ${r.reason}` : `${dayLabel(day)}: ${describeCode(f.code).label}, gusts ${Math.round(f.gustMph)} mph — fine to work` } : undefined,
       flags: safety.filter((a) => a.href === `/r/jobs/${j.id}`).map((a) => a.text.replace(`${j.ref}: `, "")),
+      low: lowSites.get(j.id),
     };
   });
   return (
@@ -59,7 +63,10 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
           </Link>
         ))}
       </div>
-      <JobsMap jobs={pins} />
+      {lowSites.size > 0 && (
+        <p className="mb-3 rounded-xl border border-red-300 bg-bad-tint/60 px-4 py-2.5 text-sm"><b className="text-bad">⚠ {lowSites.size} site{lowSites.size === 1 ? " is" : "s are"} running low on materials.</b> Tap a pin marked <b>LOW</b> — the order is already filled in{mgr ? ", just approve delivery" : "; ask the office to approve it"}.</p>
+      )}
+      <JobsMap jobs={pins} canApprove={mgr} showPrices={mgr} initial={typeof sp.job === "string" && pins.some((p) => p.id === sp.job) ? sp.job : null} />
       <Card>
         {sorted.length ? (
           <ul className="-mx-4 divide-y divide-edge">

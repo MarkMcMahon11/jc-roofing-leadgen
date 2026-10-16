@@ -19,6 +19,8 @@ import { profitAlerts } from "@/lib/biz/profit";
 import { weatherAlerts } from "@/lib/biz/weather";
 import { runAutomationsNow } from "@/lib/biz/job-actions";
 import { canManage, customerOf, jobsOf } from "@/lib/biz/common";
+import { sitesRunningLow, withoutPrices } from "@/lib/biz/sitematerials";
+import { SitesLowCard } from "@/components/biz/SitesLowCard";
 
 export default async function RooferHome() {
   const { db, org, user } = await requireMe("roofer");
@@ -40,6 +42,7 @@ export default async function RooferHome() {
   const onSite = jobs.filter((j) => j.status === "in_progress");
   const weekAhead = jobs.filter((j) => j.status === "booked" && j.startDate && j.startDate <= ymd(now + 7 * DAY));
   const money = mgr ? moneyTotals(db, org.id, now) : null;
+  const lowSites = sitesRunningLow(db, org, now).filter((s) => mgr || (!!user.workerId && !!jobs.find((j) => j.id === s.jobId)?.crewIds.includes(user.workerId))).map((s) => (mgr ? s : withoutPrices(s)));
   const [wxProps, deliveries] = await Promise.all([weatherMapProps(db, org), trackedDeliveries(db, { rooferId: org.id }, now)]);
   const maps = (
     <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -76,6 +79,7 @@ export default async function RooferHome() {
         )}
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
         <Alerts alerts={alerts} />
+        <SitesLowCard sites={lowSites} canApprove={false} showPrices={false} />
         {maps}
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label="On site now" value={onSite.length} sub={onSite.slice(0, 2).map((j) => j.ref).join(", ") || "no jobs on site"} href="/r/jobs?s=in_progress" />
@@ -105,6 +109,7 @@ export default async function RooferHome() {
       {top}
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
       <Alerts alerts={alerts} />
+      <SitesLowCard sites={lowSites} canApprove={mgr} showPrices={mgr} />
       {maps}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="On site now" value={onSite.length} sub={onSite.slice(0, 2).map((j) => j.ref).join(", ") || "no jobs on site"} href="/r/jobs?s=in_progress" />

@@ -9,10 +9,11 @@ import { resetDb, getDb } from "./store";
 import { savePhoto } from "./photos";
 import { SESSION_COOKIE, demoMode, signSession, verifySession } from "./session";
 import { allocate, canMove, dispatchMovements, lineTotal, roundUpTo, stockRows, STATUS_LABEL } from "./engine";
-import type { Db, Order, OrderStatus, Role, User } from "./types";
+import type { Db, OrderStatus, Role, User } from "./types";
 
 import { act, fail, no, nextId, notify, who, type Result } from "./act";
 import { recordJobDelivery } from "./biz/common";
+import { insertOrder } from "./biz/order-create";
 export type { Result } from "./act";
 
 function findOrder(db: Db, id: string, orgId: string) {
@@ -84,26 +85,8 @@ export async function placeOrder(input: z.input<typeof OrderInput>): Promise<Res
       if (!db.orgs.some((o) => o.id === v.rooferId && o.kind === "roofer")) no("Choose the roofing company.");
       rooferId = v.rooferId!;
     }
-    const merged = new Map<string, number>();
-    for (const l of v.lines) {
-      if (!db.products.some((p) => p.sku === l.sku && p.supplierId === supplier.id && p.active)) no("One of the items is no longer sold.");
-      merged.set(l.sku, (merged.get(l.sku) ?? 0) + l.qty);
-    }
-    const id = `${supplier.code ?? "OR"}-${++db.counters.order}`;
     const channel = org.kind === "roofer" ? "app" : v.channel === "app" ? "phone" : v.channel;
-    const order: Order = {
-      id, supplierId: supplier.id, rooferId, placedBy: user.id, channel, jobRef: v.jobRef, siteAddress: v.fulfilment === "collect" ? "Collect from yard" : v.siteAddress,
-      fulfilment: v.fulfilment, neededBy: v.neededBy, window: v.window, notes: v.notes, status: "submitted",
-      lines: [...merged].map(([sku, qty]) => ({ sku, qty })),
-      jobId: org.kind === "roofer" && v.jobId && db.jobs.some((j) => j.id === v.jobId && j.rooferId === org.id) ? v.jobId : undefined,
-      events: [{ at: now, by: user.id, kind: "submitted", text: org.kind === "supplier" ? `Logged by ${user.name} (${channel} order)` : "Order placed" }],
-      createdAt: now, updatedAt: now,
-    };
-    db.orders.push(order);
-    recordJobDelivery(db, order, `ordered from ${supplier.short} for ${order.neededBy} (${order.window === "am" ? "morning" : order.window === "pm" ? "afternoon" : "any time"})${org.kind === "supplier" ? ` — logged by ${supplier.short} (${channel})` : ` by ${user.name}`}`, user.id, now, true);
-    notify(db, supplier.id, `New order ${id} from ${orgName(db, rooferId)} — needed ${v.neededBy}`, `/s/orders/${id}`, "action", ["manager", "counter"]);
-    if (org.kind === "supplier") notify(db, rooferId, `${supplier.short} logged order ${id} for you (${channel}). Check it's right.`, `/r/orders/${id}`, "action");
-    return id;
+    return insertOrder(db, user, org, supplier, { rooferId, jobId: v.jobId, channel, jobRef: v.jobRef, siteAddress: v.siteAddress, fulfilment: v.fulfilment, neededBy: v.neededBy, window: v.window, notes: v.notes, lines: v.lines }, now).id;
   });
 }
 

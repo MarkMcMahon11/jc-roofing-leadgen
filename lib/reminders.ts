@@ -5,6 +5,7 @@ import { safetyAlerts } from "./biz/safety";
 import { moneyAlerts } from "./biz/money";
 import { workDays } from "./biz/weatherwatch";
 import { ymd } from "./format";
+import { siteAlerts } from "./biz/sitematerials";
 
 export type Reminder = { key: string; text: string; href: string; level: "action" | "warning" };
 
@@ -31,6 +32,12 @@ export function remindersFor(db: Db, user: User, org: Org, now: number): Reminde
     for (const j of db.jobs.filter((x) => x.rooferId === org.id && x.crewIds.includes(user.workerId!) && (x.status === "booked" || x.status === "in_progress"))) {
       if (workDays(j).includes(today) && !j.rams?.signed.some((s) => s.workerId === user.workerId)) out.push({ key: `rams|${j.id}`, text: `Sign the RAMS for ${j.ref} ${j.title} before you start today`, href: `/r/jobs/${j.id}`, level: "warning" });
     }
+  }
+  // Sites running low on materials: owner / office approve the ready-made order; crew on that job can ask the office
+  const sites = siteAlerts(db, org, now);
+  for (const a of sites) {
+    if (user.role === "owner" || user.role === "office") out.push({ key: `site|${a.jobId}|${a.skus}`, text: a.text, href: a.href, level: a.level });
+    else if (user.workerId && a.crewIds.includes(user.workerId)) out.push({ key: `site|${a.jobId}|${a.skus}`, text: a.text.replace("— the order is ready, approve delivery", "— ask the office to approve the delivery"), href: a.href, level: a.level });
   }
   // Owner / office: money and site safety that's overdue or due now
   if (user.role === "owner" || user.role === "office") {

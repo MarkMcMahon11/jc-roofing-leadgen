@@ -13,6 +13,8 @@ import { moveOrder } from "@/lib/actions";
 import { supplierAlerts } from "@/lib/biz/supplier-alerts";
 import { Alerts } from "@/components/biz/Alerts";
 import { ComingInCard } from "@/components/biz/track/ComingInCard";
+import { customerSitesLow } from "@/lib/biz/sitematerials";
+import { CustomerSitesCard } from "@/components/biz/CustomerSitesCard";
 
 export default async function SupplierHome() {
   const me = await requireMe("supplier");
@@ -33,6 +35,7 @@ export default async function SupplierHome() {
   const collections = rows((o) => o.status === "ready" && o.fulfilment === "collect");
   const problems = rows((o) => !!o.issue?.open || o.lines.some((l) => l.sub?.status === "declined"));
   const stock = stockRows(db, org.id, now);
+  const customerSites = customerSitesLow(db, org.id, now, new Map(stock.map((r) => [r.product.sku, r.available])));
   const low = stock.filter((s) => s.status !== "ok").sort((a, b) => (a.coverDays ?? 999) - (b.coverDays ?? 999));
   const weekSales = mine
     .filter((o) => (o.status === "delivered" || o.status === "collected" || o.status === "dispatched") && Date.parse(o.updatedAt) > now - 7 * DAY)
@@ -53,6 +56,7 @@ export default async function SupplierHome() {
         </div>
         <Card title="Pick queue (most urgent first)"><OrderList rows={toPick} base="/s/orders" empty="Nothing to pick. Nice." /></Card>
         <ComingInCard db={db} org={org} className="mt-5" />
+        <div className="mt-5"><CustomerSitesCard sites={customerSites} canNudge={false} /></div>
         <Card title="Ready for collection" className="mt-5"><OrderList rows={collections} base="/s/orders" empty="No collections waiting." /></Card>
       </>
     );
@@ -104,6 +108,7 @@ export default async function SupplierHome() {
           <Link href="/s/orders/new" className={btnPrimary}>+ Log a phone / counter order</Link>
           <Link href="/s/stock" className={btnGhost}>Check stock</Link>
         </div>
+        <CustomerSitesCard sites={customerSites} canNudge />
         <Card title="New orders — accept so the roofer knows it's seen">
           {fresh.length ? (
             <ul className="-mx-4 divide-y divide-edge">
@@ -162,6 +167,7 @@ export default async function SupplierHome() {
             <OrderList rows={rows((o) => RESERVING.includes(o.status) && o.neededBy <= tomorrow)} base="/s/orders" empty="Nothing due." />
           </Card>
           <ComingInCard db={db} org={org} />
+          <CustomerSitesCard sites={customerSites} canNudge />
         </div>
         <Card title="Buy before it runs out" action={<Link href="/s/reorder" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Reorder →</Link>}>
           {low.length ? (

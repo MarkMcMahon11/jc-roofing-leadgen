@@ -6,6 +6,7 @@ import { ROLE_LABEL, type Me } from "@/lib/auth";
 import { NavLinks } from "./NavLinks";
 import { ThemeToggle } from "./ThemeToggle";
 import { ReminderPopup } from "./ReminderPopup";
+import { Toast } from "./Toast";
 import { remindersNow } from "@/lib/reminders";
 import type { Role } from "@/lib/types";
 
@@ -103,6 +104,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
       )}
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-5">{children}</main>
       <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} role={user.role} />
+      <Toast />
     </div>
   );
 }

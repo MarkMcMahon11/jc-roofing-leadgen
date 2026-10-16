@@ -1,0 +1,73 @@
+"use server";
+import { act, fail, no, notify, type Result } from "../act";
+import { canManage } from "./common";
+import { insertOrder } from "./order-create";
+import { siteStatus } from "./sitematerials";
+
+const day = (iso: string) => iso.slice(0, 10);
+
+type Edit = { supplierId: string; lines: { sku: string; qty: number }[] };
+
+/**
+ * "Approve delivery": sends the ready-made order(s) that top a site back up. Without edits it sends exactly what was
+ * shown (worked out again here from live stock, so it can't be tampered with); with edits it sends the owner's changes.
+ */
+export async function approveSiteDelivery(jobId: string, edits?: Edit[]): Promise<Result> {
+  if (typeof jobId !== "string") return fail("Invalid request.");
+  if (edits !== undefined && (!Array.isArray(edits) || edits.length > 6 || edits.some((e) => typeof e?.supplierId !== "string" || !Array.isArray(e.lines) || e.lines.length > 60 || e.lines.some((l) => typeof l?.sku !== "string" || !Number.isInteger(l.qty) || l.qty < 0 || l.qty > 100000)))) return fail("Check the quantities.");
+  let ids: string[] = [];
+  const r = await act((db, { user, org }, now) => {
+    if (org.kind !== "roofer") no("Only the roofing company can approve deliveries to its sites.");
+    if (!canManage(user.role)) no("Only the owner or office can approve deliveries — use “Ask the office”.");
+    const job = db.jobs.find((j) => j.id === jobId && j.rooferId === org.id) ?? no("Job not found.");
+    const st = siteStatus(db, org, job.id, Date.parse(now));
+    if (!st) no("This site isn't short of anything any more — nothing to send.");
+    const plan = (edits ?? st!.drafts.map((d) => ({ supplierId: d.supplierId, lines: d.lines.map((l) => ({ sku: l.sku, qty: l.qty })) })))
+      .map((e) => ({ ...e, lines: e.lines.filter((l) => l.qty > 0) })).filter((e) => e.lines.length);
+    if (!plan.length) no("Nothing to order — every quantity is 0.");
+    for (const e of plan) {
+      const supplier = db.orgs.find((o) => o.id === e.supplierId && o.kind === "supplier") ?? no("Unknown supplier.");
+      const o = insertOrder(db, user, org, supplier, {
+        rooferId: org.id, jobId: job.id, channel: "app", jobRef: `${job.ref} ${job.title}`.slice(0, 80), siteAddress: job.address,
+        fulfilment: "delivery", neededBy: st!.neededBy, window: "am", lines: e.lines,
+        notes: `Site running low — approved by ${user.name} from the site materials check.`,
+      }, now, "Site running low — delivery approved in one tap");
+      ids.push(o.id);
+    }
+  });
+  if (!r.ok) { ids = []; return r; }
+  return { ok: true, id: ids.join(", ") };
+}
+
+/** Crew can't approve spending — this tells the owner and office the site needs materials. */
+export async function askOfficeToApprove(jobId: string): Promise<Result> {
+  if (typeof jobId !== "string") return fail("Invalid request.");
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "roofer") no("Not available.");
+    const job = db.jobs.find((j) => j.id === jobId && j.rooferId === org.id) ?? no("Job not found.");
+    if (!canManage(user.role) && !(user.workerId && job.crewIds.includes(user.workerId))) no("Only the crew on this job can ask for its materials.");
+    const st = siteStatus(db, org, job.id, Date.parse(now));
+    if (!st) no("This site isn't short of anything right now.");
+    const key = `ao_${job.id}_${day(now)}`;
+    if (db.notifications.some((n) => n.id.startsWith(key))) no("The office has already been asked today.");
+    notify(db, org.id, `${user.name} says ${job.ref} ${job.title} is running low: ${st!.shortLines.map((l) => `${l.short} ${l.unit} ${l.name}`).join(", ")} — the order is ready, approve delivery`, `/r/jobs/${job.id}/restock`, "action", ["owner", "office"]);
+    db.notifications[0].id = `${key}_${db.notifications[0].id}`; // stable key so the same site isn't flagged twice in a day
+  });
+}
+
+/** Supplier: remind a customer that their site is running low (the order is ready for them to approve). */
+export async function nudgeRoofer(jobId: string): Promise<Result> {
+  if (typeof jobId !== "string") return fail("Invalid request.");
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "supplier" || !["manager", "counter"].includes(user.role)) no("Only the manager or counter can do this.");
+    const job = db.jobs.find((j) => j.id === jobId) ?? no("Job not found.");
+    const roofer = db.orgs.find((o) => o.id === job.rooferId) ?? no("Customer not found.");
+    if (!roofer.trusted?.includes(org.id) && roofer.preferred !== org.id) no("Only for customers who list you as their supplier.");
+    const st = siteStatus(db, roofer, job.id, Date.parse(now));
+    if (!st) no("That site isn't short of anything now.");
+    const key = `ng_${org.id}_${job.id}_${day(now)}`;
+    if (db.notifications.some((n) => n.id.startsWith(key))) no("You've already reminded them today.");
+    notify(db, roofer.id, `${org.short}: ${job.ref} ${job.title} is running low — we have the stock ready. Approve the delivery and we'll send it ${st!.neededBy}.`, `/r/jobs/${job.id}/restock`, "action", ["owner", "office"]);
+    db.notifications[0].id = `${key}_${db.notifications[0].id}`;
+  });
+}

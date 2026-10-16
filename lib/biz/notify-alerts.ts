@@ -5,6 +5,7 @@ import { safetyAlerts } from "./safety";
 import { moneyAlerts } from "./money";
 import { profitAlerts } from "./profit";
 import { ymd } from "../format";
+import { siteAlerts } from "./sitematerials";
 
 const hash = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
 
@@ -23,6 +24,7 @@ export function notifyAlerts(db: Db, now: number): number {
       // Job-site safety goes to everyone; paperwork about cards, insurance and hire is for the owner / office.
       for (const a of safetyAlerts(db, o.id, now)) push(o.id, { ...a, level: a.level as "warning", roles: /^\/r\/(team|hire)/.test(a.href) ? ["owner", "office"] : undefined });
       for (const a of [...moneyAlerts(db, o.id, now), ...profitAlerts(db, o.id, now)]) push(o.id, { ...a, level: a.level as "warning", roles: ["owner", "office"] });
+      for (const a of siteAlerts(db, o, now)) push(o.id, { text: a.text, href: a.href, level: a.level, roles: ["owner", "office"] });
     }
   }
   // keep each company's list tidy: newest 300

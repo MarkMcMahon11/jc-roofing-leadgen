@@ -3,21 +3,24 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { Map as MlMap, Marker as MlMarker } from "maplibre-gl";
+import type { SiteStatus } from "@/lib/biz/sitematerials";
+import { RestockPanel } from "./RestockPanel";
 
 export type JobPin = {
   id: string; ref: string; title: string; status: "quoted" | "booked" | "in_progress" | "complete" | "cancelled"; statusLabel: string;
   lat: number; lng: number; customer: string; phone: string; address: string; when: string; crew: string[]; value?: string;
   orders: { id: string; label: string; tone: "good" | "warn" | "mute" }[]; nextDelivery?: string; weather?: { level: "ok" | "caution" | "stop"; text: string };
   flags: string[];
+  low?: SiteStatus; // site running low on materials (with the ready-made order)
 };
 
 const COLOR: Record<JobPin["status"], string> = { in_progress: "#d97706", booked: "#2563eb", quoted: "#64748b", complete: "#16a34a", cancelled: "#94a3b8" };
 
-export function JobsMap({ jobs }: { jobs: JobPin[] }) {
+export function JobsMap({ jobs, canApprove = false, showPrices = true, initial = null }: { jobs: JobPin[]; canApprove?: boolean; showPrices?: boolean; initial?: string | null }) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const markers = useRef<MlMarker[]>([]);
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(initial);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -61,8 +64,11 @@ export function JobsMap({ jobs }: { jobs: JobPin[] }) {
       markers.current = jobs.map((j) => {
         const el = document.createElement("button");
         el.type = "button";
-        el.setAttribute("aria-label", `${j.ref} ${j.title} — ${j.statusLabel}`);
-        el.innerHTML = `<div class="flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ring-white" style="background:${COLOR[j.status]}">⌂ ${j.ref} · ${j.title}</div>`;
+        el.setAttribute("aria-label", `${j.ref} ${j.title} — ${j.statusLabel}${j.low ? ` — running low on ${j.low.shortLines.length} materials` : ""}`);
+        // Fixed colours (not theme classes) so the badge stays black-on-bright / red-on-white in dark mode too
+        const low = j.low ? `<span class="ml-1 rounded-full px-1.5 py-px text-[11px] font-extrabold" style="${j.low.urgent ? "background:#ffffff;color:#991b1b" : "background:#fde68a;color:#1c1917"}">⚠ LOW ${j.low.shortLines.length}</span>` : "";
+        el.innerHTML = `<div class="flex max-w-[15rem] items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ${j.low?.urgent ? "ring-red-500" : j.low ? "ring-amber-400" : "ring-white"}" style="background:${COLOR[j.status]}">⌂ ${j.ref}<span class="min-w-0 truncate ${j.low ? "hidden sm:inline" : ""}"> · ${j.title}</span>${low}</div>`;
+        if (j.low) el.style.zIndex = "4";
         el.onclick = (e) => { e.stopPropagation(); setSel(j.id); };
         return new ml.Marker({ element: el }).setLngLat([j.lng, j.lat]).addTo(map);
       });
@@ -76,7 +82,7 @@ export function JobsMap({ jobs }: { jobs: JobPin[] }) {
   // Highlight + fly to the selected job
   useEffect(() => {
     const map = mapRef.current;
-    markers.current.forEach((m, i) => { m.getElement().style.zIndex = jobs[i]?.id === sel ? "5" : ""; });
+    markers.current.forEach((m, i) => { m.getElement().style.zIndex = jobs[i]?.id === sel ? "6" : jobs[i]?.low ? "4" : ""; });
     const j = jobs.find((x) => x.id === sel);
     if (map && j) map.easeTo({ center: [j.lng, j.lat], zoom: Math.max(map.getZoom(), 10), duration: 600 });
   }, [sel, jobs]);
@@ -90,6 +96,7 @@ export function JobsMap({ jobs }: { jobs: JobPin[] }) {
         <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>
         <div className="absolute bottom-7 left-2 z-[3] flex flex-wrap gap-1.5 rounded-lg bg-white/90 px-2 py-1.5 text-[11px] shadow backdrop-blur">
           {(["in_progress", "booked", "quoted"] as const).map((s) => <span key={s} className="flex items-center gap-1"><span className="size-2.5 rounded-full" style={{ background: COLOR[s] }} />{s === "in_progress" ? "On site" : s === "booked" ? "Booked" : "Quoted"}</span>)}
+          {jobs.some((x) => x.low) && <span className="flex items-center gap-1 font-bold text-bad">⚠ Running low ({jobs.filter((x) => x.low).length})</span>}
         </div>
       </div>
       <aside className="min-w-0 rounded-xl border border-edge bg-card p-4 text-sm shadow-sm">
@@ -115,6 +122,7 @@ export function JobsMap({ jobs }: { jobs: JobPin[] }) {
               </div>
             )}
             {j.flags.length > 0 && <ul className="mt-2 space-y-0.5 text-warn">{j.flags.map((f) => <li key={f}>⚠️ {f}</li>)}</ul>}
+            {j.low && <div className="mt-3"><RestockPanel key={j.id} s={j.low} canApprove={canApprove} compact showPrices={showPrices} /></div>}
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {j.status !== "complete" && j.status !== "cancelled" && (
                 <a href={`/r/orders/new?job=${j.id}`} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-3 font-semibold text-white">🚚 Deliver to this site</a>
@@ -127,7 +135,7 @@ export function JobsMap({ jobs }: { jobs: JobPin[] }) {
             <p className="font-semibold text-ink">Job site map</p>
             <p className="mt-1">Tap a pin to see the job: customer, site, dates, crew, weather, materials and deliveries.</p>
             <ul className="mt-3 max-h-64 space-y-1 overflow-auto">
-              {jobs.map((x) => <li key={x.id}><button onClick={() => setSel(x.id)} className="flex min-h-9 w-full items-center gap-2 rounded px-1 text-left hover:bg-slate-50"><span className="size-2.5 shrink-0 rounded-full" style={{ background: COLOR[x.status] }} /><b className="text-ink">{x.ref}</b><span className="truncate">{x.title} · {x.address}</span></button></li>)}
+              {jobs.map((x) => <li key={x.id}><button onClick={() => setSel(x.id)} className="flex min-h-9 w-full items-center gap-2 rounded px-1 text-left hover:bg-slate-50"><span className="size-2.5 shrink-0 rounded-full" style={{ background: COLOR[x.status] }} /><b className="shrink-0 whitespace-nowrap text-ink">{x.ref}</b><span className="truncate">{x.title} · {x.address}</span>{x.low && <span className={`ml-auto shrink-0 rounded-full px-1.5 text-[11px] font-bold ${x.low.urgent ? "bg-bad-tint text-bad" : "bg-warn-tint text-warn"}`}>⚠ low</span>}</button></li>)}
             </ul>
           </div>
         )}

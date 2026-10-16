@@ -34,18 +34,25 @@ export function ReminderPopup({ items, userId, role }: { items: Reminder[]; user
   const pending = (s: Saved) => { const h = new Set(s.hidden ?? []); return items.filter((i) => !h.has(i.key)); };
 
   useEffect(() => {
-    const check = () => {
+    const check = (force = false) => {
       if (!isAccepted(readSaved(), role)) return; // the privacy & agreement pop-up comes first; LEGAL_EVENT re-checks
       const s = read();
       const p = pending(s);
       setLeft(p);
       setShown(p);
       setTicked(0);
-      setOpen(p.length > 0 && !(s.until && s.until > Date.now()));
+      // Don't re-open on every page or right after finishing one item: only when there's something new since it was
+      // last shown this visit, or on the 15-minute nudge. The 🔔 chip always reopens it.
+      let seen = new Set<string>();
+      try { seen = new Set(JSON.parse(sessionStorage.getItem(`${store}-seen`) ?? "[]")); } catch { /* ignore */ }
+      const fresh = p.some((i) => !seen.has(i.key));
+      const show = p.length > 0 && !(s.until && s.until > Date.now()) && (force || fresh);
+      if (show) try { sessionStorage.setItem(`${store}-seen`, JSON.stringify([...new Set([...seen, ...p.map((i) => i.key)])])); } catch { /* ignore */ }
+      setOpen(show);
     };
-    const first = setTimeout(check, 600); // let the page settle first
-    const again = setInterval(check, 15 * 60_000);
-    const accepted = () => setTimeout(check, 400);
+    const first = setTimeout(() => check(), 600); // let the page settle first
+    const again = setInterval(() => check(true), 15 * 60_000);
+    const accepted = () => setTimeout(() => check(), 400);
     window.addEventListener(LEGAL_EVENT, accepted);
     return () => { clearTimeout(first); clearInterval(again); window.removeEventListener(LEGAL_EVENT, accepted); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- re-check only when the set of reminders changes, not on every refresh
