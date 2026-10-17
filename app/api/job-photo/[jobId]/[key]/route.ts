@@ -28,5 +28,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ jobId: s
   if (!allowed) return notFound();
   const bytes = await readPhoto(key);
   if (!bytes) return notFound();
-  return new Response(new Uint8Array(bytes), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
+  return new Response(new Uint8Array(bytes), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
 }

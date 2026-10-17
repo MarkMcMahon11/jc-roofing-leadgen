@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, BadgeCheck, CalendarClock, ClipboardList, HardHat, MapPin, ShieldCheck, Timer } from "lucide-react";
 import type { RooferMatch } from "@/lib/biz/marketplace";
 import { findRoofers, submitRequest } from "@/lib/biz/marketplace-actions";
+import { MAX_REQUEST_PHOTOS } from "@/lib/biz/marketplace";
+import { PhotoPicker, sendPhotos, type Picked } from "./PhotoPicker";
 
 type JobOpt = { type: string; label: string; hint: string };
 type Me = { name: string; phone: string; email: string; address: string; town: string } | null;
@@ -17,6 +19,8 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
   const [town, setTown] = useState(me?.town ?? "");
   const [address, setAddress] = useState(me?.address ?? "");
   const [description, setDescription] = useState("");
+  const [photos, setPhotos] = useState<Picked[]>([]);
+  const [sending, setSending] = useState("");
   const [matches, setMatches] = useState<RooferMatch[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [contact, setContact] = useState({ name: me?.name ?? "", phone: me?.phone ?? "", email: me?.email ?? "" });
@@ -36,7 +40,15 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
   const send = () => start(async () => {
     setErr("");
     const r = await submitRequest({ kind: kind!, jobType, town, address, description, ...contact, ...ticks, rooferIds: picked });
-    if (r.ok && r.id) router.push(`/find/r/${r.id}`);
+    if (r.ok && r.id) {
+      // Photos go up one after another once the request exists; a failed one doesn't lose the request
+      let failed = 0;
+      if (photos.length) {
+        setSending(`Sending photos 0 of ${photos.length}…`);
+        failed = await sendPhotos(r.id, photos, (d) => setSending(`Sending photos ${d} of ${photos.length}…`));
+      }
+      router.push(`/find/r/${r.id}${failed ? `?photos=${failed}` : ""}`);
+    }
     else if (!r.ok) setErr(r.error);
   });
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= max ? p : [...p, id]));
@@ -75,6 +87,10 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
         <label className="mt-3 block text-sm font-semibold">What&apos;s happening? <span className="font-normal text-mute">(optional)</span>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={1200} placeholder="e.g. Water coming through the bedroom ceiling after last night's wind; a few slates missing at the front." className={`${field} mt-1 py-2`} />
         </label>
+        <div className="mt-3">
+          <p className="text-sm font-semibold">Photos of the problem <span className="font-normal text-mute">(optional — helps the roofer see what they&apos;re coming to)</span></p>
+          <div className="mt-1.5"><PhotoPicker photos={photos} onChange={setPhotos} max={MAX_REQUEST_PHOTOS} disabled={!!sending} /></div>
+        </div>
         <button type="button" disabled={pending} onClick={search} className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-white disabled:opacity-60 sm:w-auto">
           <MapPin size={18} aria-hidden />{pending && !matches ? "Finding roofers…" : "Show verified roofers near me"}
         </button>
@@ -135,8 +151,8 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
             <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5"><input type="checkbox" checked={ticks.marketing} onChange={(e) => setTicks({ ...ticks, marketing: e.target.checked })} className="mt-0.5 size-5 shrink-0" /><span>Yearly roof-check reminders and storm warnings (optional — you can stop them any time).</span></label>
           </div>
           {err && <p className="mt-2 text-sm font-semibold text-bad">{err}</p>}
-          <button type="button" disabled={pending || !picked.length} onClick={send} className={`mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-base font-bold text-white disabled:opacity-60 sm:w-auto ${kind === "emergency" ? "bg-red-600" : "bg-brand"}`}>
-            {pending ? "Sending…" : !picked.length ? "Choose at least one roofer above" : kind === "emergency" ? `Send emergency request to ${picked.length} roofer${picked.length === 1 ? "" : "s"}` : `Request quotes from ${picked.length} roofer${picked.length === 1 ? "" : "s"}`}
+          <button type="button" disabled={pending || !!sending || !picked.length} onClick={send} className={`mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-base font-bold text-white disabled:opacity-60 sm:w-auto ${kind === "emergency" ? "bg-red-600" : "bg-brand"}`}>
+            {sending || (pending ? "Sending…" : null) || (!picked.length ? "Choose at least one roofer above" : kind === "emergency" ? `Send emergency request to ${picked.length} roofer${picked.length === 1 ? "" : "s"}` : `Request quotes from ${picked.length} roofer${picked.length === 1 ? "" : "s"}`)}
           </button>
           <p className="mt-2 text-xs text-mute">Free for you. Your details only go to the roofers you chose.</p>
         </section>

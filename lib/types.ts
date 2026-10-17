@@ -261,4 +261,5 @@ export type ServiceRequest = {
   materialChoices?: { group: string; sku: string }[]; // the homeowner's picks ("let my roofer decide" = no entry)
   choicesAt?: string;
   materialsOrderedAt?: string; // the roofer approved and ordered them — no more changes in the app after this
+  photos?: { key: string; at: string }[]; // homeowner's photos of the problem (private storage; only they and the chosen roofers can see them)
 };

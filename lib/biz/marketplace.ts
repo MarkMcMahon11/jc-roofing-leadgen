@@ -16,6 +16,9 @@ export const JOB_TYPES: { type: JobType; label: string; hint: string }[] = [
 ];
 export const jobTypeLabel = (t: JobType) => JOB_TYPES.find((x) => x.type === t)?.label ?? t;
 
+/** Photos a homeowner can attach to one request. */
+export const MAX_REQUEST_PHOTOS = 6;
+
 const MIN_DONE = 3; // a roofer needs this many finished jobs on RoofLink to be listed
 const DAY = 86_400_000;
 const LONDON = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });

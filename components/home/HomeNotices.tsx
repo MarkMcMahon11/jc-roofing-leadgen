@@ -37,7 +37,7 @@ export function HomeNotices({ events, homeownerId }: { events: HomeEvent[]; home
       setNow(t);
       let s = seen();
       if (!s) { s = new Set(events.filter((e) => e.at < t - FIRST_VISIT_WINDOW).map((e) => e.key)); save(s); } // first visit: no flood of old news
-      const fresh = events.filter((e) => e.at <= t && !s.has(e.key)).reverse(); // newest first; future ones (crew leaving later) wait
+      const fresh = events.filter((e) => e.at <= t && !(e.until && t > e.until) && !s.has(e.key)).reverse(); // newest first; future ones (crew leaving later) wait
       setShow(fresh);
       const ring = fresh.filter((e) => !pinged.current.has(e.key));
       if (!ring.length) return;

@@ -17,6 +17,7 @@ import { materialsPlan, networkCatalog, siteLines, siteStatus, suggestedPlan, wi
 import { MaterialsEditor } from "@/components/biz/MaterialsEditor";
 import { choicesForJob } from "@/lib/biz/homechoices";
 import { HomeownerChoicesCard } from "@/components/biz/HomeownerChoicesCard";
+import { RequestPhotos } from "@/components/home/RequestPhotos";
 import { RestockPanel } from "@/components/biz/RestockPanel";
 import { SiteMaterialsTable } from "@/components/biz/SiteMaterials";
 import { clock } from "@/lib/format";
@@ -78,6 +79,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               ) : <p className="text-sm text-mute">No deliveries for this job yet. Use “Order materials” to send one to the site.</p>;
             })()}
           </Card>
+          {(() => { const req = job.requestId ? db.serviceRequests.find((r) => r.id === job.requestId) : undefined; return req?.photos?.length ? <Card title={`📷 Homeowner's photos (${req.photos.length})`}><p className="mb-2 text-sm text-mute">Sent with their request{req.description ? ` — “${req.description}”` : ""}. Tap to open full size.</p><RequestPhotos req={req} /></Card> : null; })()}
           {(() => { const c = job.status !== "complete" && job.status !== "cancelled" ? choicesForJob(db, job.id) : null; return c ? <HomeownerChoicesCard jobId={job.id} c={c} canApprove={mgr} /> : null; })()}
           <Card title="Site materials" action={<Link href={`/r/jobs/${job.id}/restock`} className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Full list →</Link>}>
             <div id="materials" className="scroll-mt-40" />

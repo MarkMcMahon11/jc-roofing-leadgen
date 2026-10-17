@@ -9,7 +9,8 @@ import { mutateDb, getDb } from "../store";
 import { TOWN_NAMES } from "../geo";
 import { LEGAL_VERSION } from "../legal";
 import { canManage } from "./common";
-import { isLive, JOB_TYPES, jobTypeLabel, matchRoofers, type RooferMatch } from "./marketplace";
+import { deletePhoto, savePhoto, stripJpegMeta } from "../photos";
+import { isLive, JOB_TYPES, jobTypeLabel, matchRoofers, MAX_REQUEST_PHOTOS, type RooferMatch } from "./marketplace";
 import type { Customer, Job, JobType, ServiceRequest } from "../types";
 
 const COOKIE = "rl_home";
@@ -222,4 +223,52 @@ export async function saveMaterialChoices(token: string, choices: { group: strin
     return "";
   });
   return r ? fail(r) : { ok: true };
+}
+
+
+/**
+ * Homeowner: add one photo of the problem to their request (the phone sends them one after another, already shrunk to a
+ * ~1280 px JPEG, which also strips location data). Only from the device that sent the request, while it's open or booked.
+ */
+export async function addRequestPhoto(token: string, photoBase64: string): Promise<Result> {
+  if (typeof token !== "string" || typeof photoBase64 !== "string") return fail("Invalid request.");
+  if (photoBase64.length > 3_500_000) return fail("That photo is too big. Try another.");
+  const raw = Buffer.from(photoBase64, "base64");
+  if (raw.length < 1000 || raw.length > 2_500_000 || raw[0] !== 0xff || raw[1] !== 0xd8 || raw[2] !== 0xff) return fail("That photo didn't come through. Try again.");
+  const bytes = stripJpegMeta(raw); // location data is removed on the server too, not only on the phone
+  const k = await myKey();
+  const check = (db: Awaited<ReturnType<typeof getDb>>) => {
+    const h = db.homeowners.find((x) => x.key === k);
+    const req = db.serviceRequests.find((x) => x.token === token);
+    if (!k || !req || !h || req.homeownerId !== h.id) return { error: "Only the person who sent this request can add photos." } as const;
+    if (req.status !== "open" && req.status !== "accepted") return { error: "This request is closed." } as const;
+    if (req.status === "open" && !isLive(req, Date.now())) return { error: "This request has expired — search again." } as const;
+    if ((req.photos?.length ?? 0) >= MAX_REQUEST_PHOTOS) return { error: `You can add up to ${MAX_REQUEST_PHOTOS} photos.` } as const;
+    // Storage guard: at most 20 photos an hour from one homeowner across all their requests
+    const hourAgo = Date.now() - 3_600_000;
+    if (db.serviceRequests.filter((x) => x.homeownerId === h.id).flatMap((x) => x.photos ?? []).filter((p) => Date.parse(p.at) > hourAgo).length >= 20) return { error: "That's a lot of photos — please try again in an hour." } as const;
+    return { req } as const;
+  };
+  const first = check(await getDb());
+  if ("error" in first) return fail(first.error!);
+  const file = `req-${first.req.id.replace(/[^A-Za-z0-9]/g, "")}-${Date.now()}-${randomBytes(4).toString("hex")}.jpg`;
+  try { await savePhoto(file, bytes); } catch (e) { console.error("[request-photo]", e); return fail("Couldn't save the photo. Check your signal and try again."); }
+  const err = await mutateDb((db) => {
+    const c = check(db);
+    if ("error" in c) return c.error!;
+    const now = new Date().toISOString();
+    c.req.photos = [...(c.req.photos ?? []), { key: file, at: now }];
+    // Photos sent with the request arrive with it; ones added later get a nudge to the roofers
+    if (Date.now() - Date.parse(c.req.createdAt) > 5 * 60_000) {
+      const last = c.req.timeline.at(-1);
+      if (!last?.text.startsWith("You added photos") || Date.now() - Date.parse(last.at) > 10 * 60_000) {
+        c.req.timeline.push({ at: now, text: "You added photos of the problem" });
+        for (const o of c.req.offers.filter((x) => x.status === "sent" || x.status === "accepted"))
+          notify(db, o.rooferId, `The homeowner in ${c.req.town} added photos to their ${jobTypeLabel(c.req.jobType).toLowerCase()} request`, o.jobId ? `/r/jobs/${o.jobId}` : "/r/enquiries", "info", ["owner", "office"]);
+      }
+    }
+    return "";
+  });
+  if (err) { await deletePhoto(file); return fail(err); } // don't leave a stray file behind
+  return { ok: true };
 }

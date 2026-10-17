@@ -47,3 +47,33 @@ export async function readPhoto(key: string): Promise<Buffer | null> {
   }
   try { return await fs.readFile(path.join(dir(), key)); } catch { return null; }
 }
+
+export async function deletePhoto(key: string) {
+  safeKey(key);
+  if (supabaseOn()) {
+    await fetch(`${sbUrl()}/storage/v1/object/${BUCKET}/${key}`, { method: "DELETE", headers: headers(), signal: AbortSignal.timeout(8000) }).catch(() => undefined);
+    return;
+  }
+  await fs.unlink(path.join(dir(), key)).catch(() => undefined);
+}
+
+/**
+ * Remove hidden metadata from a JPEG (EXIF incl. GPS location, XMP, Photoshop/IPTC, comments) — keeps the picture.
+ * Walks the segments before the image data and drops APP1–APP13 and COM; returns the original if it can't be parsed.
+ */
+export function stripJpegMeta(b: Buffer): Buffer {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return b;
+  const keep: Buffer[] = [b.subarray(0, 2)];
+  let i = 2;
+  while (i + 4 <= b.length) {
+    if (b[i] !== 0xff) return b;
+    const marker = b[i + 1];
+    if (marker === 0xda) { keep.push(b.subarray(i)); return Buffer.concat(keep); } // start of image data: copy the rest
+    const len = b.readUInt16BE(i + 2);
+    if (len < 2 || i + 2 + len > b.length) return b;
+    const drop = (marker >= 0xe1 && marker <= 0xed) || marker === 0xfe;
+    if (!drop) keep.push(b.subarray(i, i + 2 + len));
+    i += 2 + len;
+  }
+  return b;
+}

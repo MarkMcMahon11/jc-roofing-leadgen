@@ -7,6 +7,7 @@ import { earliestFreeDay, enquiriesFor, isLive, jobTypeLabel, offerOf } from "@/
 import { milesBetween } from "@/lib/geo";
 import { Badge, Card, Empty } from "@/components/ui";
 import { EnquiryActions } from "@/components/biz/EnquiryActions";
+import { RequestPhotos } from "@/components/home/RequestPhotos";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 // "YYYY-MM-DDTHH:MM" in UK time, for the datetime box (the browser reads it as the viewer's local time)
@@ -43,6 +44,7 @@ export default async function Enquiries() {
                   <div className="min-w-0 flex-1 basis-64">
                     <p className="flex flex-wrap items-center gap-2">{r.kind === "emergency" ? <Badge tone="red">Emergency</Badge> : <Badge tone="teal">Quote</Badge>}<b>{jobTypeLabel(r.jobType)}</b><span className="inline-flex items-center gap-1 text-sm text-mute"><MapPin size={14} aria-hidden />{r.town}{mi != null ? ` · ${Math.round(mi)} mi` : ""}</span></p>
                     {r.description && <p className="mt-1 text-sm">“{r.description}”</p>}
+                    {r.photos?.length ? <div className="mt-2 max-w-md"><p className="mb-1 text-xs font-semibold text-mute">📷 {r.photos.length} photo{r.photos.length === 1 ? "" : "s"} from the homeowner — tap to open</p><RequestPhotos req={r} small /></div> : null}
                     <p className="mt-1 text-xs text-mute">{h ? `${h.name.split(" ")[0]} · ` : ""}sent {when(r.createdAt)} · {others > 0 ? `also sent to ${others} other verified roofer${others === 1 ? "" : "s"}${r.kind === "emergency" ? " — first to accept gets it" : ""}` : "sent only to you"}. Full name, phone and address are shared when you accept.</p>
                   </div>
                   <div className="basis-full sm:basis-auto">
@@ -65,6 +67,7 @@ export default async function Enquiries() {
                   <b>{jobTypeLabel(r.jobType)}</b><span className="text-mute">· {r.town} · {when(r.createdAt)}</span>
                   <span className="ml-auto">{o.status === "accepted" ? <Badge tone="green">Accepted · {when(o.visitAt!)}</Badge> : o.status === "declined" ? <Badge tone="gray">Declined</Badge> : r.status === "cancelled" ? <Badge tone="gray">Cancelled by homeowner</Badge> : o.status === "sent" ? <Badge tone="gray">Lapsed — not answered in time</Badge> : <Badge tone="gray">Taken by another roofer</Badge>}</span>
                   {job && <Link href={`/r/jobs/${job.id}`} className="font-semibold text-brand">{job.ref} →</Link>}
+                  {o.status === "accepted" && r.photos?.length ? <div className="basis-full max-w-md"><RequestPhotos req={r} small /></div> : null}
                 </li>
               );
             })}

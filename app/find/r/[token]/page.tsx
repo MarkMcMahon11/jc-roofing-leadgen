@@ -12,6 +12,9 @@ import { AutoRefresh, CancelRequest } from "@/components/home/RequestControls";
 import { homeLive, projectSteps } from "@/lib/biz/hometrack";
 import { ProjectBar } from "@/components/home/ProjectBar";
 import { HomeTracker } from "@/components/home/HomeTracker";
+import { RequestPhotos } from "@/components/home/RequestPhotos";
+import { AddMorePhotos } from "@/components/home/PhotoPicker";
+import { MAX_REQUEST_PHOTOS } from "@/lib/biz/marketplace";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your roofing request — RoofLink D&G", robots: { index: false } };
@@ -19,9 +22,11 @@ export const metadata: Metadata = { title: "Your roofing request — RoofLink D&
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 
 /** Private tracking page (the link is the key): where the request has got to and who's coming. */
-export default async function Track({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ saved?: string }> }) {
+export default async function Track({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ saved?: string; photos?: string }> }) {
   const { token } = await params;
-  const saved = (await searchParams).saved === "1";
+  const sp = await searchParams;
+  const saved = sp.saved === "1";
+  const photosFailed = Number(sp.photos) || 0;
   const db = await getDb();
   const req = db.serviceRequests.find((r) => r.token === token);
   if (!req || req.homeownerId === "deleted") notFound();
@@ -51,6 +56,15 @@ export default async function Track({ params, searchParams }: { params: Promise<
         </section>
       )}
 
+      {mine && (status === "open" || status === "accepted" || req.photos?.length) && (
+        <section className="surface rise mb-5 p-4 sm:p-5">
+          <h2 className="text-lg font-bold">Photos of the problem</h2>
+          {photosFailed > 0 && <p className="mt-1 text-sm font-semibold text-bad">{photosFailed} photo{photosFailed === 1 ? "" : "s"} didn&apos;t send — add {photosFailed === 1 ? "it" : "them"} again below.</p>}
+          <p className="mb-3 mt-0.5 text-sm text-mute">{req.photos?.length ? "Your roofers can see these." : "Add photos so your roofer can see what they're coming to."}</p>
+          <RequestPhotos req={req} />
+          {(status === "open" || status === "accepted") && <div className="mt-3"><AddMorePhotos token={req.token} room={MAX_REQUEST_PHOTOS - (req.photos?.length ?? 0)} /></div>}
+        </section>
+      )}
       <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 1 } as React.CSSProperties}>
         <h2 className="text-lg font-bold">Your roofers</h2>
         <ul className="mt-2 divide-y divide-edge/60">

@@ -95,7 +95,7 @@ export async function homeLive(db: Db, homeownerId: string, now: number, onlyReq
   return { home, crews, deliveries };
 }
 
-export type HomeEvent = { key: string; at: number; icon: string; title: string; text: string; href: string };
+export type HomeEvent = { key: string; at: number; until?: number; icon: string; title: string; text: string; href: string }; // until: stop popping up after this (news that would be out of date)
 const clockUK = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 const whenUK = (t: number) => new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 
@@ -127,7 +127,7 @@ export function homeEvents(db: Db, homeownerId: string, live: HomeLive | null): 
   for (const c of live?.crews ?? []) {
     const day = new Date(c.arriveAt).toISOString().slice(0, 10);
     const leave = c.arriveAt - Math.max(5, c.minutes) * 60_000;
-    out.push({ key: `crew|${c.id}|${day}`, at: leave, icon: "🛠️", title: `${c.roofer} crew is on the way`, text: `${c.reason} — arriving about ${clockUK(c.arriveAt)}. Follow them on the live map.`, href: "/me" });
+    out.push({ key: `crew|${c.id}|${day}`, at: leave, until: c.arrivedAt ?? c.arriveAt + 30 * 60_000, icon: "🛠️", title: `${c.roofer} crew is on the way`, text: `${c.reason} — arriving about ${clockUK(c.arriveAt)}. Follow them on the live map.`, href: "/me" });
     if (c.arrivedAt) out.push({ key: `site|${c.id}|${day}`, at: c.arrivedAt, icon: "👷", title: "Crew has arrived", text: `${c.roofer} arrived at ${clockUK(c.arrivedAt)}.`, href: "/me" });
   }
   return out.sort((a, b) => a.at - b.at);

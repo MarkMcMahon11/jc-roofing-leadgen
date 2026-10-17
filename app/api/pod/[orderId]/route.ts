@@ -14,5 +14,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ orderId
   if (!org || !order?.podPhoto || (org.kind !== "platform" && org.id !== order.supplierId && org.id !== order.rooferId)) return new Response("Not found", { status: 404 });
   const bytes = await readPhoto(order.podPhoto);
   if (!bytes) return new Response("Not found", { status: 404 });
-  return new Response(new Uint8Array(bytes), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
+  return new Response(new Uint8Array(bytes), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
 }
