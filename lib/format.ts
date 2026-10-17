@@ -33,6 +33,12 @@ export function dayLabel(d: string, now = Date.now()) {
 }
 
 export const when = (iso: string) => WHEN.format(new Date(iso));
+// Exact time an order was placed (UK time) — "Sat 17 Oct, 14:32" in lists, with year and seconds on the order itself
+const AT_SHORT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: TZ });
+const AT_FULL = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: TZ });
+const parts = (f: Intl.DateTimeFormat, iso: string) => Object.fromEntries(f.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+export const orderedAt = (iso: string) => { const p = parts(AT_SHORT, iso); return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`; };
+export const orderedAtFull = (iso: string) => { const p = parts(AT_FULL, iso); return `${p.weekday} ${p.day} ${p.month} ${p.year} at ${p.hour}:${p.minute}:${p.second}`; };
 export const dateOnly = (d: string) => DAY_LONG.format(new Date(`${d}T12:00:00Z`));
 export const WINDOW: Record<string, string> = { am: "Morning", pm: "Afternoon", any: "Any time" };
 

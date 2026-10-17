@@ -4,6 +4,7 @@ import { ACCEPT_ALERT_MIN, orderValue, waitingMinutes } from "./engine";
 export type OrderRow = {
   id: string; roofer: string; rooferColor: string; supplier: string; supplierColor: string; jobRef: string; site: string; status: Order["status"]; neededBy: string; window: Order["window"];
   fulfilment: Order["fulfilment"]; value: number; lines: number; channel: Order["channel"]; createdAt: string; updatedAt: string; van?: string;
+  placedByName: string; // who placed it
   flags: string[]; // short human warnings
 };
 
@@ -22,6 +23,7 @@ export function orderRow(db: Db, o: Order, now = Date.now()): OrderRow {
   return {
     id: o.id, roofer: roofer?.short ?? o.rooferId, rooferColor: roofer?.color ?? "#555", supplier: supplier?.short ?? o.supplierId, supplierColor: supplier?.color ?? "#555", jobRef: o.jobRef, site: o.siteAddress, status: o.status, neededBy: o.neededBy,
     window: o.window, fulfilment: o.fulfilment, value: orderValue(o, db.products), lines: o.lines.length, channel: o.channel, createdAt: o.createdAt, updatedAt: o.updatedAt, van: o.van, flags,
+    placedByName: db.users.find((u) => u.id === o.placedBy)?.name ?? "",
   };
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Empty, StatusBadge } from "./ui";
 import type { OrderRow } from "@/lib/views";
-import { dayLabel, gbp, WINDOW } from "@/lib/format";
+import { dayLabel, gbp, orderedAt, WINDOW } from "@/lib/format";
 
 export function OrderList({ rows, base, showRoofer = true, empty = "No orders here.", hidePrices = false }: { rows: OrderRow[]; base: string; showRoofer?: boolean; empty?: string; hidePrices?: boolean }) {
   if (!rows.length) return <Empty>{empty}</Empty>;
@@ -19,6 +19,7 @@ export function OrderList({ rows, base, showRoofer = true, empty = "No orders he
                 {r.flags.map((f) => <Badge key={f} tone={f.startsWith("Problem") || f.startsWith("Not accepted") ? "red" : "amber"}>{f}</Badge>)}
               </div>
               <div className="mt-0.5 truncate text-sm text-mute">{r.jobRef} · {r.fulfilment === "collect" ? "Collect" : r.site}</div>
+              <div className="mt-0.5 text-xs text-mute"><time dateTime={r.createdAt} className="font-medium tabular text-ink/80">Ordered {orderedAt(r.createdAt)}</time>{r.placedByName ? ` · by ${r.placedByName}` : ""}</div>
             </div>
             <div className="shrink-0 text-right text-sm">
               <div className="font-medium">{["delivered", "collected", "cancelled"].includes(r.status) ? `Needed ${r.neededBy.slice(8)}/${r.neededBy.slice(5, 7)}` : `${dayLabel(r.neededBy)} · ${WINDOW[r.window]}`}</div>

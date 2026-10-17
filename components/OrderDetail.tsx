@@ -4,7 +4,7 @@ import type { Me } from "@/lib/auth";
 import type { Order } from "@/lib/types";
 import { allocate, effectiveLines, lineTotal, orderValue, pickBlocker, RESERVING, STATUS_LABEL } from "@/lib/engine";
 import { productOf, userName } from "@/lib/views";
-import { dateOnly, dayLabel, gbp, num, units, when, WINDOW } from "@/lib/format";
+import { dateOnly, dayLabel, gbp, num, orderedAtFull, units, when, WINDOW } from "@/lib/format";
 import { Badge, Card, StatusBadge, btnDanger, btnGhost } from "./ui";
 import { ActButton } from "./ActButton";
 import { moveOrder, decideSub } from "@/lib/actions";
@@ -67,6 +67,7 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
           <p className="text-mute">
             {side === "supplier" ? <span className="font-semibold" style={{ color: roofer.color }}>{roofer.name}</span> : supplier.name} · {side === "roofer" && job ? <Link href={`/r/jobs/${job.id}`} className="font-medium text-brand underline">{o.jobRef}</Link> : o.jobRef}
           </p>
+          <p className="mt-1 text-sm"><time dateTime={o.createdAt} className="font-semibold tabular">Ordered {orderedAtFull(o.createdAt)}</time> <span className="text-mute">· by {who.name}{who.company ? ` (${who.company})` : ""}{o.channel !== "app" ? ` · ${o.channel}` : ""}</span></p>
           {side === "roofer" && <Link href={`/r/orders/new?again=${o.id}`} className="mt-2 inline-flex min-h-10 items-center gap-1 rounded-lg bg-amber-500 px-3 text-sm font-semibold text-slate-950 hover:bg-amber-400">🔁 Order again</Link>}
         </div>
         <Disclosure className="w-full sm:w-72" summary={<div className="text-right"><div className="text-xl font-semibold tabular">{gbp(value)}</div><div className="text-xs text-mute">ex VAT · trade — tap for breakdown</div></div>}>
