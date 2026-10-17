@@ -8,6 +8,10 @@ import { ThemeToggle } from "./ThemeToggle";
 import { DemoSwitcher } from "./DemoSwitcher";
 import { ReminderPopup } from "./ReminderPopup";
 import { Toast } from "./Toast";
+import { KeepPlace } from "./KeepPlace";
+import { HardAlert } from "./HardAlert";
+import { shellTasksNow } from "@/lib/urgent";
+import { cookies } from "next/headers";
 import { remindersNow } from "@/lib/reminders";
 import type { Role } from "@/lib/types";
 
@@ -55,10 +59,13 @@ const ADMIN_NAV: Nav = [
   { href: "/legal", label: "Legal & privacy" },
 ];
 
-export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
+export async function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const { user, org, db } = me;
   const nav = (org.kind === "roofer" ? ROOFER_NAV : org.kind === "supplier" ? SUPPLIER_NAV : ADMIN_NAV).filter((n) => !n.roles || n.roles.includes(user.role));
   const unread = db.notifications.filter((n) => n.orgId === org.id && (!n.roles || n.roles.includes(user.role)) && (!n.userId || n.userId === user.id) && !n.readBy.includes(user.id)).length;
+  // Pages this person left unfinished on this device (saved by KeepPlace) are always included
+  const places = ((await cookies()).get(`rl_place_${user.id}`)?.value ?? "").split(",").filter((h) => h.startsWith("/")).slice(0, 6);
+  const { keep, hard } = org.kind === "platform" ? { keep: [], hard: [] } : shellTasksNow(db, user, org, places);
   const base = org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin";
   return (
     <div className="min-h-dvh">
@@ -85,6 +92,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           </div>
         </div>
         <NavLinks items={nav.map(({ href, label }) => ({ href, label }))} />
+        {keep.length > 0 && <KeepPlace tasks={keep} userId={user.id} />}
       </header>
       {demoMode() && (
         <div className="border-b border-amber-200 bg-amber-50 text-xs text-amber-900 print:hidden">
@@ -106,7 +114,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
         </div>
       )}
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-5">{children}</main>
-      <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} role={user.role} />
+      <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} role={user.role} busyHrefs={keep.map((t) => t.href)} />
+      <HardAlert tasks={hard} userId={user.id} role={user.role} />
       <Toast />
     </div>
   );

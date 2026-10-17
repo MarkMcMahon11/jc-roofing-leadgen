@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { Reminder } from "@/lib/reminders";
 import type { Role } from "@/lib/types";
 import { isAccepted, LEGAL_EVENT, readSaved } from "@/lib/legal";
+import { HARD_FLAG } from "./HardAlert";
 
 const SNOOZE = 60 * 60_000;
 type Saved = { until?: number; day?: string; hidden?: string[] };
@@ -15,7 +16,7 @@ type Saved = { until?: number; day?: string; hidden?: string[] };
  * "Go" opens the item, "✓" ticks it off for today. "Done for today" ticks everything at once; "Remind me in 1 hour" snoozes.
  * Anything new still pops up. A small 🔔 chip stays bottom-right to reopen the list. Remembered on this device only.
  */
-export function ReminderPopup({ items, userId, role }: { items: Reminder[]; userId: string; role: Role }) {
+export function ReminderPopup({ items, userId, role, busyHrefs = [] }: { items: Reminder[]; userId: string; role: Role; busyHrefs?: string[] }) {
   const store = `rl-remind-${userId}`;
   const [shown, setShown] = useState<Reminder[]>([]);
   const [left, setLeft] = useState<Reminder[]>([]);
@@ -46,7 +47,9 @@ export function ReminderPopup({ items, userId, role }: { items: Reminder[]; user
       let seen = new Set<string>();
       try { seen = new Set(JSON.parse(sessionStorage.getItem(`${store}-seen`) ?? "[]")); } catch { /* ignore */ }
       const fresh = p.some((i) => !seen.has(i.key));
-      const show = p.length > 0 && !(s.until && s.until > Date.now()) && (force || fresh);
+      // Don't pull someone off an order/enquiry they're working on, or pile on top of a hard "running late" alert
+      const busy = busyHrefs.includes(window.location.pathname) || document.body.dataset[HARD_FLAG] === "1";
+      const show = p.length > 0 && !busy && !(s.until && s.until > Date.now()) && (force || fresh);
       if (show) try { sessionStorage.setItem(`${store}-seen`, JSON.stringify([...new Set([...seen, ...p.map((i) => i.key)])])); } catch { /* ignore */ }
       setOpen(show);
     };
@@ -56,7 +59,7 @@ export function ReminderPopup({ items, userId, role }: { items: Reminder[]; user
     window.addEventListener(LEGAL_EVENT, accepted);
     return () => { clearTimeout(first); clearInterval(again); window.removeEventListener(LEGAL_EVENT, accepted); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- re-check only when the set of reminders changes, not on every refresh
-  }, [items.map((i) => i.key).join("|"), store, role]);
+  }, [items.map((i) => i.key).join("|"), store, role, path]);
 
   const tick = (key: string) => {
     const s = read();

@@ -90,6 +90,9 @@ export function DeliveryStatusBar({ d, now }: { d: TrackedDelivery; now: number 
 
 export function Tracker({ initial, side, single = false, compact = false }: { initial: TrackedDelivery[]; side: "supplier" | "roofer" | "platform"; single?: boolean; compact?: boolean }) {
   const [data, setData] = useState(initial);
+  // Follow fresh server data (e.g. right after "Send out" the page re-renders with the order on the road)
+  const [seen, setSeen] = useState(initial);
+  if (initial !== seen) { setSeen(initial); setData(initial); }
   const [now, setNow] = useState(() => Date.now());
   const [sel, setSel] = useState<string | null>(single ? initial[0]?.id ?? null : null);
   const [filter, setFilter] = useState<"road" | "all">("all");

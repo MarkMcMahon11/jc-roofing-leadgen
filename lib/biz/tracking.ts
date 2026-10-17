@@ -25,10 +25,10 @@ const STEP_ORDER: { key: string; label: string; kinds: string[] }[] = [
 const RANK: Record<Order["status"], number> = { submitted: 0, accepted: 1, picking: 1, ready: 2, dispatched: 3, delivered: 4, collected: 4, cancelled: -1 };
 
 /** Deliveries to show: open ones going out by van, plus today's finished ones. Scope to one supplier or one roofer. */
-export async function trackedDeliveries(db: Db, scope: { supplierId?: string; rooferId?: string; orderId?: string }, now: number): Promise<TrackedDelivery[]> {
+export async function trackedDeliveries(db: Db, scope: { supplierId?: string; rooferId?: string; orderId?: string; orderIds?: Set<string> }, now: number): Promise<TrackedDelivery[]> {
   const today = new Date(now).toISOString().slice(0, 10);
   const list = db.orders.filter((o) => o.fulfilment === "delivery" && o.status !== "cancelled" &&
-    (!scope.supplierId || o.supplierId === scope.supplierId) && (!scope.rooferId || o.rooferId === scope.rooferId) && (!scope.orderId || o.id === scope.orderId) &&
+    (!scope.supplierId || o.supplierId === scope.supplierId) && (!scope.rooferId || o.rooferId === scope.rooferId) && (!scope.orderId || o.id === scope.orderId) && (!scope.orderIds || scope.orderIds.has(o.id)) &&
     (["submitted", "accepted", "picking", "ready", "dispatched"].includes(o.status) || (o.status === "delivered" && (o.podAt ?? o.updatedAt).slice(0, 10) === today)))
     .sort((a, b) => RANK[b.status] - RANK[a.status] || a.neededBy.localeCompare(b.neededBy))
     .slice(0, 60);

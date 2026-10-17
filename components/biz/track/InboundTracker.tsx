@@ -102,6 +102,8 @@ function StageForm({ d, onDone }: { d: InboundDelivery; onDone: () => void }) {
 export function InboundTracker({ initial, canUpdate, yardName }: { initial: InboundDelivery[]; canUpdate: boolean; yardName: string }) {
   const router = useRouter();
   const [data, setData] = useState(initial);
+  const [seen, setSeen] = useState(initial);
+  if (initial !== seen) { setSeen(initial); setData(initial); }
   const [now, setNow] = useState(() => Date.now());
   const [sel, setSel] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "road">("all");

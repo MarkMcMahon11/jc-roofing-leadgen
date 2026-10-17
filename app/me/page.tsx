@@ -10,6 +10,9 @@ import { Factory, ShieldCheck, Truck } from "lucide-react";
 import { findMe } from "@/lib/biz/homeowner";
 import { HomeShell } from "@/components/HomeShell";
 import { DeleteMe, ProfileForm } from "@/components/home/ProfileForm";
+import { homeLive, projectSteps } from "@/lib/biz/hometrack";
+import { ProjectBar } from "@/components/home/ProjectBar";
+import { HomeTracker } from "@/components/home/HomeTracker";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My RoofLink", robots: { index: false } };
@@ -33,6 +36,8 @@ export default async function Me() {
   }
   const reqs = db.serviceRequests.filter((r) => r.homeownerId === me.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const jobs = homeJobs(db, me.id);
+  const now = clock();
+  const live = await homeLive(db, me.id, now);
   const JOB_STATUS: Record<string, [string, string]> = { quoted: ["Survey / quote", "bg-slate-100 text-slate-700"], booked: ["Booked", "bg-blue-50 text-blue-800"], in_progress: ["Work in progress", "bg-warn-tint text-warn"], complete: ["Finished", "bg-good-tint text-good"] };
   const day = (d?: string) => (d ? new Date(d.length === 10 ? `${d}T12:00:00Z` : d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" }) : "");
   return (
@@ -49,12 +54,20 @@ export default async function Me() {
           <li><Link href="/find" className="hero-chip inline-flex min-h-11 items-center rounded-full px-4">+ New request</Link></li>
         </ul>
       </section>
+      {live && (
+        <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 1 } as React.CSSProperties}>
+          <h2 className="flex items-center gap-2 text-lg font-bold"><span className="live-dot" aria-hidden />Live — who&apos;s on the way</h2>
+          <p className="mb-3 mt-0.5 text-sm text-mute">Your roofing crew and material deliveries heading to your home. Updates by itself.</p>
+          <HomeTracker live={live} serverNow={now} />
+        </section>
+      )}
       <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 1 } as React.CSSProperties}>
         <h2 className="text-lg font-bold">My requests</h2>
         {reqs.length ? (
           <ul className="mt-2 divide-y divide-edge/60">
             {reqs.map((r) => {
-              const [label, tone] = STATUS[statusOf(r, clock())];
+              const st = statusOf(r, now);
+              const [label, tone] = STATUS[st];
               const accepted = r.offers.filter((o) => o.status === "accepted").map((o) => db.orgs.find((x) => x.id === o.rooferId)?.short).filter(Boolean);
               return (
                 <li key={r.id}>
@@ -66,6 +79,7 @@ export default async function Me() {
                     <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
                     <ChevronRight size={18} aria-hidden className="text-mute transition-transform group-hover:translate-x-0.5" />
                   </Link>
+                  <div className="pb-3"><ProjectBar steps={projectSteps(db, r, now)} stopped={st === "cancelled" ? "Cancelled" : st === "expired" ? "No roofer could take it — search again" : undefined} /></div>
                 </li>
               );
             })}

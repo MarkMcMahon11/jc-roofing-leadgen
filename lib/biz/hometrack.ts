@@ -1,0 +1,91 @@
+import "server-only";
+// What a homeowner can follow live: each request's progress (sent → accepted → materials → work → finished), the roofing
+// crew driving to their home (estimated from the arrival time the roofer gave, or "on site" once the crew clocks in),
+// and the materials lorries/vans heading to their home. No trade prices or other customers' details.
+import type { Db, Job, ServiceRequest } from "../types";
+import { placeOf } from "./weathermap";
+import { route } from "./routes";
+import { trackedDeliveries, type TrackedDelivery } from "./tracking";
+import { ukAt } from "../urgent";
+import { ymd } from "../format";
+
+export type ProjectStep = { label: string; done: boolean; at?: string; now?: boolean };
+export type CrewTrip = {
+  id: string; roofer: string; color: string; phone: string; reason: string; // "Emergency repair" / "Survey" / "Work starts"
+  from: [number, number]; fromTown: string; home: [number, number];
+  route: [number, number][]; miles: number; minutes: number;
+  arriveAt: number; arrivedAt?: number; // planned arrival; actual = first crew clock-in on the job that day
+};
+export type HomeLive = { home: [number, number]; crews: CrewTrip[]; deliveries: TrackedDelivery[] };
+
+const HOUR = 3_600_000;
+
+/** The request's progress bar. Emergencies: sent → accepted → crew on the way → on site → fixed. Quotes add survey and materials. */
+export function projectSteps(db: Db, req: ServiceRequest, now: number): ProjectStep[] {
+  const offer = req.offers.find((o) => o.status === "accepted");
+  const job = offer?.jobId ? db.jobs.find((j) => j.id === offer.jobId) : undefined;
+  const firstIn = job ? db.timesheets.filter((t) => t.jobId === job.id).map((t) => t.clockIn).sort()[0] : undefined;
+  const orders = job ? db.orders.filter((o) => o.jobId === job.id && o.status !== "cancelled") : [];
+  const delivered = orders.filter((o) => o.status === "delivered" || o.status === "collected");
+  const done = job?.status === "complete";
+  const working = job?.status === "in_progress" || !!firstIn || done;
+  if (req.kind === "emergency") {
+    const visit = offer?.visitAt ? Date.parse(offer.visitAt) : undefined;
+    const steps: ProjectStep[] = [
+      { label: "Sent", done: true, at: req.createdAt },
+      { label: "Roofer accepted", done: !!offer, at: offer?.respondedAt },
+      { label: "Crew on the way", done: working || (!!visit && now >= visit - 90 * 60_000) },
+      { label: "Crew on site", done: working, at: firstIn },
+      { label: "Made safe", done, at: job?.completedAt },
+    ];
+    return mark(steps);
+  }
+  const steps: ProjectStep[] = [
+    { label: "Sent", done: true, at: req.createdAt },
+    { label: "Survey booked", done: !!offer, at: offer?.visitAt },
+    { label: "Materials ordered", done: orders.length > 0, at: orders.map((o) => o.createdAt).sort()[0] },
+    { label: "Materials delivered", done: orders.length > 0 && delivered.length === orders.length, at: delivered.map((o) => o.podAt ?? o.updatedAt).sort().at(-1) },
+    { label: "Work under way", done: working, at: firstIn ?? (job?.startDate && working ? new Date(ukAt(job.startDate, "08:00")).toISOString() : undefined) },
+    { label: "Finished", done, at: job?.completedAt },
+  ];
+  // Labour-only jobs (no materials ordered) skip the materials steps once work has started
+  return mark(working && !orders.length ? steps.filter((x) => !x.label.startsWith("Materials")) : steps);
+}
+/** "Now" goes on the step after the last one done, so it never points backwards. */
+const mark = (s: ProjectStep[]) => { let last = -1; s.forEach((x, i) => { if (x.done) last = i; }); if (last >= 0 && last + 1 < s.length) s[last + 1].now = true; return s; };
+
+/** Live map data for one homeowner (or one of their requests): crews coming today and materials on the way. */
+export async function homeLive(db: Db, homeownerId: string, now: number, onlyRequest?: string): Promise<HomeLive | null> {
+  const reqs = db.serviceRequests.filter((r) => r.homeownerId === homeownerId && (!onlyRequest || r.id === onlyRequest));
+  const me = db.homeowners.find((h) => h.id === homeownerId);
+  if (!me) return null;
+  const homeP = placeOf(me.town, `home-${me.id}`);
+  const home: [number, number] = [homeP.lng, homeP.lat];
+  const today = ymd(now);
+  const crews: CrewTrip[] = [];
+  const jobs: Job[] = [];
+  for (const r of reqs) {
+    for (const o of r.offers.filter((x) => x.status === "accepted" && x.jobId)) {
+      const job = db.jobs.find((j) => j.id === o.jobId);
+      if (!job || job.status === "cancelled") continue;
+      jobs.push(job);
+      const roofer = db.orgs.find((x) => x.id === job.rooferId);
+      if (!roofer || job.status === "complete") continue;
+      // Today's visit: the emergency call-out / survey time the roofer gave, or 08:00 on the first work day
+      let arriveAt: number | undefined, reason = "";
+      if (o.visitAt && ymd(Date.parse(o.visitAt)) === today) { arriveAt = Date.parse(o.visitAt); reason = r.kind === "emergency" ? "Emergency call-out" : "Survey visit"; }
+      else if (job.startDate === today && job.status === "booked") { arriveAt = ukAt(today, "08:00"); reason = "Work starts today"; }
+      if (arriveAt == null) continue;
+      const clockIn = db.timesheets.filter((t) => t.jobId === job.id && t.date === today).map((t) => Date.parse(t.clockIn)).sort()[0];
+      if (!clockIn && now > arriveAt + 6 * HOUR) continue; // stale
+      const from = placeOf(roofer.town, roofer.id);
+      const rt = await route([from.lng, from.lat], home);
+      crews.push({ id: job.id, roofer: roofer.name.replace(" (demo)", ""), color: roofer.color, phone: roofer.phone ?? "", reason, from: [from.lng, from.lat], fromTown: roofer.town, home, route: rt.coords, miles: rt.miles, minutes: rt.minutes, arriveAt, arrivedAt: clockIn });
+    }
+  }
+  const jobIds = new Set(jobs.map((j) => j.id));
+  const orderIds = new Set(db.orders.filter((o) => o.jobId && jobIds.has(o.jobId) && o.fulfilment === "delivery").map((o) => o.id));
+  const deliveries = (orderIds.size ? await trackedDeliveries(db, { orderIds }, now) : [])
+    .map((d) => ({ ...d, site: home, route: d.route.length ? [...d.route.slice(0, -1), home] : d.route })); // end the line at the home pin
+  return { home, crews, deliveries };
+}

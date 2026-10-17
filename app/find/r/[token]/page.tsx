@@ -9,6 +9,9 @@ import { CHOICE_GROUPS, groupsForJob } from "@/lib/biz/homechoices";
 import { findMe } from "@/lib/biz/homeowner";
 import { HomeShell } from "@/components/HomeShell";
 import { AutoRefresh, CancelRequest } from "@/components/home/RequestControls";
+import { homeLive, projectSteps } from "@/lib/biz/hometrack";
+import { ProjectBar } from "@/components/home/ProjectBar";
+import { HomeTracker } from "@/components/home/HomeTracker";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your roofing request — RoofLink D&G", robots: { index: false } };
@@ -25,7 +28,9 @@ export default async function Track({ params, searchParams }: { params: Promise<
   const me = await findMe(db);
   const mine = !!me && me.id === req.homeownerId;
   const accepted = req.offers.filter((o) => o.status === "accepted");
-  const status = statusOf(req, clock());
+  const now = clock();
+  const status = statusOf(req, now);
+  const live = mine && accepted.length ? await homeLive(db, req.homeownerId, now, req.id) : null;
   const head = status === "cancelled" ? "Request cancelled" : status === "expired" ? (req.offers.some((o) => o.status === "sent") ? "No roofer replied in time" : "None of the chosen roofers could take it")
     : accepted.length ? (req.kind === "emergency" ? "A roofer is on the way" : `${accepted.length} survey${accepted.length === 1 ? "" : "s"} booked`) : "Waiting for the roofers to reply";
   return (
@@ -36,7 +41,15 @@ export default async function Track({ params, searchParams }: { params: Promise<
         <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{head}</h1>
         {mine ? <p className="mt-1 text-sm text-mute">{req.address}{req.description ? ` — “${req.description}”` : ""}</p> : <p className="mt-1 text-sm text-mute">Address and details are only shown on the device that sent this request.</p>}
         {status === "open" && !accepted.length && <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold"><span className="live-dot" aria-hidden />This page updates by itself.</p>}
+        <div className="mt-4"><ProjectBar steps={projectSteps(db, req, now).map((x) => (mine ? x : { ...x, at: undefined }))} stopped={status === "cancelled" ? "Cancelled" : status === "expired" ? "No roofer could take it — search again" : undefined} /></div>
       </section>
+      {live && (
+        <section className="surface rise mb-5 p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 text-lg font-bold"><span className="live-dot" aria-hidden />Live map</h2>
+          <p className="mb-3 mt-0.5 text-sm text-mute">{req.kind === "emergency" ? "Your roofer's crew on the way to you — " : ""}crew visits and material deliveries for this job.</p>
+          <HomeTracker live={live} serverNow={now} />
+        </section>
+      )}
 
       <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 1 } as React.CSSProperties}>
         <h2 className="text-lg font-bold">Your roofers</h2>
