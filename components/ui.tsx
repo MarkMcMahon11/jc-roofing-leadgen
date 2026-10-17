@@ -4,10 +4,10 @@ import { STATUS_LABEL } from "@/lib/engine";
 
 export function Card({ title, action, children, className = "" }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 rounded-xl border border-edge bg-card shadow-sm ${className}`}>
+    <section className={`surface min-w-0 ${className}`}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-3 border-b border-edge px-4 py-3">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
+        <header className="flex items-center justify-between gap-3 border-b border-edge/70 px-4 py-3">
+          <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
           {action}
         </header>
       )}
@@ -36,16 +36,21 @@ const STATUS_TONE: Record<OrderStatus, Tone> = {
 };
 export const StatusBadge = ({ s }: { s: OrderStatus }) => <Badge tone={STATUS_TONE[s]}>{STATUS_LABEL[s]}</Badge>;
 
-export function Stat({ label, value, sub, tone, href }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "bad" | "warn" | "good"; href?: string }) {
+export function Stat({ label, value, sub, tone, href, icon, i = 0 }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "bad" | "warn" | "good"; href?: string; icon?: React.ReactNode; i?: number }) {
   const color = tone === "bad" ? "text-bad" : tone === "warn" ? "text-warn" : tone === "good" ? "text-good" : "text-ink";
+  const bar = tone === "bad" ? "bg-bad" : tone === "warn" ? "bg-amber-500" : tone === "good" ? "bg-good" : "bg-brand";
   const body = (
-    <div className="h-full rounded-xl border border-edge bg-card p-4 shadow-sm transition hover:border-slate-400">
-      <div className="text-xs font-medium uppercase tracking-wide text-mute">{label}</div>
-      <div className={`mt-1 truncate text-2xl font-semibold tabular ${color}`}>{value}</div>
+    <div className={`surface rise relative h-full overflow-hidden p-4 ${href ? "lift" : ""}`} style={{ "--i": i } as React.CSSProperties}>
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-[3px] ${bar} opacity-80`} />
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">
+        {icon && <span aria-hidden className={`grid size-6 place-items-center rounded-md bg-brand-tint ${color === "text-ink" ? "text-brand" : color}`}>{icon}</span>}
+        <span className="min-w-0 leading-tight">{label}</span>
+      </div>
+      <div className={`mt-2 truncate text-3xl font-bold tracking-tight tabular ${color}`}>{value}</div>
       {sub && <div className="mt-0.5 text-xs text-mute">{sub}</div>}
     </div>
   );
-  return href ? <Link href={href} className="block">{body}</Link> : body;
+  return href ? <Link href={href} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-brand">{body}</Link> : body;
 }
 
 export const Empty = ({ children }: { children: React.ReactNode }) => <p className="py-6 text-center text-sm text-mute">{children}</p>;

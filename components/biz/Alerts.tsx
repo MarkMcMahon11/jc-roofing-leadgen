@@ -1,27 +1,69 @@
 import Link from "next/link";
-import { Card } from "../ui";
+import { AlertTriangle, Bell, Camera, ClipboardCheck, Clock, CloudRain, HardHat, PackageCheck, PackageSearch, PackageX, Phone, PoundSterling, ShieldAlert, Truck, ChevronRight } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 export type Alert = { text: string; href: string; level: "info" | "action" | "warning" };
 
-/** The "needs attention today" list on a roofing company's dashboard, from every feature. */
+/** A picture for each kind of alert, worked out from its wording and link (no emoji). */
+function iconFor(a: Alert): LucideIcon {
+  const t = a.text.toLowerCase();
+  if (/not accepted|waiting for/.test(t)) return Clock;
+  if (/running low|will be short|materials/.test(t)) return HardHat;
+  if (/out of stock|nothing ordered/.test(t)) return PackageX;
+  if (/purchase order|approve & order|reorder/.test(t)) return ClipboardCheck;
+  if (/photo|still out on the van/.test(t)) return Camera;
+  if (/manufacturer delivery|book it in|lorry|on the road/.test(t)) return PackageCheck;
+  if (/ready to load|van|deliver/.test(t)) return Truck;
+  if (/not picked|pick/.test(t)) return PackageSearch;
+  if (/collection|call/.test(t)) return Phone;
+  if (/invoice|overdue|cis|paid|£/.test(t)) return PoundSterling;
+  if (/rams|scaffold|asbestos|card|insurance|safety/.test(t)) return ShieldAlert;
+  if (/rain|wind|ice|hail|weather|frost/.test(t)) return CloudRain;
+  if (/problem|declined|cracked|short/.test(t)) return AlertTriangle;
+  return Bell;
+}
+const clean = (t: string) => t.replace(/^[^\p{L}\p{N}]+/u, ""); // drop leading emoji / symbols — the icon does that job
+
+const LEVEL = {
+  warning: { rail: "bg-bad", chip: "bg-bad-tint text-bad", label: "Urgent" },
+  action: { rail: "bg-amber-500", chip: "bg-warn-tint text-warn", label: "To do" },
+  info: { rail: "bg-slate-400", chip: "bg-slate-100 text-slate-700", label: "FYI" },
+} as const;
+
+/** The "needs attention" list on every dashboard: most urgent first, each row opens the place to fix it. */
 export function Alerts({ alerts }: { alerts: Alert[] }) {
   if (!alerts.length) return null;
   const order = { warning: 0, action: 1, info: 2 } as const;
   const sorted = [...alerts].sort((a, b) => order[a.level] - order[b.level]);
+  const count = (l: Alert["level"]) => alerts.filter((a) => a.level === l).length;
   return (
-    <Card title={`Needs attention (${alerts.length})`} className="mb-5">
-      <ul className="-mx-4 divide-y divide-edge">
-        {sorted.slice(0, 12).map((a, i) => (
-          <li key={i}>
-            <Link href={a.href} className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm hover:bg-slate-50">
-              <span className={`size-2.5 shrink-0 rounded-full ${a.level === "warning" ? "bg-bad" : a.level === "action" ? "bg-amber-500" : "bg-slate-400"}`} />
-              <span className="min-w-0 flex-1">{a.text}</span>
-              <span className="text-brand">→</span>
-            </Link>
-          </li>
-        ))}
+    <section className="surface mb-5 min-w-0">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge/70 px-4 py-3">
+        <h2 className="text-[15px] font-semibold tracking-tight">Needs attention</h2>
+        <span className="tabular text-sm text-mute">{alerts.length}</span>
+        <span className="ml-auto flex flex-wrap gap-1.5">
+          {(["warning", "action", "info"] as const).filter((l) => count(l)).map((l) => (
+            <span key={l} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${LEVEL[l].chip}`}>{count(l)} {LEVEL[l].label.toLowerCase()}</span>
+          ))}
+        </span>
+      </header>
+      <ul className="divide-y divide-edge/60 py-1">
+        {sorted.slice(0, 12).map((a, i) => {
+          const Icon = iconFor(a);
+          return (
+            <li key={i} className="rise" style={{ "--i": i } as React.CSSProperties}>
+              <Link href={a.href} className="group relative flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-brand-tint/50 focus-visible:bg-brand-tint/50 focus-visible:outline-none">
+                <span aria-hidden className={`absolute inset-y-2 left-0 w-[3px] rounded-r-full ${LEVEL[a.level].rail}`} />
+                <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-lg ${LEVEL[a.level].chip}`}><Icon size={16} strokeWidth={2.2} /></span>
+                <span className="min-w-0 flex-1 leading-snug">{clean(a.text)}</span>
+                <span className="sr-only">{LEVEL[a.level].label}</span>
+                <ChevronRight aria-hidden size={18} className="shrink-0 text-mute transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+              </Link>
+            </li>
+          );
+        })}
       </ul>
-      {sorted.length > 12 && <p className="mt-2 text-xs text-mute">+{sorted.length - 12} more</p>}
-    </Card>
+      {sorted.length > 12 && <p className="px-4 pb-3 text-xs text-mute">+{sorted.length - 12} more</p>}
+    </section>
   );
 }

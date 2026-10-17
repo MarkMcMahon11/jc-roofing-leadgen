@@ -21,6 +21,8 @@ import { runAutomationsNow } from "@/lib/biz/job-actions";
 import { canManage, customerOf, jobsOf } from "@/lib/biz/common";
 import { sitesRunningLow, withoutPrices } from "@/lib/biz/sitematerials";
 import { SitesLowCard } from "@/components/biz/SitesLowCard";
+import { DashHero } from "@/components/DashHero";
+import { ROLE_LABEL } from "@/lib/auth-labels";
 
 export default async function RooferHome() {
   const { db, org, user } = await requireMe("roofer");
@@ -57,10 +59,17 @@ export default async function RooferHome() {
   const whatsNew = db.notifications.filter((n) => n.orgId === org.id && n.href.startsWith("/r/guide") && !n.readBy.includes(user.id)).length;
 
   const top = (
+    <>
+    <DashHero now={now} company={org.name} role={ROLE_LABEL[user.role]} chips={[
+      { label: `${onSite.length} on site now`, href: "/r/jobs?s=in_progress" },
+      { label: `${weekAhead.length} starting this week`, href: "/r/schedule" },
+      ...(lowSites.length ? [{ label: `${lowSites.length} site${lowSites.length === 1 ? "" : "s"} running low`, href: "/r/jobs", tone: "warn" as const }] : []),
+      { label: `${arriving.length} deliveries today/tomorrow`, href: "/r/deliveries" },
+    ]} />
     <div className="mb-5 flex flex-wrap items-center gap-3">
-      <h1 className="text-2xl font-bold">{user.role === "crew" ? "Today" : "Dashboard"}</h1>
       <div className="ml-auto flex flex-wrap gap-2">{mgr && <ActButton action={runAutomationsNow} className={btnGhost}>Run today&apos;s automations</ActButton>}<Link href="/r/orders/new" className={btnPrimary}>+ Order materials</Link></div>
     </div>
+    </>
   );
 
   if (user.role === "crew") {

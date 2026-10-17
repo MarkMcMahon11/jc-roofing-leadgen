@@ -15,6 +15,9 @@ import { Alerts } from "@/components/biz/Alerts";
 import { ComingInCard } from "@/components/biz/track/ComingInCard";
 import { customerSitesLow } from "@/lib/biz/sitematerials";
 import { CustomerSitesCard } from "@/components/biz/CustomerSitesCard";
+import { DashHero } from "@/components/DashHero";
+import { ROLE_LABEL } from "@/lib/auth-labels";
+import { AlertTriangle, ClipboardList, Inbox, PackageX, PoundSterling, Truck } from "lucide-react";
 
 export default async function SupplierHome() {
   const me = await requireMe("supplier");
@@ -41,7 +44,16 @@ export default async function SupplierHome() {
     .filter((o) => (o.status === "delivered" || o.status === "collected" || o.status === "dispatched") && Date.parse(o.updatedAt) > now - 7 * DAY)
     .reduce((s, o) => s + orderValue(o, db.products), 0);
 
-  const greeting = <h1 className="mb-4 text-2xl font-bold">Good {(() => { const h = Number(new Date(now).toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" })); return h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"; })()}</h1>;
+  const lorries = db.purchaseOrders.filter((p) => p.supplierId === org.id && p.status === "sent" && (p.stage === "on_the_way" || p.expectedAt === today)).length;
+  const greeting = (
+    <DashHero now={now} company={org.name} role={ROLE_LABEL[user.role]} chips={[
+      { label: `${fresh.length} new order${fresh.length === 1 ? "" : "s"}${late ? ` · ${late} waiting` : ""}`, href: "/s/orders", tone: late ? "bad" : undefined },
+      { label: `${dueToday.length} due today`, href: "/s/orders", tone: dueToday.length ? "warn" : undefined },
+      { label: `${outNow.length} out on the vans`, href: "/s/deliveries" },
+      ...(lorries ? [{ label: `${lorries} lorr${lorries === 1 ? "y" : "ies"} arriving`, href: "/s/deliveries#in" }] : []),
+      ...(user.role === "manager" ? [{ label: `${gbp(weekSales)} sold this week`, href: "/s/sales" }] : []),
+    ]} />
+  );
   const alerts = supplierAlerts(db, org.id, now).filter((a) => !a.roles || a.roles.includes(user.role));
   const hello = <>{greeting}<Alerts alerts={alerts} /></>;
 
@@ -138,9 +150,9 @@ export default async function SupplierHome() {
     <>
       {hello}
       {outItems.length > 0 && (
-        <div className="mb-5 rounded-xl border border-red-200 bg-bad-tint p-4">
+        <div className="surface rise mb-5 border-red-300/60 p-4" style={{ boxShadow: "0 0 0 1px color-mix(in srgb, var(--color-bad) 25%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--color-bad) 55%, transparent)" }}>
           <div className="flex flex-wrap items-start gap-2">
-            <div className="flex-1 font-semibold text-bad">Out of stock: {outItems.length} item{outItems.length === 1 ? "" : "s"}</div>
+            <div className="flex flex-1 items-center gap-2 font-semibold text-bad"><span className="grid size-8 place-items-center rounded-lg bg-bad-tint"><PackageX size={16} aria-hidden /></span>Out of stock: {outItems.length} item{outItems.length === 1 ? "" : "s"}</div>
             {outItems.some((s) => !s.onOrder && !s.drafted) && <OrderAgainButton lines={outItems.filter((s) => !s.onOrder && !s.drafted).map(againLine)} manager label={`Order all ${outItems.filter((s) => !s.onOrder && !s.drafted).length} not on order`} />}
           </div>
           <ul className="mt-1 space-y-1 text-sm">
@@ -151,12 +163,12 @@ export default async function SupplierHome() {
         </div>
       )}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="New orders" value={fresh.length} tone={late ? "bad" : undefined} sub={late ? `${late} not accepted ${ACCEPT_ALERT_MIN}+ min` : "all seen"} href="/s/orders" />
-        <Stat label="Due today" value={dueToday.length} tone={dueToday.length ? "warn" : undefined} sub="not yet out of the yard" href="/s/orders" />
-        <Stat label="Out for delivery" value={outNow.length} href="/s/deliveries" />
-        <Stat label="Low / out of stock" value={low.length} tone={low.length ? "warn" : "good"} href="/s/reorder" />
-        <Stat label="Problems" value={problems.length} tone={problems.length ? "bad" : "good"} />
-        <Stat label="Sales, 7 days" value={gbp(weekSales)} href="/s/sales" />
+        <Stat i={0} icon={<Inbox size={14} />} label="New orders" value={fresh.length} tone={late ? "bad" : undefined} sub={late ? `${late} not accepted ${ACCEPT_ALERT_MIN}+ min` : "all seen"} href="/s/orders" />
+        <Stat i={1} icon={<ClipboardList size={14} />} label="Due today" value={dueToday.length} tone={dueToday.length ? "warn" : undefined} sub="not yet out of the yard" href="/s/orders" />
+        <Stat i={2} icon={<Truck size={14} />} label="Out for delivery" value={outNow.length} href="/s/deliveries" />
+        <Stat i={3} icon={<PackageX size={14} />} label="Low / out of stock" value={low.length} tone={low.length ? "warn" : "good"} href="/s/reorder" />
+        <Stat i={4} icon={<AlertTriangle size={14} />} label="Problems" value={problems.length} tone={problems.length ? "bad" : "good"} />
+        <Stat i={5} icon={<PoundSterling size={14} />} label="Sales, 7 days" value={gbp(weekSales)} href="/s/sales" />
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">

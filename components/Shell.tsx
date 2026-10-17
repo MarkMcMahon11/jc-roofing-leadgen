@@ -60,10 +60,10 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const base = org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin";
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-black/10 text-white print:hidden" style={{ background: org.color }}>
+      <header className="sticky top-0 z-30 border-b border-white/10 text-white print:hidden" style={{ background: `linear-gradient(180deg, rgba(255,255,255,0.10), rgba(0,0,0,0.14)), ${org.color}`, boxShadow: "0 1px 0 rgba(255,255,255,0.12) inset, 0 10px 30px -18px rgba(0,0,0,0.6)" }}>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link href={base} className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/15 text-sm font-bold">{org.short.slice(0, 2).toUpperCase()}</span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 text-sm font-bold ring-1 ring-white/25 shadow-inner">{org.short.slice(0, 2).toUpperCase()}</span>
             <span className="min-w-0">
               <span className="block truncate text-[15px] font-semibold leading-tight">{org.name}</span>
               <span className="block truncate text-xs text-white/80">{ROLE_LABEL[user.role]}</span>
