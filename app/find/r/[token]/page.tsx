@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CheckCircle2, Circle, Clock, Phone, XCircle } from "lucide-react";
 import { getDb } from "@/lib/store";
+import { clock } from "@/lib/format";
 import { jobTypeLabel, statusOf } from "@/lib/biz/marketplace";
+import { CHOICE_GROUPS, groupsForJob } from "@/lib/biz/homechoices";
 import { findMe } from "@/lib/biz/homeowner";
 import { HomeShell } from "@/components/HomeShell";
 import { AutoRefresh, CancelRequest } from "@/components/home/RequestControls";
@@ -14,15 +16,16 @@ export const metadata: Metadata = { title: "Your roofing request — RoofLink D&
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 
 /** Private tracking page (the link is the key): where the request has got to and who's coming. */
-export default async function Track({ params }: { params: Promise<{ token: string }> }) {
+export default async function Track({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { token } = await params;
+  const saved = (await searchParams).saved === "1";
   const db = await getDb();
   const req = db.serviceRequests.find((r) => r.token === token);
   if (!req || req.homeownerId === "deleted") notFound();
   const me = await findMe(db);
   const mine = !!me && me.id === req.homeownerId;
   const accepted = req.offers.filter((o) => o.status === "accepted");
-  const status = statusOf(req, Date.now());
+  const status = statusOf(req, clock());
   const head = status === "cancelled" ? "Request cancelled" : status === "expired" ? (req.offers.some((o) => o.status === "sent") ? "No roofer replied in time" : "None of the chosen roofers could take it")
     : accepted.length ? (req.kind === "emergency" ? "A roofer is on the way" : `${accepted.length} survey${accepted.length === 1 ? "" : "s"} booked`) : "Waiting for the roofers to reply";
   return (
@@ -60,7 +63,24 @@ export default async function Track({ params }: { params: Promise<{ token: strin
         </ul>
       </section>
 
-      <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 2 } as React.CSSProperties}>
+      {mine && status !== "cancelled" && groupsForJob(req.jobType).length > 0 && (
+        <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 2 } as React.CSSProperties}>
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="min-w-0 flex-1 basis-60">
+              <h2 className="text-lg font-bold">Your materials</h2>
+              {saved && <p className="text-sm font-semibold text-good">✓ Saved — your roofer can see your choices.</p>}
+              {req.materialChoices?.length ? (
+                <ul className="mt-1 space-y-0.5 text-sm">{req.materialChoices.map((c) => <li key={c.group}><span className="text-mute">{CHOICE_GROUPS.find((g) => g.id === c.group)?.label}:</span> <b>{db.products.find((p) => p.sku === c.sku)?.name ?? c.sku}</b></li>)}</ul>
+              ) : <p className="mt-1 text-sm text-mute">Pick the slates, ridge, underlay and more from what local suppliers stock — or leave it to your roofer.</p>}
+            </div>
+            {req.materialsOrderedAt
+              ? <p className="text-sm font-semibold text-good">✓ Ordered by your roofer — see Job history in My RoofLink</p>
+              : <Link href={`/find/r/${token}/materials`} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">{req.materialChoices?.length ? "Change materials" : "Choose your materials"}</Link>}
+          </div>
+        </section>
+      )}
+
+      <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 3 } as React.CSSProperties}>
         <h2 className="text-lg font-bold">What&apos;s happened</h2>
         <ol className="mt-2 space-y-2 text-sm">
           {[...req.timeline].reverse().map((t, i) => <li key={i} className="flex gap-3"><span className="w-36 shrink-0 tabular text-mute">{when(t.at)}</span><span>{t.text}</span></li>)}

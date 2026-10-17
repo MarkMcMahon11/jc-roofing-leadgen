@@ -84,13 +84,31 @@ export function draftOrders(short: SiteLine[], offers: Map<string, Offer[]>, roo
     if (!list.length) continue;
     const ranked = rankOffers(list, l.short).sort((a, b) => {
       const ea = a.left >= l.short ? 0 : 1, eb = b.left >= l.short ? 0 : 1;
-      return ea - eb || (score.get(b.supplierId) ?? 0) - (score.get(a.supplierId) ?? 0);
+      return ea - eb || Number(b.trusted) - Number(a.trusted) || (score.get(b.supplierId) ?? 0) - (score.get(a.supplierId) ?? 0);
     });
-    const best = ranked[0];
-    const d = bySupplier.get(best.supplierId) ?? { supplierId: best.supplierId, supplier: best.short, color: best.color, trusted: best.trusted, miles: best.miles, lines: [], total: 0 };
-    d.lines.push({ sku: l.sku, name: l.name, unit: best.unit || l.unit, qty: l.short, price: best.price, inStock: best.left >= l.short });
-    d.total = Math.round((d.total + best.price * l.short) * 100) / 100;
-    bySupplier.set(best.supplierId, d);
+    // One supplier if anyone has enough; otherwise buy what's in stock from each supplier in turn (nearest/trusted first)
+    const plan: { o: Offer; qty: number; inStock: boolean }[] = [];
+    if (ranked[0].left >= l.short || !ranked.some((o) => o.left > 0)) plan.push({ o: ranked[0], qty: l.short, inStock: ranked[0].left >= l.short });
+    else {
+      let need = l.short;
+      for (const o of [...ranked].filter((x) => x.left > 0).sort((a, b) => Number(b.trusted) - Number(a.trusted) || (a.miles ?? 999) - (b.miles ?? 999))) {
+        if (need <= 0) break;
+        const take = Math.min(need, o.left);
+        plan.push({ o, qty: take, inStock: true });
+        need -= take;
+      }
+      if (need > 0) { // the rest waits on whichever supplier has stock arriving soonest
+        const next = [...ranked].filter((x) => x.nextIn?.eta).sort((a, b) => (a.nextIn!.eta ?? "9").localeCompare(b.nextIn!.eta ?? "9"))[0] ?? ranked[0];
+        plan.push({ o: next, qty: need, inStock: false });
+      }
+    }
+    for (const { o, qty, inStock } of plan) {
+      const d = bySupplier.get(o.supplierId) ?? { supplierId: o.supplierId, supplier: o.short, color: o.color, trusted: o.trusted, miles: o.miles, lines: [], total: 0 };
+      const same = d.lines.find((x) => x.sku === l.sku);
+      if (same) { same.qty += qty; same.inStock = same.inStock && inStock; } else d.lines.push({ sku: l.sku, name: l.name, unit: o.unit || l.unit, qty, price: o.price, inStock });
+      d.total = Math.round((d.total + o.price * qty) * 100) / 100;
+      bySupplier.set(o.supplierId, d);
+    }
   }
   void roofer;
   return [...bySupplier.values()].sort((a, b) => b.lines.length - a.lines.length);

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
+import { DemoSwitcher } from "./DemoSwitcher";
+import { demoMode } from "@/lib/session";
 
 /** Header + frame for the homeowner side ("Find a verified roofer"). */
 export function HomeShell({ children, active }: { children: React.ReactNode; active?: "find" | "me" }) {
@@ -22,7 +24,12 @@ export function HomeShell({ children, active }: { children: React.ReactNode; act
           <ThemeToggle />
         </div>
       </header>
-      <div className="border-b border-amber-300/50 bg-warn-tint px-4 py-1.5 text-center text-xs font-semibold text-warn">Demo · sample roofers and data — no real requests are sent yet</div>
+      <div className="border-b border-amber-200 bg-amber-50 text-xs text-amber-900 print:hidden">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-1.5">
+          {demoMode() && <DemoSwitcher current="home" />}
+          <span className="font-semibold">Demo · sample roofers and data — no real requests are sent yet</span>
+        </div>
+      </div>
       <main className="mx-auto max-w-5xl px-4 pb-24 pt-6">{children}</main>
       <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs text-mute">
         <Link href="/legal" className="inline-flex min-h-10 items-center underline">Privacy protected · Legal &amp; privacy</Link> · Roofers are listed for their record of finished work on RoofLink — never because they paid.

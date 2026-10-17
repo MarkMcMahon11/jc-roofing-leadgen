@@ -160,6 +160,7 @@ export type Customer = {
   id: string; rooferId: string; name: string; phone: string; email: string; address: string; town: string;
   createdAt: string; builtBefore2000?: boolean; // older buildings need an asbestos check before work
   remindersOff?: boolean; // customer opted out of yearly reminders / storm alerts
+  homeownerId?: string; // linked RoofLink homeowner (came through "Find a verified roofer")
 };
 
 export type JobType = "reslate" | "retile" | "repair" | "flat" | "gutters" | "chimney" | "leadwork" | "insurance";
@@ -190,6 +191,7 @@ export type Job = {
   log?: { at: string; by: string; text: string; ref?: string }[]; // job history: deliveries and other events, newest last
   materials?: { sku: string; qty: number }[]; // planned materials for the whole job (default: worked out from the job type and size)
   materialsBy?: { name: string; at: string }; // who last set the materials list by hand
+  requestId?: string; // the homeowner's request this job came from (their material choices live there)
   notes: string;
 };
 
@@ -256,4 +258,7 @@ export type ServiceRequest = {
   status: "open" | "accepted" | "cancelled" | "expired";
   offers: RequestOffer[];
   timeline: { at: string; text: string }[];
+  materialChoices?: { group: string; sku: string }[]; // the homeowner's picks ("let my roofer decide" = no entry)
+  choicesAt?: string;
+  materialsOrderedAt?: string; // the roofer approved and ordered them — no more changes in the app after this
 };

@@ -156,14 +156,14 @@ export async function acceptRequest(requestId: string, visitAt: string): Promise
     if (req.status === "open" && !isLive(req, Date.parse(now))) no(req.kind === "emergency" ? "This emergency is over 2 hours old and has lapsed." : "This request is over a week old and has lapsed.");
     if (offer.status !== "sent") no(offer.status === "withdrawn" ? "Another roofer already took this emergency." : "You've already answered this enquiry.");
     const h = db.homeowners.find((x) => x.id === req.homeownerId) ?? no("The homeowner has removed their details.");
-    const c: Customer = { id: nextId(db, "c"), rooferId: org.id, name: h.name, phone: h.phone, email: h.email, address: req.address, town: req.town, createdAt: now };
+    const c: Customer = { id: nextId(db, "c"), rooferId: org.id, name: h.name, phone: h.phone, email: h.email, address: req.address, town: req.town, createdAt: now, homeownerId: h.id };
     db.customers.push(c);
     const n = Math.max(300, ...db.jobs.filter((j) => j.rooferId === org.id).map((j) => Number(j.ref.match(/-(\d+)$/)?.[1] ?? 0))) + 1;
     const job: Job = {
       id: nextId(db, "j"), rooferId: org.id, customerId: c.id, ref: `${org.id.slice(0, 3).toUpperCase()}-${n}`, title: jobTypeLabel(req.jobType), type: req.jobType,
-      status: "quoted", address: req.address, town: req.town, quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: now, photos: [],
+      requestId: req.id, status: "quoted", address: req.address, town: req.town, quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: now, photos: [],
       notes: `${req.kind === "emergency" ? "EMERGENCY — " : ""}From Find a verified roofer: ${req.description}`.slice(0, 2000),
-      log: [{ at: now, by: user.id, text: `Enquiry accepted by ${user.name} — ${req.kind === "emergency" ? "crew arriving" : "survey"} ${new Date(t).toISOString()}` }],
+      log: [{ at: now, by: user.id, text: `Enquiry accepted by ${user.name} — ${req.kind === "emergency" ? "crew arriving" : "survey"} ${new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}` }],
     };
     db.jobs.push(job);
     Object.assign(offer, { status: "accepted", respondedAt: now, visitAt: new Date(t).toISOString(), jobId: job.id });
@@ -191,4 +191,35 @@ export async function declineRequest(requestId: string, reason: string): Promise
       req.timeline.push({ at: now, text: "None of the chosen roofers could take it — search again to send it to others" });
     }
   });
+}
+
+/** Homeowner: save their material picks for a request. If a roofer has already accepted, they're told. */
+export async function saveMaterialChoices(token: string, choices: { group: string; sku: string }[]): Promise<Result> {
+  if (typeof token !== "string" || !Array.isArray(choices) || choices.length > 10) return fail("Invalid request.");
+  const { CHOICE_GROUPS } = await import("./homechoices");
+  const k = await myKey();
+  const r = await mutateDb((db) => {
+    const h = db.homeowners.find((x) => x.key === k);
+    const req = db.serviceRequests.find((x) => x.token === token);
+    if (!req || !h || req.homeownerId !== h.id) return "Only the person who sent this request can choose its materials.";
+    if (req.status === "cancelled") return "This request was cancelled.";
+    if (req.materialsOrderedAt) return "Your roofer has already ordered your materials — call them if you want to change anything.";
+    const clean: { group: string; sku: string }[] = [];
+    for (const c of choices) {
+      const g = CHOICE_GROUPS.find((x) => x.id === c?.group);
+      if (!g || typeof c.sku !== "string") return "Unknown choice.";
+      const p = db.products.find((x) => x.sku === c.sku && x.active);
+      if (!p || !g.categories.includes(p.category) || (g.skus && !g.skus.includes(p.sku))) return "That product isn't available for this.";
+      if (!clean.some((x) => x.group === g.id)) clean.push({ group: g.id, sku: c.sku });
+    }
+    const now = new Date().toISOString();
+    req.materialChoices = clean;
+    req.choicesAt = now;
+    req.timeline.push({ at: now, text: clean.length ? `You chose your materials (${clean.length})` : "You left the materials to your roofer" });
+    for (const o of req.offers.filter((x) => x.status === "accepted")) {
+      notify(db, o.rooferId, `The homeowner in ${req.town} chose their materials for ${jobTypeLabel(req.jobType)} — check and approve the order on the job.`, o.jobId ? `/r/jobs/${o.jobId}#choices` : "/r/enquiries", "action", ["owner", "office"]);
+    }
+    return "";
+  });
+  return r ? fail(r) : { ok: true };
 }

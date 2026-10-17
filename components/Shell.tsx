@@ -5,6 +5,7 @@ import { demoMode } from "@/lib/session";
 import { ROLE_LABEL, type Me } from "@/lib/auth";
 import { NavLinks } from "./NavLinks";
 import { ThemeToggle } from "./ThemeToggle";
+import { DemoSwitcher } from "./DemoSwitcher";
 import { ReminderPopup } from "./ReminderPopup";
 import { Toast } from "./Toast";
 import { remindersNow } from "@/lib/reminders";
@@ -88,6 +89,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
       {demoMode() && (
         <div className="border-b border-amber-200 bg-amber-50 text-xs text-amber-900 print:hidden">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
+            <DemoSwitcher current={org.id} />
             {org.kind !== "platform" && <Link href={org.kind === "supplier" ? "/demo/suppliers" : "/demo/roofers"} className="inline-flex min-h-10 items-center font-semibold underline">← All {org.kind === "supplier" ? "suppliers" : "roofing companies"}</Link>}
             <span className="font-medium">Demo · sample data</span>
             {db.users.filter((u) => u.orgId === org.id).length > 1 && (

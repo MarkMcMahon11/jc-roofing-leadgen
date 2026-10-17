@@ -95,3 +95,51 @@ export async function setJobMaterials(jobId: string, lines: { sku: string; qty: 
     job.log = [...(job.log ?? []), { at: now, by: user.id, text: merged.size ? `Materials list updated by ${user.name} (${merged.size} items)` : `Materials list reset to the suggested list by ${user.name}` }].slice(-200);
   });
 }
+
+/**
+ * Owner / office: approve the homeowner's material choices — swaps them into the job's materials list and orders
+ * everything still needed from the nearest/trusted supplier with stock (split across suppliers if one hasn't enough).
+ * Suppliers get the orders as normal and deliver to the site.
+ */
+export async function approveHomeownerMaterials(jobId: string): Promise<Result> {
+  if (typeof jobId !== "string") return fail("Invalid request.");
+  const { planWithChoices } = await import("./homechoices");
+  const { siteLines, draftOrders } = await import("./sitematerials");
+  const { offersFor } = await import("../views");
+  let ids: string[] = [];
+  const r = await act((db, { user, org }, now) => {
+    ids = []; // the write can be retried — start clean each time
+    if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can approve and order materials.");
+    const job = db.jobs.find((j) => j.id === jobId && j.rooferId === org.id) ?? no("Job not found.");
+    if (job.status === "complete" || job.status === "cancelled") no("This job is finished.");
+    const req = job.requestId ? db.serviceRequests.find((x) => x.id === job.requestId) : undefined;
+    if (!req?.materialChoices?.length) no("The homeowner hasn't chosen materials for this job.");
+    const before = siteLines(db, job);
+    const { plan, changes } = planWithChoices(db, job.materials?.length ? job.materials : before.map((l) => ({ sku: l.sku, qty: l.needed })), req!.materialChoices!);
+    const already = changes.filter((c) => c.from && before.some((l) => l.sku === c.from && l.delivered + l.coming > 0));
+    if (already.length) no(`${already.map((c) => c.group).join(", ")} is already ordered for this job — change or cancel that order first, then approve.`);
+    job.materials = plan;
+    job.materialsBy = { name: `${user.name} (homeowner's choices)`, at: now };
+    const short = siteLines(db, job).filter((l) => l.short > 0);
+    if (!short.length) no("Everything on the list is already delivered or on its way.");
+    const t = Date.parse(now);
+    const ymdUK = (x: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(x);
+    const tomorrow = ymdUK(t + 86_400_000);
+    const dayBefore = job.startDate ? new Date(Date.parse(`${job.startDate}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : tomorrow;
+    const neededBy = dayBefore < tomorrow ? tomorrow : dayBefore;
+    for (const d of draftOrders(short, offersFor(db, org, t), org)) {
+      const supplier = db.orgs.find((o) => o.id === d.supplierId && o.kind === "supplier");
+      if (!supplier) continue;
+      ids.push(insertOrder(db, user, org, supplier, {
+        rooferId: org.id, jobId: job.id, channel: "app", jobRef: `${job.ref} ${job.title}`.slice(0, 80), siteAddress: job.address,
+        fulfilment: "delivery", neededBy, window: "am", lines: d.lines.map((l) => ({ sku: l.sku, qty: l.qty })),
+        notes: `Homeowner's chosen materials — approved by ${user.name}.`,
+      }, now, "Homeowner's chosen materials — approved and ordered").id);
+    }
+    if (!ids.length) no("No supplier on the network sells these items right now.");
+    req!.materialsOrderedAt = now;
+    req!.timeline.push({ at: now, text: `${org.short} approved your materials and ordered them (${ids.length} deliver${ids.length === 1 ? "y" : "ies"} to your property)` });
+  });
+  if (!r.ok) { ids = []; return r; }
+  return { ok: true, id: ids.join(", ") };
+}

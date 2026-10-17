@@ -15,6 +15,8 @@ import { JobProfit } from "@/components/biz/time/JobProfit";
 import { JobWeather } from "@/components/biz/weather/JobWeather";
 import { materialsPlan, networkCatalog, siteLines, siteStatus, suggestedPlan, withoutPrices } from "@/lib/biz/sitematerials";
 import { MaterialsEditor } from "@/components/biz/MaterialsEditor";
+import { choicesForJob } from "@/lib/biz/homechoices";
+import { HomeownerChoicesCard } from "@/components/biz/HomeownerChoicesCard";
 import { RestockPanel } from "@/components/biz/RestockPanel";
 import { SiteMaterialsTable } from "@/components/biz/SiteMaterials";
 import { clock } from "@/lib/format";
@@ -76,6 +78,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               ) : <p className="text-sm text-mute">No deliveries for this job yet. Use “Order materials” to send one to the site.</p>;
             })()}
           </Card>
+          {(() => { const c = job.status !== "complete" && job.status !== "cancelled" ? choicesForJob(db, job.id) : null; return c ? <HomeownerChoicesCard jobId={job.id} c={c} canApprove={mgr} /> : null; })()}
           <Card title="Site materials" action={<Link href={`/r/jobs/${job.id}/restock`} className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Full list →</Link>}>
             <div id="materials" className="scroll-mt-40" />
             {site ? <div className="mb-3"><RestockPanel s={site} canApprove={mgr} showPrices={mgr} /></div>

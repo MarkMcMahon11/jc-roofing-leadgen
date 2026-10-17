@@ -2,8 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ChevronRight } from "lucide-react";
 import { getDb } from "@/lib/store";
+import { clock } from "@/lib/format";
 import { TOWN_NAMES } from "@/lib/geo";
 import { jobTypeLabel, statusOf } from "@/lib/biz/marketplace";
+import { homeJobs } from "@/lib/biz/homechoices";
+import { Factory, ShieldCheck, Truck } from "lucide-react";
 import { findMe } from "@/lib/biz/homeowner";
 import { HomeShell } from "@/components/HomeShell";
 import { DeleteMe, ProfileForm } from "@/components/home/ProfileForm";
@@ -29,6 +32,9 @@ export default async function Me() {
     );
   }
   const reqs = db.serviceRequests.filter((r) => r.homeownerId === me.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const jobs = homeJobs(db, me.id);
+  const JOB_STATUS: Record<string, [string, string]> = { quoted: ["Survey / quote", "bg-slate-100 text-slate-700"], booked: ["Booked", "bg-blue-50 text-blue-800"], in_progress: ["Work in progress", "bg-warn-tint text-warn"], complete: ["Finished", "bg-good-tint text-good"] };
+  const day = (d?: string) => (d ? new Date(d.length === 10 ? `${d}T12:00:00Z` : d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" }) : "");
   return (
     <HomeShell active="me">
       <section className="hero rise mb-5 px-5 py-6 sm:px-8">
@@ -48,7 +54,7 @@ export default async function Me() {
         {reqs.length ? (
           <ul className="mt-2 divide-y divide-edge/60">
             {reqs.map((r) => {
-              const [label, tone] = STATUS[statusOf(r, Date.now())];
+              const [label, tone] = STATUS[statusOf(r, clock())];
               const accepted = r.offers.filter((o) => o.status === "accepted").map((o) => db.orgs.find((x) => x.id === o.rooferId)?.short).filter(Boolean);
               return (
                 <li key={r.id}>
@@ -67,10 +73,49 @@ export default async function Me() {
         ) : <p className="mt-2 text-sm text-mute">No requests yet.</p>}
       </section>
       <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 2 } as React.CSSProperties}>
+        <h2 className="text-lg font-bold">Job history</h2>
+        <p className="mt-0.5 text-sm text-mute">Every job a RoofLink roofer has done at your home, and where each material came from.</p>
+        {jobs.length ? (
+          <ul className="mt-3 space-y-3">
+            {jobs.map((j) => {
+              const [label, tone] = JOB_STATUS[j.status] ?? [j.status, "bg-slate-100 text-slate-700"];
+              return (
+                <li key={j.jobId} className="rounded-2xl border border-edge p-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl text-xs font-bold text-white" style={{ background: j.color }}>{j.roofer.slice(0, 2).toUpperCase()}</span>
+                    <span className="min-w-0 flex-1 basis-40"><b className="whitespace-nowrap">{j.title}</b> <span className="text-mute">· {j.roofer} · <span className="whitespace-nowrap">{j.ref}</span></span><span className="block text-xs text-mute">{j.completedAt ? `Finished ${day(j.completedAt)}` : j.startDate ? `Starts ${day(j.startDate)}` : "Date to be agreed"}</span></span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
+                  </div>
+                  {j.guaranteeYears && <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-good"><ShieldCheck size={15} aria-hidden />{j.guaranteeYears}-year guarantee</p>}
+                  {j.materials.length > 0 ? (
+                    <ul className="mt-2 space-y-1.5 text-sm">
+                      {j.materials.map((m, i) => (
+                        <li key={i} className="rounded-xl bg-brand-tint/40 px-3 py-2">
+                          <b className="tabular">{m.qty.toLocaleString("en-GB")}</b> {m.name}
+                          <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-mute">
+                            <span className="inline-flex items-center gap-1"><Truck size={13} aria-hidden className="shrink-0" />from {m.supplier}, {m.supplierTown}{m.status === "delivered" || m.status === "collected" ? ` · delivered ${day(m.at)}` : " · on its way"}</span>
+                            {m.maker && <span className="inline-flex items-center gap-1"><Factory size={13} aria-hidden className="shrink-0" />made by {m.maker}{m.origin ? ` — ${m.origin}` : ""}</span>}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="mt-2 text-sm text-mute">No materials ordered for this job yet.</p>}
+                  <div className="mt-2 flex flex-wrap gap-2 text-sm">
+                    {j.requestToken && j.status !== "complete" && <Link href={`/find/r/${j.requestToken}/materials`} className="inline-flex min-h-10 items-center rounded-xl border border-edge px-3 font-semibold">Choose materials</Link>}
+                    {j.reportToken && <Link href={`/report/${j.reportToken}`} className="inline-flex min-h-10 items-center rounded-xl border border-edge px-3 font-semibold">Job report &amp; guarantee</Link>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="mt-3 text-sm text-mute">Once a roofer accepts one of your requests, the job — and every material delivered to your home — appears here.</p>}
+      </section>
+
+      <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 3 } as React.CSSProperties}>
         <h2 className="mb-3 text-lg font-bold">My details</h2>
         <ProfileForm towns={TOWN_NAMES} initial={{ name: me.name, phone: me.phone, email: me.email, address: me.address, town: me.town, marketing: !!me.marketing }} />
       </section>
-      <section className="surface rise p-4 sm:p-5" style={{ "--i": 3 } as React.CSSProperties}>
+      <section className="surface rise p-4 sm:p-5" style={{ "--i": 4 } as React.CSSProperties}>
         <h2 className="text-lg font-bold">My data</h2>
         <p className="mt-1 text-sm text-mute">Your details are only shared with the roofers you choose. Deleting removes your profile and requests from RoofLink; a roofer who already accepted a job keeps your contact details in their own customer records to do the work — ask them directly if you want those removed.</p>
         <div className="mt-3"><DeleteMe /></div>
