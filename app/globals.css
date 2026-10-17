@@ -159,12 +159,15 @@ body {
 .hero-chip { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.22); backdrop-filter: blur(6px); } /* dark glass keeps white text above 4.5:1 */
 .live-dot { position: relative; width: 8px; height: 8px; border-radius: 9999px; background: #4ade80; }
 .live-dot::after { content: ""; position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid #4ade80; opacity: 0; animation: live-ping 2s ease-out infinite; }
+/* Vehicles on the live maps: a soft sonar ring so moving vans/lorries read as "live" */
+.rl-moving::before { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 9999px; background: rgba(20,130,107,0.35); z-index: -1; pointer-events: none; animation: rl-sonar 1.8s ease-out infinite; }
+@keyframes rl-sonar { 0% { transform: scale(0.45); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
 @keyframes live-ping { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(1.6); opacity: 0; } }
 /* Entrance: rows and tiles rise in, staggered by --i */
 .rise { animation: rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .rise, .live-dot::after { animation: none; }
+  .rise, .live-dot::after, .rl-moving::before { animation: none; }
   .lift, .lift:hover { transition: none; transform: none; }
 }
 @media print { .hero { color: #000; background: none; box-shadow: none; } .hero::after { display: none; } }

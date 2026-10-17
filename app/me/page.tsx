@@ -79,7 +79,7 @@ export default async function Me() {
                     <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
                     <ChevronRight size={18} aria-hidden className="text-mute transition-transform group-hover:translate-x-0.5" />
                   </Link>
-                  <div className="pb-3"><ProjectBar steps={projectSteps(db, r, now)} stopped={st === "cancelled" ? "Cancelled" : st === "expired" ? "No roofer could take it — search again" : undefined} /></div>
+                  <div className="pb-3"><ProjectBar steps={projectSteps(db, r, now, live)} stopped={st === "cancelled" ? "Cancelled" : st === "expired" ? "No roofer could take it — search again" : undefined} /></div>
                 </li>
               );
             })}

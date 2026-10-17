@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import type { Map as MlMap, Marker as MlMarker, GeoJSONSource } from "maplibre-gl";
 import type { InboundDelivery } from "@/lib/biz/inbound";
 import { setInboundStage } from "@/lib/biz/inbound-actions";
-import { along } from "./Tracker";
+import { addFxLayers, along, runFx, type FxTrip } from "./liveFx";
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 // Same text on the server and in every browser (toLocaleDateString punctuation differs between engines).
@@ -132,6 +132,7 @@ export function InboundTracker({ initial, canUpdate, yardName }: { initial: Inbo
         map.addSource("routes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({ id: "routes-casing", type: "line", source: "routes", paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.8 }, layout: { "line-cap": "round", "line-join": "round" } });
         map.addLayer({ id: "routes", type: "line", source: "routes", paint: { "line-color": ["get", "color"], "line-width": ["case", ["get", "sel"], 6, 4], "line-dasharray": ["case", ["get", "moving"], ["literal", [1, 0]], ["literal", [2, 1.5]]], "line-opacity": ["case", ["get", "moving"], 1, 0.6] }, layout: { "line-cap": "round", "line-join": "round" } });
+        addFxLayers(map);
         map.addSource("pins", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({ id: "depots", type: "circle", source: "pins", filter: ["==", ["get", "kind"], "depot"], paint: { "circle-radius": 8, "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
         map.addLayer({ id: "yard", type: "circle", source: "pins", filter: ["==", ["get", "kind"], "yard"], paint: { "circle-radius": 11, "circle-color": "#0f766e", "circle-stroke-color": "#fff", "circle-stroke-width": 3 } });
@@ -199,15 +200,25 @@ export function InboundTracker({ initial, canUpdate, yardName }: { initial: Inbo
           el.type = "button";
           el.setAttribute("aria-label", `Lorry for ${d.id} from ${d.vendor}`);
           el.onclick = () => setSel(d.id);
-          m = new ml.Marker({ element: el, anchor: i % 2 ? "top" : "bottom", offset: [0, i % 2 ? 4 : -4] }).setLngLat(w.pos).addTo(map);
+          m = new ml.Marker({ element: el, subpixelPositioning: true, anchor: i % 2 ? "top" : "bottom", offset: [0, i % 2 ? 4 : -4] }).setLngLat(w.pos).addTo(map);
           lorries.current.set(d.id, m);
         }
-        m.setLngLat(w.pos);
         m.getElement().innerHTML = `<div class="flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ring-white ${d.id === sel ? "scale-110" : ""}" style="background:${d.color}">${d.mode === "sea" ? "🚢" : "🚛"} ${d.vendor}</div>`;
       }
       for (const [id, m] of lorries.current) if (!live.has(id)) { m.remove(); lorries.current.delete(id); }
     })();
   }, [shown, now, ready, sel]);
+
+  // Live-run animation: lorries glide along the road, road ahead marches towards the yard
+  const fxTrips = useRef<FxTrip[]>([]);
+  useEffect(() => {
+    fxTrips.current = shown.filter((d) => d.stage === "on_the_way").map((d) => ({ id: d.id, color: d.color, route: d.route, at: (t: number) => lorryAt(d, t) }));
+  });
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    return runFx(map, () => fxTrips.current, () => lorries.current);
+  }, [ready]);
 
   useEffect(() => {
     const map = mapRef.current;

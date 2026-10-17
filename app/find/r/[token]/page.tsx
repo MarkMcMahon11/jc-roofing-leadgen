@@ -41,7 +41,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
         <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{head}</h1>
         {mine ? <p className="mt-1 text-sm text-mute">{req.address}{req.description ? ` — “${req.description}”` : ""}</p> : <p className="mt-1 text-sm text-mute">Address and details are only shown on the device that sent this request.</p>}
         {status === "open" && !accepted.length && <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold"><span className="live-dot" aria-hidden />This page updates by itself.</p>}
-        <div className="mt-4"><ProjectBar steps={projectSteps(db, req, now).map((x) => (mine ? x : { ...x, at: undefined }))} stopped={status === "cancelled" ? "Cancelled" : status === "expired" ? "No roofer could take it — search again" : undefined} /></div>
+        <div className="mt-4"><ProjectBar steps={projectSteps(db, req, now, live).map((x) => (mine ? x : { ...x, at: undefined }))} stopped={status === "cancelled" ? "Cancelled" : status === "expired" ? "No roofer could take it — search again" : undefined} /></div>
       </section>
       {live && (
         <section className="surface rise mb-5 p-4 sm:p-5">

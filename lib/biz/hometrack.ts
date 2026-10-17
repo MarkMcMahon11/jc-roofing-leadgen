@@ -21,7 +21,7 @@ export type HomeLive = { home: [number, number]; crews: CrewTrip[]; deliveries: 
 const HOUR = 3_600_000;
 
 /** The request's progress bar. Emergencies: sent → accepted → crew on the way → on site → fixed. Quotes add survey and materials. */
-export function projectSteps(db: Db, req: ServiceRequest, now: number): ProjectStep[] {
+export function projectSteps(db: Db, req: ServiceRequest, now: number, live?: HomeLive | null): ProjectStep[] {
   const offer = req.offers.find((o) => o.status === "accepted");
   const job = offer?.jobId ? db.jobs.find((j) => j.id === offer.jobId) : undefined;
   const firstIn = job ? db.timesheets.filter((t) => t.jobId === job.id).map((t) => t.clockIn).sort()[0] : undefined;
@@ -34,7 +34,8 @@ export function projectSteps(db: Db, req: ServiceRequest, now: number): ProjectS
     const steps: ProjectStep[] = [
       { label: "Sent", done: true, at: req.createdAt },
       { label: "Roofer accepted", done: !!offer, at: offer?.respondedAt },
-      { label: "Crew on the way", done: working || (!!visit && now >= visit - 90 * 60_000) },
+      // Same moment the map starts moving the crew: arrival time minus the drive (falls back to the arrival time itself)
+      { label: "Crew on the way", done: working || (!!visit && now >= crewLeaves(live, job?.id, visit)) },
       { label: "Crew on site", done: working, at: firstIn },
       { label: "Made safe", done, at: job?.completedAt },
     ];
@@ -52,6 +53,10 @@ export function projectSteps(db: Db, req: ServiceRequest, now: number): ProjectS
   return mark(working && !orders.length ? steps.filter((x) => !x.label.startsWith("Materials")) : steps);
 }
 /** "Now" goes on the step after the last one done, so it never points backwards. */
+const crewLeaves = (live: HomeLive | null | undefined, jobId: string | undefined, visit: number) => {
+  const c = live?.crews.find((x) => x.id === jobId);
+  return c ? c.arriveAt - Math.max(5, c.minutes) * 60_000 : visit;
+};
 const mark = (s: ProjectStep[]) => { let last = -1; s.forEach((x, i) => { if (x.done) last = i; }); if (last >= 0 && last + 1 < s.length) s[last + 1].now = true; return s; };
 
 /** Live map data for one homeowner (or one of their requests): crews coming today and materials on the way. */

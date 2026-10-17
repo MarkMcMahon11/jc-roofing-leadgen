@@ -5,30 +5,12 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MlMap, Marker as MlMarker, GeoJSONSource } from "maplibre-gl";
 import type { TrackedDelivery } from "@/lib/biz/tracking";
+import { addFxLayers, along, runFx, type FxTrip } from "./liveFx";
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 const DAY = 86_400_000;
 
-/** Point along a polyline at fraction f (0–1). */
-export function along(coords: [number, number][], f: number): [number, number] {
-  if (coords.length < 2) return coords[0];
-  const seg: number[] = [];
-  let total = 0;
-  for (let i = 1; i < coords.length; i++) {
-    const d = Math.hypot(coords[i][0] - coords[i - 1][0], (coords[i][1] - coords[i - 1][1]) * 1.7);
-    seg.push(d);
-    total += d;
-  }
-  let target = Math.max(0, Math.min(1, f)) * total;
-  for (let i = 0; i < seg.length; i++) {
-    if (target <= seg[i]) {
-      const t = seg[i] ? target / seg[i] : 0;
-      return [coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t, coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t];
-    }
-    target -= seg[i];
-  }
-  return coords[coords.length - 1];
-}
+export { along };
 
 export type Where = { pos: [number, number] | null; progress: number; eta?: number; label: string; source: "gps" | "estimate" | "demo" | "none" };
 
@@ -128,6 +110,7 @@ export function Tracker({ initial, side, single = false, compact = false }: { in
         map.addSource("routes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({ id: "routes-casing", type: "line", source: "routes", paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.8 }, layout: { "line-cap": "round", "line-join": "round" } });
         map.addLayer({ id: "routes", type: "line", source: "routes", paint: { "line-color": ["get", "color"], "line-width": ["case", ["get", "sel"], 6, 4], "line-dasharray": ["case", ["get", "done"], ["literal", [1, 0]], ["literal", [2, 1.2]]] }, layout: { "line-cap": "round", "line-join": "round" } });
+        addFxLayers(map);
         map.addSource("pins", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({ id: "sites", type: "circle", source: "pins", filter: ["==", ["get", "kind"], "site"], paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
         map.addLayer({ id: "yards", type: "circle", source: "pins", filter: ["==", ["get", "kind"], "yard"], paint: { "circle-radius": 10, "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 3 } });
@@ -196,15 +179,25 @@ export function Tracker({ initial, side, single = false, compact = false }: { in
           el.type = "button";
           el.setAttribute("aria-label", `Van for ${d.id}`);
           el.onclick = () => setSel(d.id);
-          m = new ml.Marker({ element: el }).setLngLat(w.pos).addTo(map);
+          m = new ml.Marker({ element: el, subpixelPositioning: true }).setLngLat(w.pos).addTo(map);
           vans.current.set(d.id, m);
         }
-        m.setLngLat(w.pos);
         m.getElement().innerHTML = `<div class="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ring-white ${d.id === sel ? "scale-110" : ""}" style="background:${d.supplier.color}">🚚 ${d.van ?? d.id}${w.source === "gps" ? " · GPS" : ""}</div>`;
       }
       for (const [id, m] of vans.current) if (!live.has(id)) { m.remove(); vans.current.delete(id); }
     })();
   }, [shown, now, ready, sel]);
+
+  // Live-run animation: vans glide, road ahead marches, a light pulse runs to the site
+  const fxTrips = useRef<FxTrip[]>([]);
+  useEffect(() => {
+    fxTrips.current = shown.filter((d) => d.status === "dispatched").map((d) => ({ id: d.id, color: side === "supplier" ? d.roofer.color : d.supplier.color, route: d.route, at: (t: number) => whereIs(d, t) }));
+  });
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    return runFx(map, () => fxTrips.current, () => vans.current);
+  }, [ready]);
 
   // Zoom to the selected delivery
   useEffect(() => {

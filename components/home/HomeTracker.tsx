@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Map as MlMap, Marker as MlMarker, GeoJSONSource } from "maplibre-gl";
 import type { CrewTrip, HomeLive } from "@/lib/biz/hometrack";
 import type { TrackedDelivery } from "@/lib/biz/tracking";
-import { along, DeliveryStatusBar, whereIs } from "@/components/biz/track/Tracker";
+import { DeliveryStatusBar, whereIs } from "@/components/biz/track/Tracker";
+import { addFxLayers, along, runFx, type FxTrip } from "@/components/biz/track/liveFx";
 import { useRefreshOnChange } from "@/components/useRefreshOnChange";
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
@@ -91,6 +92,7 @@ export function HomeTracker({ live, serverNow }: { live: HomeLive; serverNow: nu
         map.addSource("routes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({ id: "routes-casing", type: "line", source: "routes", paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.85 }, layout: { "line-cap": "round", "line-join": "round" } });
         map.addLayer({ id: "routes", type: "line", source: "routes", paint: { "line-color": ["get", "color"], "line-width": 4, "line-dasharray": [2, 1.2] }, layout: { "line-cap": "round", "line-join": "round" } });
+        addFxLayers(map);
         const el = document.createElement("div");
         el.textContent = "🏠"; el.title = "Your home"; el.style.cssText = "font-size:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))";
         new ml.Marker({ element: el }).setLngLat(live.home).addTo(map);
@@ -135,15 +137,28 @@ export function HomeTracker({ live, serverNow }: { live: HomeLive; serverNow: nu
           const el = document.createElement("div");
           el.textContent = v.icon;
           el.style.cssText = `display:grid;place-items:center;width:34px;height:34px;border-radius:9999px;background:#fff;border:3px solid ${v.color};font-size:17px;box-shadow:0 2px 6px rgba(0,0,0,.35)`;
-          m = new ml.Marker({ element: el }).setLngLat(v.pos).addTo(map);
+          m = new ml.Marker({ element: el, subpixelPositioning: true }).setLngLat(v.pos).addTo(map);
           marks.current.set(k, m);
         }
-        m.setLngLat(v.pos);
         m.getElement().title = v.title;
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- crews/vans are derived from live + now
   }, [ready, now, live]);
+
+  // Live-run animation: crew van and material vans glide, the road ahead marches towards the house
+  const fxTrips = useRef<FxTrip[]>([]);
+  useEffect(() => {
+    fxTrips.current = [
+      ...crews.map((c) => ({ id: `c${c.id}`, color: c.color, route: c.route, at: (t: number) => { const w = crewWhere(c, t); return w.stage === 1 ? { pos: w.pos, progress: w.progress } : { pos: null, progress: 0 }; } })),
+      ...vans.filter((d) => d.status === "dispatched").map((d) => ({ id: `d${d.id}`, color: d.supplier.color, route: d.route, at: (t: number) => { const w = whereIs(d, t); return { pos: w.pos, progress: w.progress }; } })),
+    ];
+  });
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    return runFx(map, () => fxTrips.current, () => marks.current);
+  }, [ready]);
 
   const nothing = !crews.length && !vans.length;
   return (
