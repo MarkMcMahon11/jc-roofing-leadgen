@@ -3,9 +3,18 @@ import { ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { DemoSwitcher } from "./DemoSwitcher";
 import { demoMode } from "@/lib/session";
+import { getDb } from "@/lib/store";
+import { findMe } from "@/lib/biz/homeowner";
+import { homeEvents, homeLive } from "@/lib/biz/hometrack";
+import { clock } from "@/lib/format";
+import { HomeNotices } from "./home/HomeNotices";
 
 /** Header + frame for the homeowner side ("Find a verified roofer"). */
-export function HomeShell({ children, active }: { children: React.ReactNode; active?: "find" | "me" }) {
+export async function HomeShell({ children, active }: { children: React.ReactNode; active?: "find" | "me" }) {
+  // Pop-up updates for the homeowner on this device (roofer accepted, materials, crew on the way…)
+  const db = await getDb();
+  const me = await findMe(db);
+  const events = me ? homeEvents(db, me.id, await homeLive(db, me.id, clock())) : [];
   const tab = (href: string, label: string, on: boolean) => (
     <Link href={href} aria-current={on ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold transition ${on ? "bg-white/20 text-white" : "text-white/80 hover:text-white"}`}>{label}</Link>
   );
@@ -31,6 +40,7 @@ export function HomeShell({ children, active }: { children: React.ReactNode; act
         </div>
       </div>
       <main className="mx-auto max-w-5xl px-4 pb-24 pt-6">{children}</main>
+      {me && <HomeNotices events={events} homeownerId={me.id} />}
       <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs text-mute">
         <Link href="/legal" className="inline-flex min-h-10 items-center underline">Privacy protected · Legal &amp; privacy</Link> · Roofers are listed for their record of finished work on RoofLink — never because they paid.
       </footer>

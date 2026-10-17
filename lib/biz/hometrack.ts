@@ -89,3 +89,41 @@ export async function homeLive(db: Db, homeownerId: string, now: number, onlyReq
     .map((d) => ({ ...d, site: home, route: d.route.length ? [...d.route.slice(0, -1), home] : d.route })); // end the line at the home pin
   return { home, crews, deliveries };
 }
+
+export type HomeEvent = { key: string; at: number; icon: string; title: string; text: string; href: string };
+const clockUK = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const whenUK = (t: number) => new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+
+/**
+ * Everything that moved on a homeowner's jobs, for pop-up notifications: roofer accepted, materials ordered / on the
+ * way / delivered, crew on the way (can be a future time — the browser shows it when the time comes), crew arrived,
+ * job finished. Only this homeowner's own requests; no prices.
+ */
+export function homeEvents(db: Db, homeownerId: string, live: HomeLive | null): HomeEvent[] {
+  const out: HomeEvent[] = [];
+  const short = (id: string) => db.orgs.find((o) => o.id === id)?.short ?? "Your roofer";
+  for (const r of db.serviceRequests.filter((x) => x.homeownerId === homeownerId)) {
+    const href = `/find/r/${r.token}`;
+    for (const o of r.offers.filter((x) => x.status === "accepted")) {
+      const who = short(o.rooferId);
+      if (o.respondedAt) out.push({ key: `acc|${r.id}|${o.rooferId}`, at: Date.parse(o.respondedAt), icon: "✅", title: `${who} accepted your ${r.kind === "emergency" ? "emergency call" : "request"}`, text: o.visitAt ? (r.kind === "emergency" ? `A crew is expected about ${clockUK(Date.parse(o.visitAt))}.` : `Survey booked for ${whenUK(Date.parse(o.visitAt))}.`) : "They'll be in touch to arrange a time.", href });
+      const job = o.jobId ? db.jobs.find((j) => j.id === o.jobId) : undefined;
+      if (!job) continue;
+      for (const ord of db.orders.filter((x) => x.jobId === job.id && x.status !== "cancelled")) {
+        const sup = short(ord.supplierId);
+        out.push({ key: `mat|${ord.id}`, at: Date.parse(ord.createdAt), icon: "📦", title: "Materials ordered", text: `${who} ordered materials for your roof from ${sup}.`, href: "/me" });
+        const left = [...ord.events].reverse().find((e) => e.kind === "dispatched")?.at;
+        if (left && ord.fulfilment === "delivery") out.push({ key: `van|${ord.id}`, at: Date.parse(left), icon: "🚚", title: "Materials on the way", text: `${sup}'s van has left with your materials — watch it on the live map.`, href: "/me" });
+        if (ord.status === "delivered" || ord.status === "collected") out.push({ key: `del|${ord.id}`, at: Date.parse(ord.podAt ?? ord.updatedAt), icon: "📍", title: ord.status === "delivered" ? "Materials delivered" : "Materials collected", text: `Your materials from ${sup} ${ord.status === "delivered" ? "have arrived" : "were collected by your roofer"}.`, href: "/me" });
+      }
+      if (job.status === "complete" && job.completedAt) out.push({ key: `done|${job.id}`, at: Date.parse(job.completedAt), icon: "🎉", title: "Job finished", text: `${who} has finished the work${job.guarantee ? ` — your ${job.guarantee.years}-year guarantee is in My RoofLink` : ""}.`, href: "/me" });
+    }
+  }
+  for (const c of live?.crews ?? []) {
+    const day = new Date(c.arriveAt).toISOString().slice(0, 10);
+    const leave = c.arriveAt - Math.max(5, c.minutes) * 60_000;
+    out.push({ key: `crew|${c.id}|${day}`, at: leave, icon: "🛠️", title: `${c.roofer} crew is on the way`, text: `${c.reason} — arriving about ${clockUK(c.arriveAt)}. Follow them on the live map.`, href: "/me" });
+    if (c.arrivedAt) out.push({ key: `site|${c.id}|${day}`, at: c.arrivedAt, icon: "👷", title: "Crew has arrived", text: `${c.roofer} arrived at ${clockUK(c.arrivedAt)}.`, href: "/me" });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
