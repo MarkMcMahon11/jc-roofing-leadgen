@@ -10,7 +10,8 @@ import { Factory, ShieldCheck, Truck } from "lucide-react";
 import { findMe } from "@/lib/biz/homeowner";
 import { HomeShell } from "@/components/HomeShell";
 import { DeleteMe, ProfileForm } from "@/components/home/ProfileForm";
-import { homeLive, projectSteps } from "@/lib/biz/hometrack";
+import { homeLive, projectSteps, rooferPhases } from "@/lib/biz/hometrack";
+import { RooferLiveStatus } from "@/components/home/RooferLiveStatus";
 import { ProjectBar } from "@/components/home/ProjectBar";
 import { HomeTracker } from "@/components/home/HomeTracker";
 
@@ -81,6 +82,7 @@ export default async function Me() {
                     <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
                     <ChevronRight size={18} aria-hidden className="text-mute transition-transform group-hover:translate-x-0.5" />
                   </Link>
+                  {(() => { const lead = r.offers.find((o) => o.outcome === "chosen") ?? (r.kind === "emergency" ? r.offers.find((o) => o.status === "accepted") : undefined); const ph = lead ? rooferPhases(db, r, lead, live) : []; return ph.length ? <div className="-mt-1 pb-2"><RooferLiveStatus phases={ph} serverNow={now} /></div> : null; })()}
                   <div className="pb-3"><ProjectBar steps={projectSteps(db, r, now, live)} stopped={st === "cancelled" ? "Cancelled" : st === "expired" ? "No roofer could take it — search again" : undefined} /></div>
                 </li>
               );

@@ -143,3 +143,40 @@ export function homeEvents(db: Db, homeownerId: string, live: HomeLive | null): 
   }
   return out.sort((a, b) => a.at - b.at);
 }
+
+export type Phase = { from: number; icon: string; text: string; tone: "good" | "warn" | "bad" | "mute"; live: boolean };
+
+/**
+ * The live status line for a roofer the homeowner booked: each phase starts at a time (some in the future, e.g. the crew
+ * setting off), and the page shows whichever is current — on the way, on site, made safe / finished.
+ */
+export function rooferPhases(db: Db, req: ServiceRequest, offer: ServiceRequest["offers"][number], live: HomeLive | null): Phase[] {
+  const job = offer.jobId ? db.jobs.find((j) => j.id === offer.jobId) : undefined;
+  if (!job || job.status === "cancelled") return [];
+  const names = job.crewIds.map((id) => db.workers.find((w) => w.id === id)?.name.split(" ")[0]).filter(Boolean);
+  const crew = names.length ? names.join(" & ") : "the crew";
+  const trip = live?.crews.find((c) => c.id === job.id);
+  const firstIn = db.timesheets.filter((t) => t.jobId === job.id).map((t) => Date.parse(t.clockIn)).sort()[0];
+  const out: Phase[] = [];
+  const at = (iso?: string) => (iso ? Date.parse(iso) : NaN);
+  if (req.kind === "emergency") {
+    const visit = at(offer.visitAt);
+    out.push({ from: 0, icon: "✓", text: `Coming out — expected ${whenUK(visit)}`, tone: "good", live: false });
+    const leave = trip ? trip.arriveAt - Math.max(5, trip.minutes) * 60_000 : visit - 30 * 60_000;
+    if (!Number.isNaN(leave)) out.push({ from: leave, icon: "🚐", text: `On the way — ${crew} arriving about ${clockUK(trip?.arriveAt ?? visit)}`, tone: "warn", live: true });
+    const co = job.callout;
+    const arrived = at(co?.arrivedAt) || firstIn;
+    if (arrived) out.push({ from: arrived, icon: "👷", text: `On site since ${clockUK(arrived)} — ${crew} ${names.length > 1 ? "are" : "is"} working on it`, tone: "warn", live: true });
+    if (co?.madeSafeAt && !co.homeownerIssue) out.push({ from: at(co.madeSafeAt), icon: "✅", text: co.followUp ? `Made safe at ${clockUK(at(co.madeSafeAt))} — temporary fix, they'll quote for the permanent repair` : `Made safe at ${clockUK(at(co.madeSafeAt))} — job done`, tone: "good", live: false });
+    if (co?.homeownerIssue) out.push({ from: at(co.homeownerIssue.at), icon: "⚠️", text: "Coming back to sort it — they've been alerted", tone: "bad", live: true });
+    if (co?.homeownerOkAt) out.push({ from: at(co.homeownerOkAt), icon: "👍", text: `Sorted — you confirmed at ${clockUK(at(co.homeownerOkAt))}`, tone: "good", live: false });
+  } else {
+    if (offer.outcome !== "chosen") return [];
+    out.push({ from: 0, icon: "✓", text: "You chose them — they'll confirm the start date", tone: "good", live: false });
+    if (job.startDate && job.status !== "quoted") out.push({ from: at(req.chosenAt) || 1, icon: "📅", text: `Booked — starts ${shortDay(job.startDate)}`, tone: "good", live: false });
+    if (trip) out.push({ from: trip.arriveAt - Math.max(5, trip.minutes) * 60_000, icon: "🚐", text: `On the way — ${crew} arriving about ${clockUK(trip.arriveAt)}`, tone: "warn", live: true });
+    if (job.status === "in_progress" || job.status === "complete") out.push({ from: firstIn || at(job.startDate ? `${job.startDate}T07:00:00Z` : undefined) || 2, icon: "👷", text: `Work under way${firstIn ? ` — on site since ${clockUK(firstIn)}` : ""}`, tone: "warn", live: true });
+    if (job.status === "complete") out.push({ from: at(job.completedAt) || 3, icon: "✅", text: `Finished ${job.completedAt ? whenUK(at(job.completedAt)) : ""}${job.guarantee ? ` — ${job.guarantee.years}-year guarantee` : ""}`, tone: "good", live: false });
+  }
+  return out.sort((a, b) => a.from - b.from);
+}

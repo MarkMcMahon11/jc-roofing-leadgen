@@ -9,7 +9,8 @@ import { CHOICE_GROUPS, groupsForJob } from "@/lib/biz/homechoices";
 import { findMe } from "@/lib/biz/homeowner";
 import { HomeShell } from "@/components/HomeShell";
 import { AutoRefresh, CancelRequest } from "@/components/home/RequestControls";
-import { homeLive, projectSteps } from "@/lib/biz/hometrack";
+import { homeLive, projectSteps, rooferPhases } from "@/lib/biz/hometrack";
+import { RooferLiveStatus } from "@/components/home/RooferLiveStatus";
 import { ProjectBar } from "@/components/home/ProjectBar";
 import { HomeTracker } from "@/components/home/HomeTracker";
 import { QuoteCompare } from "@/components/home/QuoteCompare";
@@ -123,10 +124,12 @@ export default async function Track({ params, searchParams }: { params: Promise<
                 <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold text-white" style={{ background: r?.color }}>{r?.short.slice(0, 2).toUpperCase()}</span>
                 <div className="min-w-0 flex-1 basis-56">
                   <b className="block">{r?.name.replace(" (demo)", "")}</b>
+                  {(() => { const ph = mine ? rooferPhases(db, req, o, live) : []; return ph.length ? <RooferLiveStatus phases={ph} serverNow={now} /> : (
                   <p className={`mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold ${o.status === "accepted" ? "text-good" : o.status === "declined" ? "text-bad" : "text-mute"}`}>
                     <Icon size={16} aria-hidden />
                     {o.outcome === "chosen" ? "✓ You chose them" : o.outcome === "not_chosen" ? "Not chosen" : o.status === "accepted" ? (req.kind === "emergency" ? `Coming out — expected ${when(o.visitAt!)}` : o.quote ? (mine ? `Quote sent — £${o.quote.price.toLocaleString("en-GB")}` : "Quote sent") : o.visitAt ? `Survey booked — ${when(o.visitAt)}, quote to follow` : "Preparing a quote") : o.status === "sent" ? "Hasn't replied yet" : o.status === "declined" ? `Can't take it (${o.reason})` : "Not needed — another roofer took it"}
                   </p>
+                  ); })()}
                   {o.status === "accepted" && o.outcome !== "not_chosen" && mine && r && (r.phone
                     ? <p className="mt-1 text-sm">Their number: <b className="select-all tabular">{r.phone}</b> <a href={`tel:${r.phone.replace(/\s/g, "")}`} className="ml-1 inline-flex items-center gap-1 font-semibold text-brand"><Phone size={14} aria-hidden />Call</a></p>
                     : <p className="mt-1 text-sm text-mute">They&apos;ll call you on the number you gave.</p>)}
