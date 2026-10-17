@@ -10,8 +10,9 @@ import { TOWN_NAMES } from "../geo";
 import { LEGAL_VERSION } from "../legal";
 import { canManage } from "./common";
 import { deletePhoto, savePhoto, stripJpegMeta } from "../photos";
-import { isLive, JOB_TYPES, jobTypeLabel, matchRoofers, MAX_REQUEST_PHOTOS, type RooferMatch } from "./marketplace";
-import type { Customer, Job, JobType, ServiceRequest } from "../types";
+import { checkQuote, exVat, quoteLive, shortDay, type QuoteInput } from "./quotes";
+import { awaitingAnswer, isLive, JOB_TYPES, jobTypeLabel, matchRoofers, MAX_REQUEST_PHOTOS, type RooferMatch } from "./marketplace";
+import type { Customer, Db, Job, JobType, Org, RequestOffer, ServiceRequest, User } from "../types";
 
 const COOKIE = "rl_home";
 const key = () => randomBytes(24).toString("base64url");
@@ -93,17 +94,34 @@ export async function cancelRequest(token: string): Promise<Result> {
     const h = db.homeowners.find((x) => x.key === k);
     const req = db.serviceRequests.find((x) => x.token === token);
     if (!req || !h || req.homeownerId !== h.id) return "Only the person who sent this request can cancel it.";
-    if (req.status !== "open") return req.status === "cancelled" ? "Already cancelled." : "A roofer has already been booked — call them to cancel.";
+    if (req.status === "cancelled") return "Already cancelled.";
+    // Quote requests can be cancelled while quotes are coming in; once a roofer is chosen (or for a booked emergency) call them
+    if (req.status !== "open" && !(req.kind === "quote" && req.status === "accepted" && !req.chosenAt)) return "A roofer has already been booked — call them to cancel.";
     const now = new Date().toISOString();
     req.status = "cancelled";
     req.timeline.push({ at: now, text: "Cancelled by you" });
     for (const o of req.offers) {
       if (o.status === "sent" || o.status === "accepted") notify(db, o.rooferId, `Enquiry cancelled by the homeowner: ${jobTypeLabel(req.jobType)} in ${req.town}`, "/r/enquiries", "info", ["owner", "office"]);
       if (o.status === "sent") o.status = "withdrawn";
+      if (o.status === "accepted") releaseRoofer(db, o, now, "The homeowner cancelled their request — job closed, nothing more to do");
     }
     return "";
   });
   return r ? fail(r) : { ok: true };
+}
+
+/**
+ * A roofer is out of the running (homeowner chose someone else, or cancelled): close their draft job and remove the
+ * homeowner's contact details from their records, unless that customer has other live work with them.
+ */
+function releaseRoofer(db: Db, offer: RequestOffer, now: string, why: string) {
+  const j = db.jobs.find((x) => x.id === offer.jobId);
+  if (!j || (j.status !== "quoted" && j.status !== "booked")) return;
+  Object.assign(j, { status: "cancelled", crewIds: [], notes: why });
+  j.log = [...(j.log ?? []), { at: now, by: "homeowner", text: why }];
+  const c = db.customers.find((x) => x.id === j.customerId);
+  if (c && !db.jobs.some((x) => x.customerId === c.id && x.id !== j.id && x.status !== "cancelled"))
+    Object.assign(c, { name: "Homeowner (chose another roofer)", phone: "", email: "", address: "", homeownerId: undefined, remindersOff: true });
 }
 
 /** Homeowner: update their details. */
@@ -141,6 +159,23 @@ export async function deleteMyData(): Promise<Result> {
   return ok ? { ok: true } : fail("Nothing to delete on this device.");
 }
 
+/** Accepting an enquiry: the homeowner becomes this roofer's customer, with a quoted job in their Jobs list. */
+function openJob(db: Db, req: ServiceRequest, offer: RequestOffer, org: Org, user: User, now: string, logText: string): Job {
+  const h = db.homeowners.find((x) => x.id === req.homeownerId) ?? no("The homeowner has removed their details.");
+  const c: Customer = { id: nextId(db, "c"), rooferId: org.id, name: h.name, phone: h.phone, email: h.email, address: req.address, town: req.town, createdAt: now, homeownerId: h.id };
+  db.customers.push(c);
+  const n = Math.max(300, ...db.jobs.filter((j) => j.rooferId === org.id).map((j) => Number(j.ref.match(/-(\d+)$/)?.[1] ?? 0))) + 1;
+  const job: Job = {
+    id: nextId(db, "j"), rooferId: org.id, customerId: c.id, ref: `${org.id.slice(0, 3).toUpperCase()}-${n}`, title: jobTypeLabel(req.jobType), type: req.jobType,
+    requestId: req.id, status: "quoted", address: req.address, town: req.town, quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: now, photos: [],
+    notes: `${req.kind === "emergency" ? "EMERGENCY — " : ""}From Find a verified roofer: ${req.description}`.slice(0, 2000),
+    log: [{ at: now, by: user.id, text: logText }],
+  };
+  db.jobs.push(job);
+  offer.jobId = job.id;
+  return job;
+}
+
 /**
  * Roofer (owner/office): accept an enquiry. Creates the customer and a quoted job in their Jobs list and tells the homeowner.
  * Emergencies go to whoever accepts first; quote requests can be accepted by up to 3 roofers (the homeowner compares).
@@ -154,19 +189,10 @@ export async function acceptRequest(requestId: string, visitAt: string): Promise
     const req = db.serviceRequests.find((r) => r.id === requestId) ?? no("Enquiry not found.");
     const offer = req.offers.find((o) => o.rooferId === org.id) ?? no("This enquiry wasn't sent to you.");
     if (req.status === "cancelled") no("The homeowner cancelled this enquiry.");
-    if (req.status === "open" && !isLive(req, Date.parse(now))) no(req.kind === "emergency" ? "This emergency is over 2 hours old and has lapsed." : "This request is over a week old and has lapsed.");
+    if (req.chosenAt) no("The homeowner has already chosen a roofer.");
+    if (offer.status === "sent" && !awaitingAnswer(req, Date.parse(now))) no(req.kind === "emergency" ? "This emergency is over 2 hours old and has lapsed." : "This request is over a week old and has lapsed.");
     if (offer.status !== "sent") no(offer.status === "withdrawn" ? "Another roofer already took this emergency." : "You've already answered this enquiry.");
-    const h = db.homeowners.find((x) => x.id === req.homeownerId) ?? no("The homeowner has removed their details.");
-    const c: Customer = { id: nextId(db, "c"), rooferId: org.id, name: h.name, phone: h.phone, email: h.email, address: req.address, town: req.town, createdAt: now, homeownerId: h.id };
-    db.customers.push(c);
-    const n = Math.max(300, ...db.jobs.filter((j) => j.rooferId === org.id).map((j) => Number(j.ref.match(/-(\d+)$/)?.[1] ?? 0))) + 1;
-    const job: Job = {
-      id: nextId(db, "j"), rooferId: org.id, customerId: c.id, ref: `${org.id.slice(0, 3).toUpperCase()}-${n}`, title: jobTypeLabel(req.jobType), type: req.jobType,
-      requestId: req.id, status: "quoted", address: req.address, town: req.town, quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: now, photos: [],
-      notes: `${req.kind === "emergency" ? "EMERGENCY — " : ""}From Find a verified roofer: ${req.description}`.slice(0, 2000),
-      log: [{ at: now, by: user.id, text: `Enquiry accepted by ${user.name} — ${req.kind === "emergency" ? "crew arriving" : "survey"} ${new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}` }],
-    };
-    db.jobs.push(job);
+    const job = openJob(db, req, offer, org, user, now, `Enquiry accepted by ${user.name} — ${req.kind === "emergency" ? "crew arriving" : "survey"} ${new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}`);
     Object.assign(offer, { status: "accepted", respondedAt: now, visitAt: new Date(t).toISOString(), jobId: job.id });
     req.status = "accepted";
     const when = new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
@@ -271,4 +297,84 @@ export async function addRequestPhoto(token: string, photoBase64: string): Promi
   });
   if (err) { await deletePhoto(file); return fail(err); } // don't leave a stray file behind
   return { ok: true };
+}
+
+const gbpWhole = (n: number) => `£${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
+
+/**
+ * Roofer (owner/office): send (or update) a quote on a homeowner's quote request — straight from the enquiry (photos and
+ * description) or after a survey. Sending from the enquiry also accepts it (customer + quoted job in Jobs). The homeowner
+ * compares all quotes and chooses; until then the roofer can update theirs.
+ */
+export async function sendQuote(requestId: string, input: QuoteInput): Promise<Result> {
+  if (typeof requestId !== "string") return fail("Invalid request.");
+  const c = checkQuote(input, Date.now());
+  if ("error" in c) return fail(c.error);
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can send quotes.");
+    const req = db.serviceRequests.find((r) => r.id === requestId) ?? no("Enquiry not found.");
+    if (req.kind !== "quote") no("Emergencies don't take quotes — accept it and send a crew.");
+    const offer = req.offers.find((o) => o.rooferId === org.id) ?? no("This enquiry wasn't sent to you.");
+    if (req.status === "cancelled") no("The homeowner cancelled this request.");
+    if (req.chosenAt) no(offer.outcome === "chosen" ? "The homeowner already chose your quote." : "The homeowner has already chosen another roofer.");
+    if (offer.status === "sent") {
+      if (!awaitingAnswer(req, Date.parse(now))) no("This request is over a week old and has lapsed.");
+      openJob(db, req, offer, org, user, now, `Quote sent from the enquiry by ${user.name}`);
+      Object.assign(offer, { status: "accepted", respondedAt: now });
+      req.status = "accepted";
+    } else if (offer.status !== "accepted") no("You've already declined this enquiry.");
+    const update = !!offer.quote;
+    offer.quote = { ...c.quote, at: offer.quote?.at ?? now, by: user.id, ...(update ? { updatedAt: now } : {}) };
+    const job = db.jobs.find((j) => j.id === offer.jobId);
+    if (job) {
+      Object.assign(job, { quoteValue: exVat(c.quote), labourDaysQuoted: c.quote.days, days: c.quote.days });
+      job.log = [...(job.log ?? []), { at: now, by: user.id, text: `${update ? "Quote updated" : "Quote sent"}: ${gbpWhole(c.quote.price)}${c.quote.vatIncluded ? " inc VAT" : ""}, start from ${shortDay(c.quote.startBy)}, ${c.quote.days} day${c.quote.days === 1 ? "" : "s"}, ${c.quote.guaranteeYears}-year guarantee` }];
+    }
+    req.timeline.push({ at: now, text: `${org.short} ${update ? "updated their quote" : "sent a quote"}: ${gbpWhole(c.quote.price)}` });
+  });
+}
+
+/**
+ * Homeowner: choose one of the quotes. The chosen roofer is told to book the start; every other roofer is told they
+ * weren't chosen (their draft job closes and any survey is called off) so they can get on with their day.
+ */
+export async function chooseQuote(token: string, rooferId: string, seen: string): Promise<Result> {
+  if (typeof token !== "string" || typeof rooferId !== "string" || typeof seen !== "string") return fail("Invalid request.");
+  const k = await myKey();
+  const err = await mutateDb((db) => {
+    const h = db.homeowners.find((x) => x.key === k);
+    const req = db.serviceRequests.find((x) => x.token === token);
+    if (!k || !req || !h || req.homeownerId !== h.id) return "Only the person who sent this request can choose a quote.";
+    if (req.kind !== "quote") return "This isn't a quote request.";
+    if (req.status === "cancelled") return "This request was cancelled.";
+    if (req.chosenAt) return "You've already chosen a roofer for this job.";
+    const pick = req.offers.find((o) => o.rooferId === rooferId && o.status === "accepted" && o.quote);
+    if (!pick?.quote) return "That quote isn't available.";
+    if (!quoteLive(pick.quote, Date.now())) return "That quote has expired — ask the roofer to send a fresh one.";
+    if ((pick.quote.updatedAt ?? pick.quote.at) !== seen) return "This roofer has just updated their quote — check the new price, then choose again.";
+    const now = new Date().toISOString();
+    const name = (id: string) => db.orgs.find((o) => o.id === id)?.short ?? "the roofer";
+    req.chosenAt = now;
+    Object.assign(pick, { outcome: "chosen", outcomeAt: now });
+    const job = db.jobs.find((j) => j.id === pick.jobId);
+    if (job && job.status === "quoted") {
+      job.startDate = pick.quote.startBy;
+      job.log = [...(job.log ?? []), { at: now, by: "homeowner", text: `🎉 The homeowner chose your quote (${gbpWhole(pick.quote.price)}) — confirm the start date and book the crew` }];
+    }
+    notify(db, pick.rooferId, `🎉 You won the job: the homeowner in ${req.town} chose your ${jobTypeLabel(req.jobType).toLowerCase()} quote (${gbpWhole(pick.quote.price)}) — confirm the start date and book the crew`, job ? `/r/jobs/${job.id}` : "/r/enquiries", "action", ["owner", "office"]);
+    for (const o of req.offers) {
+      if (o === pick) continue;
+      if (o.status === "accepted") {
+        Object.assign(o, { outcome: "not_chosen", outcomeAt: now });
+        releaseRoofer(db, o, now, "The homeowner chose another roofer — job closed, nothing more to do");
+        notify(db, o.rooferId, `The homeowner in ${req.town} chose another roofer for their ${jobTypeLabel(req.jobType).toLowerCase()} — nothing more to do${o.visitAt && Date.parse(o.visitAt) > Date.now() ? " (your survey is called off)" : ""}. Thanks for quoting.`, "/r/enquiries", "info", ["owner", "office"]);
+      } else if (o.status === "sent") {
+        o.status = "withdrawn";
+        notify(db, o.rooferId, `The homeowner in ${req.town} has chosen a roofer for their ${jobTypeLabel(req.jobType).toLowerCase()} — the enquiry is closed`, "/r/enquiries", "info", ["owner", "office"]);
+      }
+    }
+    req.timeline.push({ at: now, text: `You chose ${name(pick.rooferId)} (${gbpWhole(pick.quote.price)}) — they'll confirm the start date` });
+    return "";
+  });
+  return err ? fail(err) : { ok: true };
 }

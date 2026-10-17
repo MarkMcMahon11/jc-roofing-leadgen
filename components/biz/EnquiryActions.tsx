@@ -2,13 +2,17 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { acceptRequest, declineRequest } from "@/lib/biz/marketplace-actions";
+import { QuoteForm } from "./QuoteForm";
 
 const field = "min-h-11 rounded-xl border border-edge bg-card px-3 text-base";
 
-/** Accept (pick the survey / arrival time) or decline (with a reason the homeowner sees). */
-export function EnquiryActions({ id, emergency, suggest }: { id: string; emergency: boolean; suggest: string }) {
+/**
+ * Emergency: take it (crew arrival time) or decline. Quote request: send a quote straight away, book a survey first and
+ * quote after, or decline — the homeowner compares the quotes and chooses.
+ */
+export function EnquiryActions({ id, emergency, suggest, earliest }: { id: string; emergency: boolean; suggest: string; earliest: string }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"" | "accept" | "decline">("");
+  const [mode, setMode] = useState<"" | "accept" | "decline" | "quote">("");
   const [at, setAt] = useState(suggest);
   const [reason, setReason] = useState("Fully booked");
   const [err, setErr] = useState("");
@@ -20,8 +24,15 @@ export function EnquiryActions({ id, emergency, suggest }: { id: string; emergen
   });
   if (!mode) return (
     <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={() => setMode("accept")} className={`inline-flex min-h-11 items-center rounded-xl px-4 font-semibold text-white ${emergency ? "bg-red-600" : "bg-brand"}`}>{emergency ? "Take it — send a crew" : "Accept — book a survey"}</button>
+      {!emergency && <button type="button" onClick={() => setMode("quote")} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">Send a quote</button>}
+      <button type="button" onClick={() => setMode("accept")} className={`inline-flex min-h-11 items-center rounded-xl px-4 font-semibold ${emergency ? "bg-red-600 text-white" : "border border-brand text-brand"}`}>{emergency ? "Take it — send a crew" : "Book a survey first"}</button>
       <button type="button" onClick={() => setMode("decline")} className="inline-flex min-h-11 items-center rounded-xl border border-edge px-4 font-semibold">Can&apos;t take it</button>
+    </div>
+  );
+  if (mode === "quote") return (
+    <div className="space-y-2">
+      <QuoteForm requestId={id} earliest={earliest} />
+      <button type="button" onClick={() => setMode("")} className="inline-flex min-h-10 items-center px-2 font-semibold text-mute">Back</button>
     </div>
   );
   return (
@@ -39,7 +50,7 @@ export function EnquiryActions({ id, emergency, suggest }: { id: string; emergen
       )}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={pending} onClick={() => mode === "accept"
-          ? go(() => acceptRequest(id, new Date(at).toISOString()), emergency ? "✓ Emergency taken — the homeowner can see your crew is coming. It's in Jobs." : "✓ Survey booked — the homeowner has been told. It's in Jobs as a quote.")
+          ? go(() => acceptRequest(id, new Date(at).toISOString()), emergency ? "✓ Emergency taken — the homeowner can see your crew is coming. It's in Jobs." : "✓ Survey booked — the homeowner has been told. Send your quote from Enquiries after the visit.")
           : go(() => declineRequest(id, reason), "Declined — the homeowner has been told.")}
           className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white disabled:opacity-60">{pending ? "Saving…" : mode === "accept" ? "Confirm" : "Send"}</button>
         <button type="button" onClick={() => setMode("")} className="inline-flex min-h-11 items-center px-2 font-semibold text-mute">Back</button>

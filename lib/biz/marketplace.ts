@@ -101,3 +101,14 @@ export function isLive(r: ServiceRequest, now: number) {
 }
 /** Status as the homeowner and roofers should see it (open requests past their window show as expired). */
 export const statusOf = (r: ServiceRequest, now: number): ServiceRequest["status"] => (r.status === "open" && !isLive(r, now) ? "expired" : r.status);
+
+/**
+ * Can a roofer who hasn't answered yet still answer? Quote requests stay open to every chosen roofer (others accepting
+ * doesn't close them) until the homeowner chooses a quote, cancels, or the week runs out; an emergency closes as soon as
+ * one roofer takes it.
+ */
+export function awaitingAnswer(r: ServiceRequest, now: number) {
+  if (r.chosenAt || (r.status !== "open" && r.status !== "accepted")) return false;
+  if (r.kind === "emergency" && r.status !== "open") return false;
+  return now - Date.parse(r.createdAt) < (r.kind === "emergency" ? 2 * 3_600_000 : 7 * DAY);
+}

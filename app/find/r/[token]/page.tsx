@@ -12,6 +12,8 @@ import { AutoRefresh, CancelRequest } from "@/components/home/RequestControls";
 import { homeLive, projectSteps } from "@/lib/biz/hometrack";
 import { ProjectBar } from "@/components/home/ProjectBar";
 import { HomeTracker } from "@/components/home/HomeTracker";
+import { QuoteCompare } from "@/components/home/QuoteCompare";
+import { compareQuotes } from "@/lib/biz/quotes";
 import { RequestPhotos } from "@/components/home/RequestPhotos";
 import { AddMorePhotos } from "@/components/home/PhotoPicker";
 import { MAX_REQUEST_PHOTOS } from "@/lib/biz/marketplace";
@@ -36,7 +38,10 @@ export default async function Track({ params, searchParams }: { params: Promise<
   const now = clock();
   const status = statusOf(req, now);
   const live = mine && accepted.length ? await homeLive(db, req.homeownerId, now, req.id) : null;
-  const head = status === "cancelled" ? "Request cancelled" : status === "expired" ? (req.offers.some((o) => o.status === "sent") ? "No roofer replied in time" : "None of the chosen roofers could take it")
+  const cmp = req.kind === "quote" ? compareQuotes(db, req, now) : null;
+  const chosenBy = req.offers.find((o) => o.outcome === "chosen");
+  const quoteHead = cmp && (chosenBy ? `You chose ${db.orgs.find((o) => o.id === chosenBy.rooferId)?.short ?? "your roofer"}` : cmp.cards.length ? `${cmp.cards.length} quote${cmp.cards.length === 1 ? "" : "s"} in — compare and choose` : accepted.length ? "Your roofers are preparing quotes" : null);
+  const head = quoteHead && status !== "cancelled" ? quoteHead : status === "cancelled" ? "Request cancelled" : status === "expired" ? (req.offers.some((o) => o.status === "sent") ? "No roofer replied in time" : "None of the chosen roofers could take it")
     : accepted.length ? (req.kind === "emergency" ? "A roofer is on the way" : `${accepted.length} survey${accepted.length === 1 ? "" : "s"} booked`) : "Waiting for the roofers to reply";
   return (
     <HomeShell>
@@ -48,6 +53,12 @@ export default async function Track({ params, searchParams }: { params: Promise<
         {status === "open" && !accepted.length && <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold"><span className="live-dot" aria-hidden />This page updates by itself.</p>}
         <div className="mt-4"><ProjectBar steps={projectSteps(db, req, now, live).map((x) => (mine ? x : { ...x, at: undefined }))} stopped={status === "cancelled" ? "Cancelled" : status === "expired" ? "No roofer could take it — search again" : undefined} /></div>
       </section>
+      {mine && cmp && (cmp.cards.length > 0 || (status !== "cancelled" && status !== "expired")) && (
+        <section className="surface rise mb-5 p-4 sm:p-5">
+          <h2 className="text-lg font-bold">{chosenBy ? "Your quotes" : "Compare your quotes"}</h2>
+          <div className="mt-2"><QuoteCompare token={req.token} cards={cmp.cards} waiting={cmp.waiting} chosen={!!chosenBy} /></div>
+        </section>
+      )}
       {live && (
         <section className="surface rise mb-5 p-4 sm:p-5">
           <h2 className="flex items-center gap-2 text-lg font-bold"><span className="live-dot" aria-hidden />Live map</h2>
@@ -78,9 +89,9 @@ export default async function Track({ params, searchParams }: { params: Promise<
                   <b className="block">{r?.name.replace(" (demo)", "")}</b>
                   <p className={`mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold ${o.status === "accepted" ? "text-good" : o.status === "declined" ? "text-bad" : "text-mute"}`}>
                     <Icon size={16} aria-hidden />
-                    {o.status === "accepted" ? (req.kind === "emergency" ? `Coming out — expected ${when(o.visitAt!)}` : `Survey booked — ${when(o.visitAt!)}`) : o.status === "sent" ? "Hasn't replied yet" : o.status === "declined" ? `Can't take it (${o.reason})` : "Not needed — another roofer took it"}
+                    {o.outcome === "chosen" ? "✓ You chose them" : o.outcome === "not_chosen" ? "Not chosen" : o.status === "accepted" ? (req.kind === "emergency" ? `Coming out — expected ${when(o.visitAt!)}` : o.quote ? (mine ? `Quote sent — £${o.quote.price.toLocaleString("en-GB")}` : "Quote sent") : o.visitAt ? `Survey booked — ${when(o.visitAt)}, quote to follow` : "Preparing a quote") : o.status === "sent" ? "Hasn't replied yet" : o.status === "declined" ? `Can't take it (${o.reason})` : "Not needed — another roofer took it"}
                   </p>
-                  {o.status === "accepted" && mine && r && (r.phone
+                  {o.status === "accepted" && o.outcome !== "not_chosen" && mine && r && (r.phone
                     ? <p className="mt-1 text-sm">Their number: <b className="select-all tabular">{r.phone}</b> <a href={`tel:${r.phone.replace(/\s/g, "")}`} className="ml-1 inline-flex items-center gap-1 font-semibold text-brand"><Phone size={14} aria-hidden />Call</a></p>
                     : <p className="mt-1 text-sm text-mute">They&apos;ll call you on the number you gave.</p>)}
                 </div>
@@ -114,7 +125,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
         </ol>
       </section>
       <div className="flex flex-wrap gap-2">
-        {mine && status === "open" && <CancelRequest token={req.token} />}
+        {mine && (status === "open" || (req.kind === "quote" && status === "accepted" && !req.chosenAt)) && <CancelRequest token={req.token} />}
         <Link href="/me" className="inline-flex min-h-11 items-center rounded-xl border border-edge px-4 font-semibold">My RoofLink</Link>
         {(status === "expired" || status === "cancelled") && <Link href="/find" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">Search again</Link>}
       </div>

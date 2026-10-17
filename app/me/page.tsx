@@ -67,14 +67,16 @@ export default async function Me() {
           <ul className="mt-2 divide-y divide-edge/60">
             {reqs.map((r) => {
               const st = statusOf(r, now);
-              const [label, tone] = STATUS[st];
-              const accepted = r.offers.filter((o) => o.status === "accepted").map((o) => db.orgs.find((x) => x.id === o.rooferId)?.short).filter(Boolean);
+              const quotes = r.kind === "quote" ? r.offers.filter((o) => o.quote && o.status === "accepted").length : 0;
+              const chosen = r.offers.find((o) => o.outcome === "chosen");
+              const [label, tone] = r.kind === "quote" && st === "accepted" ? (chosen ? ["Roofer chosen", "bg-good-tint text-good"] : quotes ? [`${quotes} quote${quotes === 1 ? "" : "s"} — choose`, "bg-warn-tint text-warn"] : ["Quotes coming", "bg-warn-tint text-warn"]) : STATUS[st];
+              const accepted = (chosen ? [chosen] : r.offers.filter((o) => o.status === "accepted")).map((o) => db.orgs.find((x) => x.id === o.rooferId)?.short).filter(Boolean);
               return (
                 <li key={r.id}>
                   <Link href={`/find/r/${r.token}`} className="group flex flex-wrap items-center gap-3 py-3">
                     <span className="min-w-0 flex-1 basis-56">
                       {r.kind === "emergency" && <span className="mr-1.5 rounded-full bg-bad-tint px-2 py-0.5 text-xs font-bold text-bad">Emergency</span>}<b>{jobTypeLabel(r.jobType)}</b> <span className="text-mute">· {new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}</span>
-                      <span className="block truncate text-sm text-mute">{accepted.length ? `Booked: ${accepted.join(", ")}` : r.timeline.at(-1)?.text}</span>
+                      <span className="block truncate text-sm text-mute">{chosen ? `Chosen: ${accepted[0]}` : r.kind === "quote" && accepted.length ? `Quoting: ${accepted.join(", ")}` : accepted.length ? `Booked: ${accepted.join(", ")}` : r.timeline.at(-1)?.text}</span>
                     </span>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
                     <ChevronRight size={18} aria-hidden className="text-mute transition-transform group-hover:translate-x-0.5" />

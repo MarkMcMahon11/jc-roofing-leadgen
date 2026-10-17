@@ -244,11 +244,25 @@ export type Homeowner = {
   createdAt: string; marketing?: boolean; consentVersion?: string;
 };
 
+/** A roofer's quote on a homeowner's quote request (the homeowner compares them and chooses one). */
+export type Quote = {
+  price: number; // £ the homeowner pays
+  vatIncluded: boolean;
+  includes: string; // what the price covers
+  startBy: string; // earliest start, YYYY-MM-DD
+  days: number; // working days on site
+  guaranteeYears: number;
+  validUntil: string; // YYYY-MM-DD
+  note?: string;
+  at: string; by: string; updatedAt?: string;
+};
 export type RequestOffer = {
   rooferId: string; status: "sent" | "accepted" | "declined" | "withdrawn";
   respondedAt?: string; reason?: string;
   visitAt?: string; // survey date/time (quote) or arrival estimate (emergency)
   jobId?: string;
+  quote?: Quote;
+  outcome?: "chosen" | "not_chosen"; outcomeAt?: string; // the homeowner's choice between quotes
 };
 /** A homeowner's request, sent to up to 3 verified roofers (or 1 for an emergency). */
 export type ServiceRequest = {
@@ -261,5 +275,6 @@ export type ServiceRequest = {
   materialChoices?: { group: string; sku: string }[]; // the homeowner's picks ("let my roofer decide" = no entry)
   choicesAt?: string;
   materialsOrderedAt?: string; // the roofer approved and ordered them — no more changes in the app after this
-  photos?: { key: string; at: string }[]; // homeowner's photos of the problem (private storage; only they and the chosen roofers can see them)
+  photos?: { key: string; at: string }[]; // homeowner's photos of the problem (private storage; only they and the roofers still in the running can see them)
+  chosenAt?: string; // when the homeowner chose one of the quotes
 };

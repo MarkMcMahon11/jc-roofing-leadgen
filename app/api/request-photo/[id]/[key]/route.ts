@@ -4,7 +4,7 @@ import { readPhoto } from "@/lib/photos";
 import { findMe } from "@/lib/biz/homeowner";
 
 // A homeowner's photo of their roof problem. Only for: the homeowner on the device that sent it, the roofers it was sent
-// to (still waiting or accepted — not ones who declined or lost an emergency to another roofer), and the system owner.
+// to (still waiting or accepted — not ones who declined, lost an emergency, or weren't chosen), and the system owner.
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string; key: string }> }) {
   const { id, key } = await params;
   const notFound = () => new Response("Not found", { status: 404 });
@@ -17,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const uid = await currentUserId();
     const user = db.users.find((u) => u.id === uid);
     const org = user && db.orgs.find((o) => o.id === user.orgId);
-    allowed = !!org && (org.kind === "platform" || req.offers.some((o) => o.rooferId === org.id && (o.status === "sent" || o.status === "accepted")));
+    allowed = !!org && (org.kind === "platform" || req.offers.some((o) => o.rooferId === org.id && (o.status === "sent" || o.status === "accepted") && o.outcome !== "not_chosen"));
   }
   if (!allowed) return notFound();
   const bytes = await readPhoto(key);

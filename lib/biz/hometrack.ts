@@ -8,6 +8,7 @@ import { route } from "./routes";
 import { trackedDeliveries, type TrackedDelivery } from "./tracking";
 import { ukAt } from "../urgent";
 import { ymd } from "../format";
+import { shortDay } from "./quotes";
 
 export type ProjectStep = { label: string; done: boolean; at?: string; now?: boolean };
 export type CrewTrip = {
@@ -22,7 +23,7 @@ const HOUR = 3_600_000;
 
 /** The request's progress bar. Emergencies: sent → accepted → crew on the way → on site → fixed. Quotes add survey and materials. */
 export function projectSteps(db: Db, req: ServiceRequest, now: number, live?: HomeLive | null): ProjectStep[] {
-  const offer = req.offers.find((o) => o.status === "accepted");
+  const offer = req.offers.find((o) => o.outcome === "chosen") ?? (req.kind === "emergency" ? req.offers.find((o) => o.status === "accepted") : undefined);
   const job = offer?.jobId ? db.jobs.find((j) => j.id === offer.jobId) : undefined;
   const firstIn = job ? db.timesheets.filter((t) => t.jobId === job.id).map((t) => t.clockIn).sort()[0] : undefined;
   const orders = job ? db.orders.filter((o) => o.jobId === job.id && o.status !== "cancelled") : [];
@@ -41,16 +42,17 @@ export function projectSteps(db: Db, req: ServiceRequest, now: number, live?: Ho
     ];
     return mark(steps);
   }
+  const firstQuote = req.offers.map((o) => o.quote?.at).filter(Boolean).sort()[0];
   const steps: ProjectStep[] = [
     { label: "Sent", done: true, at: req.createdAt },
-    { label: "Survey booked", done: !!offer, at: offer?.visitAt },
-    { label: "Materials ordered", done: orders.length > 0, at: orders.map((o) => o.createdAt).sort()[0] },
-    { label: "Materials delivered", done: orders.length > 0 && delivered.length === orders.length, at: delivered.map((o) => o.podAt ?? o.updatedAt).sort().at(-1) },
+    { label: "Quotes in", done: !!firstQuote, at: firstQuote },
+    { label: "Roofer chosen", done: !!req.chosenAt, at: req.chosenAt },
+    { label: "Materials", done: orders.length > 0 && delivered.length === orders.length, at: delivered.map((o) => o.podAt ?? o.updatedAt).sort().at(-1) },
     { label: "Work under way", done: working, at: firstIn ?? (job?.startDate && working ? new Date(ukAt(job.startDate, "08:00")).toISOString() : undefined) },
     { label: "Finished", done, at: job?.completedAt },
   ];
   // Labour-only jobs (no materials ordered) skip the materials steps once work has started
-  return mark(working && !orders.length ? steps.filter((x) => !x.label.startsWith("Materials")) : steps);
+  return mark(working && !orders.length ? steps.filter((x) => x.label !== "Materials") : steps);
 }
 /** "Now" goes on the step after the last one done, so it never points backwards. */
 const crewLeaves = (live: HomeLive | null | undefined, jobId: string | undefined, visit: number) => {
@@ -111,7 +113,13 @@ export function homeEvents(db: Db, homeownerId: string, live: HomeLive | null): 
     const href = `/find/r/${r.token}`;
     for (const o of r.offers.filter((x) => x.status === "accepted")) {
       const who = short(o.rooferId);
-      if (o.respondedAt) out.push({ key: `acc|${r.id}|${o.rooferId}`, at: Date.parse(o.respondedAt), icon: "✅", title: `${who} accepted your ${r.kind === "emergency" ? "emergency call" : "request"}`, text: o.visitAt ? (r.kind === "emergency" ? `A crew is expected about ${clockUK(Date.parse(o.visitAt))}.` : `Survey booked for ${whenUK(Date.parse(o.visitAt))}.`) : "They'll be in touch to arrange a time.", href });
+      if (r.kind === "quote") {
+        if (o.visitAt && o.respondedAt) out.push({ key: `survey|${r.id}|${o.rooferId}`, at: Date.parse(o.respondedAt), icon: "📅", title: `${who} booked a survey`, text: `${whenUK(Date.parse(o.visitAt))} — they'll send their quote after the visit.`, href });
+        if (o.quote) out.push({ key: `quote|${r.id}|${o.rooferId}|${o.quote.updatedAt ?? o.quote.at}`, at: Date.parse(o.quote.updatedAt ?? o.quote.at), icon: "📝", title: `${o.quote.updatedAt ? "Updated quote" : "New quote"} from ${who}`, text: `£${o.quote.price.toLocaleString("en-GB")} — start from ${shortDay(o.quote.startBy)}, ${o.quote.guaranteeYears}-year guarantee. Compare and choose.`, href });
+        if (o.outcome === "chosen" && o.outcomeAt) out.push({ key: `chose|${r.id}`, at: Date.parse(o.outcomeAt), icon: "🤝", title: `You chose ${who}`, text: "They've been told and will confirm the start date.", href });
+        if (o.outcome !== "chosen") continue; // only the chosen roofer's job, materials and crew follow
+      }
+      if (o.respondedAt && r.kind === "emergency") out.push({ key: `acc|${r.id}|${o.rooferId}`, at: Date.parse(o.respondedAt), icon: "✅", title: `${who} accepted your ${r.kind === "emergency" ? "emergency call" : "request"}`, text: o.visitAt ? (r.kind === "emergency" ? `A crew is expected about ${clockUK(Date.parse(o.visitAt))}.` : `Survey booked for ${whenUK(Date.parse(o.visitAt))}.`) : "They'll be in touch to arrange a time.", href });
       const job = o.jobId ? db.jobs.find((j) => j.id === o.jobId) : undefined;
       if (!job) continue;
       for (const ord of db.orders.filter((x) => x.jobId === job.id && x.status !== "cancelled")) {

@@ -2,7 +2,7 @@
 // each one becomes late (so a hard alert fires instead of it being forgotten). Times are UK clock times.
 import type { Db, Order, Org, Role, User } from "./types";
 import { ACCEPT_ALERT_MIN } from "./engine";
-import { isLive, jobTypeLabel } from "./biz/marketplace";
+import { awaitingAnswer, jobTypeLabel } from "./biz/marketplace";
 
 export type Task = {
   key: string;
@@ -70,14 +70,22 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
   const office = has(role, "owner", "office");
   if (office) {
     for (const r of db.serviceRequests) {
-      if (!r.offers.some((x) => x.rooferId === org.id && x.status === "sent")) continue;
-      if (r.status !== "open") continue;
+      const mine = r.offers.find((x) => x.rooferId === org.id);
+      if (!mine) continue;
+      // Quote requests: send your quote within a day of the survey (or of accepting); win → book the start within a day
+      if (r.kind === "quote" && mine.status === "accepted" && !r.chosenAt && !mine.quote && r.status === "accepted")
+        out.push({ key: `quote|${r.id}`, href: "/r/enquiries", label: `Quote · ${jobTypeLabel(r.jobType)} in ${r.town}`, next: "Send your quote", dueAt: Date.parse(mine.visitAt ?? mine.respondedAt ?? r.createdAt) + 24 * 60 * MIN, late: `The homeowner in ${r.town} is waiting for your ${jobTypeLabel(r.jobType).toLowerCase()} quote — other roofers may already have sent theirs` });
+      if (mine.outcome === "chosen") {
+        const j = db.jobs.find((x) => x.id === mine.jobId);
+        if (j?.status === "quoted") out.push({ key: `won|${r.id}`, href: `/r/jobs/${j.id}`, label: `Won · ${j.ref} ${j.title}`, next: "Confirm the start date and book the crew", dueAt: Date.parse(r.chosenAt!) + 24 * 60 * MIN, late: `You won ${j.ref} (${r.town}) — the homeowner is waiting for you to confirm the start date` });
+      }
+      if (mine.status !== "sent") continue;
       const em = r.kind === "emergency";
       const sent = Date.parse(r.createdAt);
       // Lapsed requests drop out on the server's next render (isLive with real time is checked in liveTasks)
       out.push({
         key: `enq|${r.id}`, href: "/r/enquiries", label: `${em ? "Emergency" : "Enquiry"} · ${jobTypeLabel(r.jobType)} in ${r.town}`,
-        next: "Accept or decline", dueAt: sent + (em ? 15 : 4 * 60) * MIN,
+        next: em ? "Accept or decline" : "Send a quote or decline", dueAt: sent + (em ? 15 : 4 * 60) * MIN,
         late: em ? `Emergency from a homeowner in ${r.town} (${jobTypeLabel(r.jobType).toLowerCase()}) sent at ${hhmm(sent)} — answer now or another roofer gets it` : `Enquiry from a homeowner in ${r.town} (${jobTypeLabel(r.jobType).toLowerCase()}) has waited over 4 hours`,
       });
     }
@@ -101,9 +109,10 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
 export function liveTasks(db: Db, user: User, org: Org, now: number) {
   const reqs = new Map(db.serviceRequests.map((r) => [r.id, r]));
   return tasksFor(db, user, org).filter((t) => {
+    if (t.key.startsWith("quote|")) { const q = reqs.get(t.key.slice(6)); return !!q && !q.chosenAt && now - Date.parse(q.createdAt) < 30 * 86_400_000; } // homeowner never chose: drop it after a month
     if (!t.key.startsWith("enq|")) return true;
     const r = reqs.get(t.key.slice(4));
-    return !!r && isLive(r, now);
+    return !!r && awaitingAnswer(r, now);
   });
 }
 

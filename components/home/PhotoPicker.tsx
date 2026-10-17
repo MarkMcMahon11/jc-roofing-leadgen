@@ -1,10 +1,11 @@
 "use client";
 // Homeowner photos of the problem: take one with the camera or pick from the library. Each is shrunk on the phone to a
 // ~1280 px JPEG before it's sent — quick on a weak signal, and re-drawing it drops the location data hidden in the photo.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ImagePlus, X } from "lucide-react";
 import { addRequestPhoto } from "@/lib/biz/marketplace-actions";
+import { CameraCapture } from "./CameraCapture";
 
 export type Picked = { id: string; b64: string; url: string };
 
@@ -40,7 +41,16 @@ export function PhotoPicker({ photos, onChange, max, disabled }: { photos: Picke
   const lib = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [live, setLive] = useState(false);
   const room = max - photos.length;
+  // Phones/tablets with touch open their own camera app; computers get a live camera in the page
+  const takePhoto = () => {
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    if (touch || !navigator.mediaDevices?.getUserMedia) cam.current?.click();
+    else setLive(true);
+  };
+  const latest = useRef(photos);
+  useEffect(() => { latest.current = photos; }, [photos]);
 
   const add = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -59,11 +69,13 @@ export function PhotoPicker({ photos, onChange, max, disabled }: { photos: Picke
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={btn} onClick={() => cam.current?.click()} disabled={disabled || busy || room <= 0}><Camera size={18} aria-hidden />Take photo</button>
+        <button type="button" className={btn} onClick={takePhoto} disabled={disabled || busy || room <= 0}><Camera size={18} aria-hidden />Take photo</button>
         <button type="button" className={btn} onClick={() => lib.current?.click()} disabled={disabled || busy || room <= 0}><ImagePlus size={18} aria-hidden />From library</button>
         <input ref={cam} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => add(e.target.files)} />
         <input ref={lib} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => add(e.target.files)} />
       </div>
+      {live && <CameraCapture left={room} onClose={() => setLive(false)} onFallback={() => lib.current?.click()}
+        onShot={(url) => onChange([...latest.current, { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, b64: url.split(",")[1] ?? "", url }])} />}
       {busy && <p className="mt-2 text-sm text-mute">Getting your photos ready…</p>}
       {err && <p className="mt-2 text-sm font-semibold text-bad">{err}</p>}
       {photos.length > 0 && (
