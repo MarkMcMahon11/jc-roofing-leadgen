@@ -181,7 +181,8 @@ function openJob(db: Db, req: ServiceRequest, offer: RequestOffer, org: Org, use
  * Roofer (owner/office): accept an enquiry. Creates the customer and a quoted job in their Jobs list and tells the homeowner.
  * Emergencies go to whoever accepts first; quote requests can be accepted by up to 3 roofers (the homeowner compares).
  */
-export async function acceptRequest(requestId: string, visitAt: string): Promise<Result> {
+export async function acceptRequest(requestId: string, visitAt: string, crewIds: string[] = []): Promise<Result> {
+  if (!Array.isArray(crewIds) || crewIds.length > 8 || crewIds.some((x) => typeof x !== "string")) return fail("Invalid crew.");
   if (typeof requestId !== "string" || typeof visitAt !== "string" || Number.isNaN(Date.parse(visitAt))) return fail("Pick a date and time.");
   const t = Date.parse(visitAt);
   if (t < Date.now() - 3_600_000 || t > Date.now() + 60 * 86_400_000) return fail("Pick a time in the next two months.");
@@ -195,6 +196,15 @@ export async function acceptRequest(requestId: string, visitAt: string): Promise
     if (offer.status !== "sent") no(offer.status === "withdrawn" ? "Another roofer already took this emergency." : "You've already answered this enquiry.");
     const job = openJob(db, req, offer, org, user, now, `Enquiry accepted by ${user.name} — ${req.kind === "emergency" ? "crew arriving" : "survey"} ${new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}`);
     if (req.kind === "emergency") { job.status = "booked"; job.startDate = ymd(t); } // crew can open it and mark arrived / made safe
+    const crew = [...new Set(crewIds)].filter((id) => db.workers.some((w) => w.id === id && w.rooferId === org.id && w.active));
+    if (crew.length) {
+      job.crewIds = crew;
+      for (const w of crew) {
+        const u = db.users.find((x) => x.workerId === w && x.orgId === org.id);
+        if (u) notify(db, org.id, `${req.kind === "emergency" ? "🚨 Emergency" : "Survey"} for you: ${jobTypeLabel(req.jobType).toLowerCase()} in ${req.town}, ${new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} — tap “We've arrived” when you get there`, `/r/jobs/${job.id}`, "action", undefined, u.id);
+      }
+      job.log = [...(job.log ?? []), { at: now, by: user.id, text: `Crew: ${crew.map((id) => db.workers.find((w) => w.id === id)?.name).join(", ")}` }];
+    }
     Object.assign(offer, { status: "accepted", respondedAt: now, visitAt: new Date(t).toISOString(), jobId: job.id });
     req.status = "accepted";
     const when = new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });

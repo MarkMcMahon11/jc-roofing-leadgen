@@ -55,8 +55,8 @@ export async function act(fn: (db: Db, me: { user: User; org: Db["orgs"][number]
 
 export const nextId = (db: Db, p: string) => `${p}${(++db.counters.id).toString(36)}`;
 
-export function notify(db: Db, orgId: string, text: string, href: string, level: Notification["level"] = "info", roles?: Role[]) {
-  db.notifications.unshift({ id: nextId(db, "n"), at: new Date().toISOString(), orgId, roles, text, href, level, readBy: [] });
+export function notify(db: Db, orgId: string, text: string, href: string, level: Notification["level"] = "info", roles?: Role[], userId?: string) {
+  db.notifications.unshift({ id: nextId(db, "n"), at: new Date().toISOString(), orgId, roles, text, href, level, readBy: [], ...(userId ? { userId } : {}) });
   const mine = db.notifications.filter((n) => n.orgId === orgId);
   if (mine.length > 300) {
     const drop = new Set(mine.slice(300).map((n) => n.id));

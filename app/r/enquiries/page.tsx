@@ -5,6 +5,7 @@ import { canManage } from "@/lib/biz/common";
 import { clock } from "@/lib/format";
 import { awaitingAnswer, earliestFreeDay, enquiriesFor, jobTypeLabel, offerOf } from "@/lib/biz/marketplace";
 import { milesBetween } from "@/lib/geo";
+import { bookings } from "@/lib/biz/assign";
 import { Badge, Card, Empty } from "@/components/ui";
 import { EnquiryActions } from "@/components/biz/EnquiryActions";
 import { QuoteForm } from "@/components/biz/QuoteForm";
@@ -27,6 +28,12 @@ export default async function Enquiries() {
   const done = all.filter((r) => !open.includes(r) && !quoting.includes(r)).slice(0, 15);
   const gbp = (n: number) => `£${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
   const free = earliestFreeDay(db, org.id, now, false);
+  // Crew to send: the squad leader (lead trade) is suggested; anyone already on a job today is flagged
+  const today = local(now).slice(0, 10);
+  const booked = bookings(db, org.id);
+  const crew = db.workers.filter((w) => w.rooferId === org.id && w.active)
+    .map((w) => ({ id: w.id, name: w.name, trade: w.trade, lead: /lead|squad/i.test(w.trade), busy: !!booked.get(w.id)?.has(today) }))
+    .sort((a, b) => Number(b.lead) - Number(a.lead) || Number(a.busy) - Number(b.busy));
   // Survey: 10:00 on the first free day — or, if that's today and 10:00 has passed, the next full hour (tomorrow 10:00 after 5pm)
   const nowLocal = local(now);
   const hourNow = Number(nowLocal.slice(11, 13));
@@ -53,7 +60,7 @@ export default async function Enquiries() {
                     <p className="mt-1 text-xs text-mute">{h ? `${h.name.split(" ")[0]} · ` : ""}sent {when(r.createdAt)} · {others > 0 ? `also sent to ${others} other verified roofer${others === 1 ? "" : "s"}${r.kind === "emergency" ? " — first to accept gets it" : ""}` : "sent only to you"}. Full name, phone and address are shared when you accept.</p>
                   </div>
                   <div className={r.kind === "quote" ? "basis-full" : "basis-full sm:basis-auto"}>
-                    {mgr ? <EnquiryActions id={r.id} emergency={r.kind === "emergency"} suggest={r.kind === "emergency" ? local(now + 90 * 60_000) : surveySuggest} earliest={free} /> : <p className="text-sm text-mute">The owner or office answers enquiries.</p>}
+                    {mgr ? <EnquiryActions id={r.id} emergency={r.kind === "emergency"} suggest={r.kind === "emergency" ? local(now + 90 * 60_000) : surveySuggest} earliest={free} crew={crew} /> : <p className="text-sm text-mute">The owner or office answers enquiries.</p>}
                   </div>
                 </li>
               );

@@ -77,6 +77,7 @@ export type Order = {
   createdAt: string;
   updatedAt: string;
   van?: string;
+  pickerId?: string; driverId?: string; // supplier staff assigned to pick it / drive it
   podName?: string; // proof of delivery: who signed for it
   podPhoto?: string; // proof of delivery photo (storage key), taken by the driver
   podAt?: string;
@@ -121,6 +122,7 @@ export type Db = {
   version: 1;
   rev: number;
   seededAt: string;
+  staffNamed?: boolean; // demo only: supplier teams named and in-flight orders given a picker/driver (done once)
   orgs: Org[];
   users: User[];
   products: Product[];

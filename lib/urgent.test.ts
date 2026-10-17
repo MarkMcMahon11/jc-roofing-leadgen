@@ -76,3 +76,22 @@ describe("emergency call-out reminders", () => {
     expect(tasksFor(db, owner, roofer).some((x) => x.key === "callissue|j-e")).toBe(true);
   });
 });
+
+describe("crew named on an emergency get it, the owner only if they don't act", () => {
+  const now = Date.parse("2026-10-17T14:00:00Z");
+  const db = seedDb(now);
+  const roofer = db.orgs.find((o) => o.id === "jc")!;
+  const crewUser = db.users.find((u) => u.orgId === "jc" && u.role === "crew")!;
+  crewUser.workerId ??= db.workers.find((w) => w.rooferId === "jc")!.id;
+  const owner = db.users.find((u) => u.orgId === "jc" && u.role === "owner")!;
+  const visit = new Date(now - 10 * 60_000).toISOString();
+  db.serviceRequests.push({ id: "sr-c", token: "c", homeownerId: "h", kind: "emergency", jobType: "repair", town: "Dumfries", address: "1 A St", description: "", createdAt: visit, status: "accepted", offers: [{ rooferId: "jc", status: "accepted", jobId: "j-c", visitAt: visit }], timeline: [] });
+  db.jobs.push({ id: "j-c", rooferId: "jc", customerId: "c", ref: "JC-998", title: "Roof repair", type: "repair", status: "booked", address: "1 A St", town: "Dumfries", quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [crewUser.workerId!], createdAt: visit, photos: [], notes: "" });
+  it("squad leader gets 'arrived' on time; the owner gets it as an escalation an hour later", () => {
+    const c = tasksFor(db, crewUser, roofer).find((t) => t.key === "arrive|j-c")!;
+    const o = tasksFor(db, owner, roofer).find((t) => t.key === "arrive|j-c")!;
+    expect(c.escalation).toBeFalsy();
+    expect(o.escalation).toBe(true);
+    expect(o.dueAt! - c.dueAt!).toBe(60 * 60_000);
+  });
+});

@@ -182,7 +182,7 @@ export function Tracker({ initial, side, single = false, compact = false }: { in
           m = new ml.Marker({ element: el, subpixelPositioning: true }).setLngLat(w.pos).addTo(map);
           vans.current.set(d.id, m);
         }
-        m.getElement().innerHTML = `<div class="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ring-white ${d.id === sel ? "scale-110" : ""}" style="background:${d.supplier.color}">🚚 ${d.van ?? d.id}${w.source === "gps" ? " · GPS" : ""}</div>`;
+        m.getElement().innerHTML = `<div class="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ring-white ${d.id === sel ? "scale-110" : ""}" style="background:${d.supplier.color}">🚚 ${d.van ?? d.id}${d.driver ? ` · ${d.driver.split(" ")[0]}` : ""}${w.source === "gps" ? " · GPS" : ""}</div>`;
       }
       for (const [id, m] of vans.current) if (!live.has(id)) { m.remove(); vans.current.delete(id); }
     })();
@@ -237,7 +237,7 @@ export function Tracker({ initial, side, single = false, compact = false }: { in
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <b>{d.id}</b>
                     <span className="font-medium" style={{ color: side === "supplier" ? d.roofer.color : d.supplier.color }}>{side === "supplier" ? d.roofer.name : d.supplier.name}</span>
-                    <span className="ml-auto text-xs text-mute">{d.miles} mi · ~{d.minutes} min</span>
+                    {d.driver && <span className="text-xs text-mute">🚚 {d.driver}</span>}<span className="ml-auto text-xs text-mute">{d.miles} mi · ~{d.minutes} min</span>
                   </div>
                   <div className="mb-2 truncate text-xs text-mute">{d.jobRef} · {d.siteAddress}</div>
                   <DeliveryStatusBar d={d} now={now} />

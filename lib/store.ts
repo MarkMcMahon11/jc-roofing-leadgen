@@ -3,6 +3,8 @@ import { cache } from "react";
 import { promises as fs } from "fs";
 import path from "path";
 import os from "os";
+import { ensureStaff } from "./biz/staff";
+import { demoMode } from "./session";
 import type { Db } from "./types";
 import { seedDb } from "./seed";
 
@@ -32,6 +34,8 @@ const isDb = (v: unknown): v is Db => {
 const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests"] as const;
 function withDefaults(d: Db): Db {
   for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
+  // Demo only, once: named supplier teams and who's on the orders already moving. Real companies add their own staff.
+  if (demoMode() && !d.staffNamed) { ensureStaff(d); d.staffNamed = true; }
   return d;
 }
 

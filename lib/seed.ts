@@ -5,6 +5,7 @@ import { randomBytes } from "crypto";
 // made up and marked "(demo)": real names go in only once a company agrees to take part.
 // Prices, stock levels and lead times are placeholders until each supplier gives real figures.
 import { lineUnits } from "./biz/sitematerials";
+import { ensureStaff } from "./biz/staff";
 import type { Db, Movement, Order, OrderLine, Org, Product, User } from "./types";
 import { autoDraft } from "./engine";
 import { seedBiz } from "./seed-biz";
@@ -336,5 +337,7 @@ export function seedDb(now: number): Db {
   announceFeatures(db, new Date(now).toISOString());
   for (const sp of SUPPLIERS) db.notifications.push({ id: `nf_${sp.id}_manufacturers`, at: new Date(now).toISOString(), orgId: sp.id, roles: ["manager", "counter", "yard"], text: "New: Manufacturers & inbound tracking — every lorry coming to your yard from Marley, Welsh Slate, Cupa, BSW and the rest on a live map, with what's on board, which bay it goes to and which roofers are waiting on it. Press “Lorry has left” when the manufacturer tells you, and the yard and waiting roofers are told.", href: "/s/manufacturers", level: "info", readBy: [] });
   for (const s of SUPPLIERS) autoDraft(db, s.id, now);
+  ensureStaff(db); // named supplier teams (demo data)
+  db.staffNamed = true;
   return db;
 }

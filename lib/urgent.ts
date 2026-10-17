@@ -12,6 +12,7 @@ export type Task = {
   dueAt?: number; // when it becomes late (ms); a hard alert fires from then on
   late: string; // the alert text once it's late
   guard?: boolean; // half-done on this page: warn before closing the tab
+  escalation?: boolean; // someone else's task, shown to the boss only once it's well overdue (no "you're on this" bar)
 };
 
 const MIN = 60_000;
@@ -39,6 +40,7 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
   const out: Task[] = [];
   const role = user.role;
   const name = (id: string) => db.orgs.find((o) => o.id === id)?.short ?? id;
+  const who = (id: string) => db.users.find((u) => u.id === id)?.name ?? "someone";
 
   if (org.kind === "supplier") {
     for (const o of db.orders) {
@@ -52,16 +54,29 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
         out.push({ key: `issue|${o.id}`, href, label, next: "Sort the problem the roofer reported", dueAt: Date.parse(o.issue.at) + 60 * MIN, late: `${label}: the roofer reported a problem over an hour ago — "${o.issue.text}"` });
       if (o.status === "submitted" && has(role, "manager", "counter"))
         out.push({ key: `accept|${o.id}`, href, label, next: "Accept it", dueAt: Date.parse(o.createdAt) + ACCEPT_ALERT_MIN * MIN, late: `${label} hasn't been accepted — the roofer is waiting for an answer` });
-      else if (o.status === "accepted" && has(role, "manager", "counter", "yard"))
-        out.push({ key: `pick|${o.id}`, href, label, next: "Start picking", dueAt: at(d.start), late: `${label} should be picking by ${d.start} to make the ${collect ? "collection" : "delivery"} on time` });
-      else if (o.status === "picking" && has(role, "manager", "counter", "yard"))
-        out.push({ key: `ready|${o.id}`, href, label, next: "Finish picking", dueAt: at(d.ready), late: `${label} is still being picked — it was due ready by ${d.ready}`, guard: true });
-      else if (o.status === "ready" && !collect && has(role, "manager", "driver"))
-        out.push({ key: `load|${o.id}`, href, label, next: "Load it and send it out", dueAt: at(d.out), late: `${label} is ready but not out on the van — it needed to leave by ${d.out}` });
+      // Named staff get their own orders; with nobody named it goes to the whole role. The manager steps in an hour late.
+      else if (o.status === "accepted" || o.status === "picking") {
+        const due = at(o.status === "accepted" ? d.start : d.ready);
+        const t = o.status === "accepted"
+          ? { key: `pick|${o.id}`, next: "Start picking", late: `${label} should be picking by ${d.start} to make the ${collect ? "collection" : "delivery"} on time` }
+          : { key: `ready|${o.id}`, next: "Finish picking", late: `${label} is still being picked — it was due ready by ${d.ready}`, guard: true };
+        const mine = o.pickerId ? o.pickerId === user.id : has(role, "manager", "counter", "yard");
+        if (mine) out.push({ ...t, href, label, dueAt: due });
+        else if (o.pickerId && has(role, "manager")) out.push({ ...t, href, label, dueAt: due + 60 * MIN, late: `${t.late} (${who(o.pickerId)} is on it)`, guard: false, escalation: true });
+      }
+      else if (o.status === "ready" && !collect) {
+        const t = { key: `load|${o.id}`, href, label, next: "Load it and send it out", late: `${label} is ready but not out on the van — it needed to leave by ${d.out}` };
+        if (o.driverId ? o.driverId === user.id : has(role, "manager", "driver")) out.push({ ...t, dueAt: at(d.out) });
+        else if (o.driverId && has(role, "manager")) out.push({ ...t, dueAt: at(d.out) + 60 * MIN, late: `${t.late} (${who(o.driverId)} is driving it)`, escalation: true });
+      }
       else if (o.status === "ready" && collect && has(role, "manager", "counter"))
         out.push({ key: `collect|${o.id}`, href, label, next: "Hand it over when they collect", dueAt: at("17:00"), late: `${label} is still waiting to be collected — call ${name(o.rooferId)}` });
-      else if (o.status === "dispatched" && has(role, "manager", "driver"))
-        out.push({ key: `pod|${o.id}`, href, label, next: "Mark delivered with a photo", dueAt: Math.max(at(d.done), Date.parse(o.updatedAt) + 4 * 60 * MIN), late: `${label} is still showing out on the van — mark it delivered with a photo, or ring the driver` });
+      else if (o.status === "dispatched") {
+        const due = Math.max(at(d.done), Date.parse(o.updatedAt) + 4 * 60 * MIN);
+        const t = { key: `pod|${o.id}`, href, label, next: "Mark delivered with a photo", late: `${label} is still showing out on the van — mark it delivered with a photo, or ring the driver` };
+        if (o.driverId ? o.driverId === user.id : has(role, "manager", "driver")) out.push({ ...t, dueAt: due });
+        else if (o.driverId && has(role, "manager")) out.push({ ...t, dueAt: due + 60 * MIN, late: `${label} is still out with ${who(o.driverId)} — ring them`, escalation: true });
+      }
     }
     return out;
   }
@@ -90,7 +105,19 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
       });
     }
   }
-  // Emergency call-outs: everyone at the roofer (the crew taps it on site) — arrived, made safe; office handles a complaint
+  // On-site work goes to the crew named on the job (squad leader taps it on their phone); the owner / office only get it
+  // an hour late, as an escalation. With no crew named it goes to the owner / office and any squad leader.
+  const onJob = (crewIds: string[]) => !!user.workerId && crewIds.includes(user.workerId);
+  const withLogin = new Set(db.users.filter((u) => u.orgId === org.id && u.workerId).map((u) => u.workerId!));
+  const route = (crewIdsAll: string[], t: Task, escalateText: string, escalateBy = 60 * MIN): Task | null => {
+    const crewIds = crewIdsAll.filter((id) => withLogin.has(id)); // crew without the app can't tap it: treat as nobody named
+    if (!crewIds.length) return office || role === "crew" ? t : null;
+    if (onJob(crewIds)) return t;
+    if (office) return { ...t, dueAt: t.dueAt! + escalateBy, late: `${t.late} — ${escalateText}`, guard: false, escalation: true };
+    return null;
+  };
+  const crewNames = (ids: string[]) => ids.map((id) => db.workers.find((w) => w.id === id)?.name.split(" ")[0]).filter(Boolean).join(" & ") || "the crew";
+  // Emergency call-outs — arrived, made safe; a homeowner complaint goes to the office and the crew
   const reqOf = new Map<string, Db["serviceRequests"][number]>();
   for (const r of db.serviceRequests) if (r.kind === "emergency") for (const o of r.offers) if (o.rooferId === org.id && o.jobId) reqOf.set(o.jobId, r);
   for (const j of db.jobs) {
@@ -101,11 +128,14 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
     const href = `/r/jobs/${j.id}`, label = `🚨 ${j.ref} · emergency in ${j.town}`;
     const visit = r.offers.find((o) => o.jobId === j.id)?.visitAt;
     const clockedIn = db.timesheets.some((t) => t.jobId === j.id);
+    const crew = crewNames(j.crewIds);
+    let t: Task | null = null;
     if (!c.arrivedAt && !clockedIn && visit && j.status !== "in_progress" && Date.now() - Date.parse(visit) < 24 * 60 * MIN)
-      out.push({ key: `arrive|${j.id}`, href, label, next: "Tap “We've arrived”", dueAt: Date.parse(visit) + 30 * MIN, late: `${j.ref}: the crew was expected at ${hhmm(Date.parse(visit))} — tap “We've arrived”, or ring the homeowner if you're running late`, guard: false });
+      t = route(j.crewIds, { key: `arrive|${j.id}`, href, label, next: "Tap “We've arrived”", dueAt: Date.parse(visit) + 30 * MIN, late: `${j.ref}: the crew was expected at ${hhmm(Date.parse(visit))} — tap “We've arrived”, or ring the homeowner if you're running late`, guard: false }, `${crew} still hasn't tapped arrived, ring them`);
     else if (!c.madeSafeAt && j.status !== "complete")
-      out.push({ key: `safe|${j.id}`, href, label, next: "Mark it made safe", dueAt: Date.parse(c.arrivedAt ?? db.timesheets.filter((t) => t.jobId === j.id).map((t) => t.clockIn).sort()[0] ?? visit ?? j.createdAt) + 4 * 60 * MIN, late: `${j.ref}: the crew has been on site over 4 hours — mark it made safe so the homeowner knows` });
-    if (c.homeownerIssue && office)
+      t = route(j.crewIds, { key: `safe|${j.id}`, href, label, next: "Mark it made safe", dueAt: Date.parse(c.arrivedAt ?? db.timesheets.filter((x) => x.jobId === j.id).map((x) => x.clockIn).sort()[0] ?? visit ?? j.createdAt) + 4 * 60 * MIN, late: `${j.ref}: the crew has been on site over 4 hours — mark it made safe so the homeowner knows` }, `ring ${crew}`);
+    if (t) out.push(t);
+    if (c.homeownerIssue && (office || onJob(j.crewIds)))
       out.push({ key: `callissue|${j.id}`, href, label, next: "Call the homeowner and go back", dueAt: Date.parse(c.homeownerIssue.at) + 30 * MIN, late: `${j.ref}: the homeowner says it's still not right — “${c.homeownerIssue.text.slice(0, 80)}”` });
   }
   for (const o of db.orders) {
@@ -115,8 +145,12 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
     // Owner / office only: crew still see these in their to-do list, but a full-screen block is for the people who decide
     if (office && (o.status === "accepted" || o.status === "picking") && o.lines.some((l) => l.sub?.status === "proposed"))
       out.push({ key: `sub|${o.id}`, href, label, next: "Approve or decline the substitute", dueAt: Date.parse(o.updatedAt) + 30 * MIN, late: `${name(o.supplierId)} can't send ${o.id} (${o.jobRef}) until you answer the substitute they offered` });
-    if (office && (o.status === "delivered" || o.status === "collected") && !o.receipt)
-      out.push({ key: `chk|${o.id}`, href, label, next: "Check it in", dueAt: Date.parse(o.podAt ?? o.updatedAt) + 2 * 60 * MIN, late: `${o.id} (${o.jobRef}) arrived but hasn't been checked in — confirm it's all there or report a problem` });
+    if ((o.status === "delivered" || o.status === "collected") && !o.receipt) {
+      // the crew on that site checks the delivery in; the office only if nobody's named or it's 2 hours overdue
+      const ids = (o.jobId ? db.jobs.find((x) => x.id === o.jobId)?.crewIds : undefined) ?? [];
+      const t = route(ids, { key: `chk|${o.id}`, href, label, next: "Check it in", dueAt: Date.parse(o.podAt ?? o.updatedAt) + 2 * 60 * MIN, late: `${o.id} (${o.jobRef}) arrived but hasn't been checked in — confirm it's all there or report a problem` }, `${crewNames(ids)} hasn't checked it in`, 2 * 60 * MIN);
+      if (t && (ids.some((id) => withLogin.has(id)) || office)) out.push(t);
+    }
     if (office && o.channel !== "app" && o.status === "submitted")
       out.push({ key: `phone|${o.id}`, href, label, next: "Check the phone order is right", dueAt: Date.parse(o.createdAt) + 60 * MIN, late: `${o.id} was logged from a phone call over an hour ago — check it's right before it's picked` });
   }
@@ -146,7 +180,8 @@ export function shellTasks(db: Db, user: User, org: Org, now: number, places: st
   const all = liveTasks(db, user, org, now).sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity));
   const saved = new Set(places);
   const slim = (t: Task): PlaceTask => ({ key: t.key, href: t.href, label: t.label, next: t.next, ...(t.guard ? { guard: true } : {}) });
-  const keep = [...all.filter((t) => saved.has(t.href)), ...all.filter((t) => !saved.has(t.href)).slice(0, KEEP_MAX)].map(slim);
+  const own = all.filter((t) => !t.escalation); // "keep your place" is only for your own tasks
+  const keep = [...own.filter((t) => saved.has(t.href)), ...own.filter((t) => !saved.has(t.href)).slice(0, KEEP_MAX)].map(slim);
   const hard = all.filter((t) => t.dueAt != null && t.dueAt <= now + SOON).slice(0, HARD_MAX);
   return { keep, hard };
 }

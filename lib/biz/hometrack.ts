@@ -93,7 +93,7 @@ export async function homeLive(db: Db, homeownerId: string, now: number, onlyReq
   const jobIds = new Set(jobs.map((j) => j.id));
   const orderIds = new Set(db.orders.filter((o) => o.jobId && jobIds.has(o.jobId) && o.fulfilment === "delivery").map((o) => o.id));
   const deliveries = (orderIds.size ? await trackedDeliveries(db, { orderIds }, now) : [])
-    .map((d) => ({ ...d, site: home, route: d.route.length ? [...d.route.slice(0, -1), home] : d.route })); // end the line at the home pin
+    .map((d) => ({ ...d, driver: undefined, site: home, route: d.route.length ? [...d.route.slice(0, -1), home] : d.route })); // end the line at the home pin (staff names stay private)
   return { home, crews, deliveries };
 }
 

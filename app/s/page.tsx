@@ -16,6 +16,7 @@ import { ComingInCard } from "@/components/biz/track/ComingInCard";
 import { customerSitesLow } from "@/lib/biz/sitematerials";
 import { CustomerSitesCard } from "@/components/biz/CustomerSitesCard";
 import { DashHero } from "@/components/DashHero";
+import { TeamTodayCard } from "@/components/biz/TeamTodayCard";
 import { ROLE_LABEL } from "@/lib/auth-labels";
 import { AlertTriangle, ClipboardList, Inbox, PackageX, PoundSterling, Truck } from "lucide-react";
 
@@ -66,7 +67,8 @@ export default async function SupplierHome() {
           <Stat label="Due today" value={dueToday.length} tone={dueToday.length ? "warn" : undefined} />
           <Stat label="Collections waiting" value={collections.length} />
         </div>
-        <Card title="Pick queue (most urgent first)"><OrderList rows={toPick} base="/s/orders" empty="Nothing to pick. Nice." /></Card>
+        <Card title="Your picks (most urgent first)"><OrderList rows={toPick.filter((r) => r.pickerId === user.id)} base="/s/orders" empty="Nothing assigned to you — take one from below." /></Card>
+        <Card title="Not assigned yet — anyone can pick" className="mt-5"><OrderList rows={toPick.filter((r) => !r.pickerId)} base="/s/orders" empty="Everything has a picker." /></Card>
         <ComingInCard db={db} org={org} className="mt-5" />
         <div className="mt-5"><CustomerSitesCard sites={customerSites} canNudge={false} /></div>
         <Card title="Ready for collection" className="mt-5"><OrderList rows={collections} base="/s/orders" empty="No collections waiting." /></Card>
@@ -75,7 +77,7 @@ export default async function SupplierHome() {
   }
 
   if (user.role === "driver") {
-    const run = loads.concat(outNow);
+    const run = loads.concat(outNow).filter((r) => !r.driverId || r.driverId === user.id); // yours, plus any nobody's taken
     return (
       <>
         {hello}
@@ -90,7 +92,7 @@ export default async function SupplierHome() {
                 <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <Link href={`/s/orders/${r.id}`} className="min-w-0 flex-1">
                     <div className="font-semibold">{r.id} · <span style={{ color: r.rooferColor }}>{r.roofer}</span></div>
-                    <div className="text-sm text-mute">{r.site}</div>
+                    <div className="text-sm text-mute">{r.site}{!r.driverId ? " · not assigned — yours if you load it" : ""}</div>
                   </Link>
                   {r.status === "ready" ? (
                     <ActButton action={moveOrder.bind(null, r.id, "dispatched", { van: "Van 1" })}>Loaded — leaving</ActButton>
@@ -149,6 +151,7 @@ export default async function SupplierHome() {
   return (
     <>
       {hello}
+        <TeamTodayCard db={db} supplierId={org.id} className="mb-5" />
       {outItems.length > 0 && (
         <div className="surface rise mb-5 border-red-300/60 p-4" style={{ boxShadow: "0 0 0 1px color-mix(in srgb, var(--color-bad) 25%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--color-bad) 55%, transparent)" }}>
           <div className="flex flex-wrap items-start gap-2">

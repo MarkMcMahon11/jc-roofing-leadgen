@@ -33,6 +33,7 @@ export async function markArrived(jobId: string): Promise<Result> {
     const { job, req } = calloutJob(db, jobId, org.id);
     if (job.callout?.arrivedAt) no("Already marked as arrived.");
     arrive(job, req, user.id, user.name, now);
+    if (!canManage(user.role)) notify(db, org.id, `${user.name} arrived at ${job.ref} (emergency in ${job.town})`, `/r/jobs/${job.id}`, "info", ["owner", "office"]);
   });
 }
 
@@ -61,7 +62,8 @@ export async function markMadeSafe(jobId: string, note: string, followUp: boolea
       job.log = [...(job.log ?? []), { at: now, by: user.id, text: `Made safe and finished. ${text}` }];
     }
     req.timeline.push({ at: now, text: `${again ? "Fixed again" : "Made safe"} at ${hhmm(now)}${followUp ? " — a permanent repair is still needed; they'll send a quote" : ""}` });
-    if (followUp && canManage(user.role) === false) notify(db, org.id, `${job.ref}: made safe by ${user.name} — permanent repair still needed, send the homeowner a quote`, `/r/jobs/${job.id}`, "action", ["owner", "office"]);
+    // The owner / office hear about it rather than having to do it
+    if (!canManage(user.role)) notify(db, org.id, followUp ? `${job.ref}: made safe by ${user.name} — permanent repair still needed, send the homeowner a quote` : `${job.ref}: made safe and finished by ${user.name} — “${text.slice(0, 80)}”`, `/r/jobs/${job.id}`, followUp ? "action" : "info", ["owner", "office"]);
   });
 }
 

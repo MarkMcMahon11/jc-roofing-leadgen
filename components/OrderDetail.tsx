@@ -10,6 +10,8 @@ import { ActButton } from "./ActButton";
 import { moveOrder, decideSub } from "@/lib/actions";
 import { PickLine, SubForm, DeliverForm, CancelForm, ReceiptForm, ResolveForm, MessageForm, DispatchForm } from "./OrderForms";
 import { StepBar } from "./StepBar";
+import { AssignStaff } from "./AssignStaff";
+import { ROLE_LABEL } from "@/lib/auth";
 import { Disclosure, Facts } from "./Disclosure";
 import { itemInfo, placedBy, stepInfos } from "@/lib/order-info";
 import { milesBetween, milesLabel } from "@/lib/geo";
@@ -78,9 +80,14 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
         </Disclosure>
       </div>
 
-      {o.status !== "cancelled" && (
+      {o.status !== "cancelled" && (<>
         <StepBar steps={stepInfos(db, o, steps)} />
-      )}
+        {side === "supplier" && !["cancelled"].includes(o.status) && (() => {
+          const team = db.users.filter((u) => u.orgId === o.supplierId);
+          const p = (u: (typeof team)[number]) => ({ id: u.id, name: u.name, role: ROLE_LABEL[u.role] });
+          return <div className="mt-3"><AssignStaff orderId={o.id} pickerId={o.pickerId} driverId={o.driverId} pickers={team.filter((u) => ["yard", "manager", "counter"].includes(u.role)).sort((a, b) => Number(b.role === "yard") - Number(a.role === "yard")).map(p)} drivers={team.filter((u) => ["driver", "manager"].includes(u.role)).sort((a, b) => Number(b.role === "driver") - Number(a.role === "driver")).map(p)} canAssign={canManage && !["delivered", "collected"].includes(o.status)} delivery={o.fulfilment === "delivery"} /></div>;
+        })()}
+      </>)}
 
       {track && (
         <Card title={o.status === "dispatched" ? "🚚 Where's the van?" : o.status === "ready" ? "Delivery route" : "Delivered"} action={<Link href={side === "supplier" ? "/s/deliveries" : "/r/deliveries"} className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">All deliveries →</Link>}>

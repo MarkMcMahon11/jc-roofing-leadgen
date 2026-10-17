@@ -123,6 +123,9 @@ function applyMove(db: Db, { user, org }: Me2, orderId: string, to: OrderStatus,
     o.status = to;
     o.updatedAt = now;
     if (extra.van) o.van = extra.van.slice(0, 40);
+    // Whoever does the step is on it, unless the manager already named someone
+    if (side === "supplier" && to === "picking" && (!o.pickerId || user.role === "yard")) o.pickerId = user.id; // whoever actually picks
+    if (side === "supplier" && to === "dispatched" && (user.role === "driver" || (!o.driverId && user.role === "manager"))) o.driverId = user.id; // only real drivers (or the boss doing a run)
     if (to === "delivered") {
       o.podName = extra.podName!.trim().slice(0, 80);
       o.podPhoto = extra.podPhoto;
@@ -469,5 +472,24 @@ export async function shareLocation(lat: number, lng: number): Promise<Result> {
     const mine = db.orders.filter((o) => o.supplierId === org.id && o.status === "dispatched" && [...o.events].reverse().find((e) => e.kind === "dispatched")?.by === user.id);
     for (const o of mine) o.track = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, at: now, by: user.id };
     return String(mine.length);
+  });
+}
+
+/**
+ * Supplier manager / counter: name who picks an order or who drives it ("" = nobody yet). The person named gets the
+ * order's tasks and reminders; the manager keeps the overview on "Team today".
+ */
+export async function assignOrderStaff(orderId: string, kind: "picker" | "driver", userId: string): Promise<Result> {
+  if (typeof orderId !== "string" || (kind !== "picker" && kind !== "driver") || typeof userId !== "string") return fail("Invalid request.");
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "supplier" || (user.role !== "manager" && user.role !== "counter")) no("Only the manager or counter can assign staff.");
+    const o = findOrder(db, orderId, org.id);
+    if (["delivered", "collected", "cancelled"].includes(o.status)) no("This order is finished.");
+    const who = userId ? db.users.find((u) => u.id === userId && u.orgId === org.id) ?? no("That person isn't on your team.") : undefined;
+    if (who && kind === "picker" && !["yard", "manager", "counter"].includes(who.role)) no("Pick a yard picker (or manager / counter).");
+    if (who && kind === "driver" && !["driver", "manager"].includes(who.role)) no("Pick a driver.");
+    if (kind === "picker") o.pickerId = who?.id; else o.driverId = who?.id;
+    o.events.push({ at: now, by: user.id, kind: "assigned", text: who ? `${kind === "picker" ? "Picking" : "Driving"}: ${who.name} (assigned by ${user.name})` : `${kind === "picker" ? "Picker" : "Driver"} unassigned by ${user.name}` });
+    if (who && who.id !== user.id) notify(db, org.id, `${user.name} assigned you to ${kind === "picker" ? "pick" : "deliver"} ${o.id}`, `/s/orders/${o.id}`, "action", undefined, who.id); // just to them
   });
 }
