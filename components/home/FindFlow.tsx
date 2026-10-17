@@ -30,7 +30,7 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
     if (!kind || !jobType || !town) { setErr("Choose emergency or quote, the job and your town first."); return; }
     const m = await findRoofers(town, kind);
     setMatches(m);
-    setPicked(m.slice(0, kind === "emergency" ? 3 : Math.min(3, m.length)).map((x) => x.rooferId));
+    setPicked([]); // the homeowner chooses; the best matches are only highlighted
     setTimeout(() => document.getElementById("roofers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   });
   const send = () => start(async () => {
@@ -90,13 +90,15 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
             <ul className="mt-3 space-y-2.5">
               {matches.map((m, i) => {
                 const on = picked.includes(m.rooferId);
+                const recommended = i < 3;
                 return (
                   <li key={m.rooferId} className="rise" style={{ "--i": i } as React.CSSProperties}>
-                    <label className={`lift flex cursor-pointer flex-wrap items-start gap-3 rounded-2xl border p-3.5 ${on ? "border-brand bg-brand-tint/60 ring-2 ring-brand/25" : "border-edge bg-card"}`}>
+                    <label className={`lift flex cursor-pointer flex-wrap items-start gap-3 rounded-2xl border p-3.5 ${on ? "border-brand bg-brand-tint/70 ring-2 ring-brand/40" : recommended ? "border-brand/50 bg-brand-tint/25" : "border-edge bg-card"}`}>
                       <input type="checkbox" checked={on} onChange={() => toggle(m.rooferId)} className="mt-1 size-5 accent-[var(--color-brand)]" aria-label={`Choose ${m.name}`} />
                       <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold text-white" style={{ background: m.color }}>{m.short.slice(0, 2).toUpperCase()}</span>
                       <span className="min-w-0 flex-1 basis-52">
-                        <span className="flex flex-wrap items-center gap-2"><b>{m.name.replace(" (demo)", "")}</b>{i === 0 && <span className="rounded-full bg-good-tint px-2 py-0.5 text-xs font-bold text-good">Best match</span>}</span>
+                        <span className="flex flex-wrap items-center gap-2"><b>{m.name.replace(" (demo)", "")}</b>{i === 0 ? <span className="rounded-full bg-good-tint px-2 py-0.5 text-xs font-bold text-good">Best match</span> : recommended ? <span className="rounded-full bg-brand-tint px-2 py-0.5 text-xs font-bold text-brand">Recommended</span> : null}
+                          {on && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white">✓ Chosen</span>}</span>
                         <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-mute">
                           <span className="inline-flex items-center gap-1"><MapPin size={14} aria-hidden />{m.town}{m.miles != null ? ` · ${m.miles < 1 ? "under 1" : Math.round(m.miles)} mi` : ""}</span>
                           {m.driveMins != null && <span className="inline-flex items-center gap-1"><Timer size={14} aria-hidden />~{m.driveMins} min away</span>}
@@ -114,7 +116,7 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
               })}
             </ul>
           ) : <p className="mt-3 text-sm text-mute">No verified roofers cover {town} yet. Try a nearby town.</p>}
-          <p className="mt-2 text-xs text-mute">{picked.length} of up to {max} chosen.</p>
+          <p className={`mt-2 text-sm ${picked.length ? "text-mute" : "font-semibold text-brand"}`}>{picked.length ? `${picked.length} of up to ${max} chosen.` : `Tap the roofers you'd like — up to ${max}. The highlighted ones are our best matches.`}</p>
         </section>
       )}
 
@@ -134,7 +136,7 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
           </div>
           {err && <p className="mt-2 text-sm font-semibold text-bad">{err}</p>}
           <button type="button" disabled={pending || !picked.length} onClick={send} className={`mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-base font-bold text-white disabled:opacity-60 sm:w-auto ${kind === "emergency" ? "bg-red-600" : "bg-brand"}`}>
-            {pending ? "Sending…" : kind === "emergency" ? `Send emergency request to ${picked.length} roofer${picked.length === 1 ? "" : "s"}` : `Request quotes from ${picked.length} roofer${picked.length === 1 ? "" : "s"}`}
+            {pending ? "Sending…" : !picked.length ? "Choose at least one roofer above" : kind === "emergency" ? `Send emergency request to ${picked.length} roofer${picked.length === 1 ? "" : "s"}` : `Request quotes from ${picked.length} roofer${picked.length === 1 ? "" : "s"}`}
           </button>
           <p className="mt-2 text-xs text-mute">Free for you. Your details only go to the roofers you chose.</p>
         </section>
