@@ -37,8 +37,8 @@ export function projectSteps(db: Db, req: ServiceRequest, now: number, live?: Ho
       { label: "Roofer accepted", done: !!offer, at: offer?.respondedAt },
       // Same moment the map starts moving the crew: arrival time minus the drive (falls back to the arrival time itself)
       { label: "Crew on the way", done: working || (!!visit && now >= crewLeaves(live, job?.id, visit)) },
-      { label: "Crew on site", done: working, at: firstIn },
-      { label: "Made safe", done, at: job?.completedAt },
+      { label: "Crew on site", done: working || !!job?.callout?.arrivedAt, at: job?.callout?.arrivedAt ?? firstIn },
+      { label: "Made safe", done: !!job?.callout?.madeSafeAt && !job.callout.homeownerIssue || (done && !job?.callout), at: job?.callout?.madeSafeAt ?? job?.completedAt },
     ];
     return mark(steps);
   }
@@ -83,7 +83,7 @@ export async function homeLive(db: Db, homeownerId: string, now: number, onlyReq
       if (o.visitAt && ymd(Date.parse(o.visitAt)) === today) { arriveAt = Date.parse(o.visitAt); reason = r.kind === "emergency" ? "Emergency call-out" : "Survey visit"; }
       else if (job.startDate === today && job.status === "booked") { arriveAt = ukAt(today, "08:00"); reason = "Work starts today"; }
       if (arriveAt == null) continue;
-      const clockIn = db.timesheets.filter((t) => t.jobId === job.id && t.date === today).map((t) => Date.parse(t.clockIn)).sort()[0];
+      const clockIn = [...db.timesheets.filter((t) => t.jobId === job.id && t.date === today).map((t) => Date.parse(t.clockIn)), ...(job.callout?.arrivedAt ? [Date.parse(job.callout.arrivedAt)] : [])].sort()[0];
       if (!clockIn && now > arriveAt + 6 * HOUR) continue; // stale
       const from = placeOf(roofer.town, roofer.id);
       const rt = await route([from.lng, from.lat], home);
@@ -129,14 +129,17 @@ export function homeEvents(db: Db, homeownerId: string, live: HomeLive | null): 
         if (left && ord.fulfilment === "delivery") out.push({ key: `van|${ord.id}`, at: Date.parse(left), icon: "🚚", title: "Materials on the way", text: `${sup}'s van has left with your materials — watch it on the live map.`, href: "/me" });
         if (ord.status === "delivered" || ord.status === "collected") out.push({ key: `del|${ord.id}`, at: Date.parse(ord.podAt ?? ord.updatedAt), icon: "📍", title: ord.status === "delivered" ? "Materials delivered" : "Materials collected", text: `Your materials from ${sup} ${ord.status === "delivered" ? "have arrived" : "were collected by your roofer"}.`, href: "/me" });
       }
-      if (job.status === "complete" && job.completedAt) out.push({ key: `done|${job.id}`, at: Date.parse(job.completedAt), icon: "🎉", title: "Job finished", text: `${who} has finished the work${job.guarantee ? ` — your ${job.guarantee.years}-year guarantee is in My RoofLink` : ""}.`, href: "/me" });
+      const co = job.callout;
+      if (co?.arrivedAt) out.push({ key: `arrived|${job.id}`, at: Date.parse(co.arrivedAt), icon: "👷", title: `${who}'s crew has arrived`, text: `They got to you at ${clockUK(Date.parse(co.arrivedAt))} and are working on it now.`, href });
+      if (co?.madeSafeAt && !co.homeownerIssue) out.push({ key: `safe|${job.id}|${co.madeSafeAt}`, at: Date.parse(co.madeSafeAt), icon: "✅", title: co.followUp ? "Your roof has been made safe" : "Your roof has been made safe — job done", text: `${co.note ?? ""}${co.followUp ? " A permanent repair is still needed — they'll send you a quote." : ""} Tap View to confirm it's sorted.`, href });
+      if (job.status === "complete" && job.completedAt && !co) out.push({ key: `done|${job.id}`, at: Date.parse(job.completedAt), icon: "🎉", title: "Job finished", text: `${who} has finished the work${job.guarantee ? ` — your ${job.guarantee.years}-year guarantee is in My RoofLink` : ""}.`, href: "/me" });
     }
   }
   for (const c of live?.crews ?? []) {
     const day = new Date(c.arriveAt).toISOString().slice(0, 10);
     const leave = c.arriveAt - Math.max(5, c.minutes) * 60_000;
     out.push({ key: `crew|${c.id}|${day}`, at: leave, until: c.arrivedAt ?? c.arriveAt + 30 * 60_000, icon: "🛠️", title: `${c.roofer} crew is on the way`, text: `${c.reason} — arriving about ${clockUK(c.arriveAt)}. Follow them on the live map.`, href: "/me" });
-    if (c.arrivedAt) out.push({ key: `site|${c.id}|${day}`, at: c.arrivedAt, icon: "👷", title: "Crew has arrived", text: `${c.roofer} arrived at ${clockUK(c.arrivedAt)}.`, href: "/me" });
+    if (c.arrivedAt && !db.jobs.find((j) => j.id === c.id)?.callout?.arrivedAt) out.push({ key: `site|${c.id}|${day}`, at: c.arrivedAt, icon: "👷", title: "Crew has arrived", text: `${c.roofer} arrived at ${clockUK(c.arrivedAt)}.`, href: "/me" });
   }
   return out.sort((a, b) => a.at - b.at);
 }

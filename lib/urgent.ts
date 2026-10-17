@@ -90,6 +90,24 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
       });
     }
   }
+  // Emergency call-outs: everyone at the roofer (the crew taps it on site) — arrived, made safe; office handles a complaint
+  const reqOf = new Map<string, Db["serviceRequests"][number]>();
+  for (const r of db.serviceRequests) if (r.kind === "emergency") for (const o of r.offers) if (o.rooferId === org.id && o.jobId) reqOf.set(o.jobId, r);
+  for (const j of db.jobs) {
+    if (j.rooferId !== org.id || j.status === "cancelled" || (j.status === "complete" && !j.callout?.homeownerIssue)) continue;
+    const r = reqOf.get(j.id);
+    if (r?.kind !== "emergency") continue;
+    const c = j.callout ?? {};
+    const href = `/r/jobs/${j.id}`, label = `🚨 ${j.ref} · emergency in ${j.town}`;
+    const visit = r.offers.find((o) => o.jobId === j.id)?.visitAt;
+    const clockedIn = db.timesheets.some((t) => t.jobId === j.id);
+    if (!c.arrivedAt && !clockedIn && visit && j.status !== "in_progress" && Date.now() - Date.parse(visit) < 24 * 60 * MIN)
+      out.push({ key: `arrive|${j.id}`, href, label, next: "Tap “We've arrived”", dueAt: Date.parse(visit) + 30 * MIN, late: `${j.ref}: the crew was expected at ${hhmm(Date.parse(visit))} — tap “We've arrived”, or ring the homeowner if you're running late`, guard: false });
+    else if (!c.madeSafeAt && j.status !== "complete")
+      out.push({ key: `safe|${j.id}`, href, label, next: "Mark it made safe", dueAt: Date.parse(c.arrivedAt ?? db.timesheets.filter((t) => t.jobId === j.id).map((t) => t.clockIn).sort()[0] ?? visit ?? j.createdAt) + 4 * 60 * MIN, late: `${j.ref}: the crew has been on site over 4 hours — mark it made safe so the homeowner knows` });
+    if (c.homeownerIssue && office)
+      out.push({ key: `callissue|${j.id}`, href, label, next: "Call the homeowner and go back", dueAt: Date.parse(c.homeownerIssue.at) + 30 * MIN, late: `${j.ref}: the homeowner says it's still not right — “${c.homeownerIssue.text.slice(0, 80)}”` });
+  }
   for (const o of db.orders) {
     if (o.rooferId !== org.id) continue;
     const href = `/r/orders/${o.id}`;

@@ -13,6 +13,7 @@ import { homeLive, projectSteps } from "@/lib/biz/hometrack";
 import { ProjectBar } from "@/components/home/ProjectBar";
 import { HomeTracker } from "@/components/home/HomeTracker";
 import { QuoteCompare } from "@/components/home/QuoteCompare";
+import { MadeSafeAnswer } from "@/components/home/MadeSafeCard";
 import { compareQuotes } from "@/lib/biz/quotes";
 import { RequestPhotos } from "@/components/home/RequestPhotos";
 import { AddMorePhotos } from "@/components/home/PhotoPicker";
@@ -41,8 +42,11 @@ export default async function Track({ params, searchParams }: { params: Promise<
   const cmp = req.kind === "quote" ? compareQuotes(db, req, now) : null;
   const chosenBy = req.offers.find((o) => o.outcome === "chosen");
   const quoteHead = cmp && (chosenBy ? `You chose ${db.orgs.find((o) => o.id === chosenBy.rooferId)?.short ?? "your roofer"}` : cmp.cards.length ? `${cmp.cards.length} quote${cmp.cards.length === 1 ? "" : "s"} in — compare and choose` : accepted.length ? "Your roofers are preparing quotes" : null);
-  const head = quoteHead && status !== "cancelled" ? quoteHead : status === "cancelled" ? "Request cancelled" : status === "expired" ? (req.offers.some((o) => o.status === "sent") ? "No roofer replied in time" : "None of the chosen roofers could take it")
-    : accepted.length ? (req.kind === "emergency" ? "A roofer is on the way" : `${accepted.length} survey${accepted.length === 1 ? "" : "s"} booked`) : "Waiting for the roofers to reply";
+  const eJob = req.kind === "emergency" ? db.jobs.find((j) => j.id === req.offers.find((o) => o.status === "accepted")?.jobId) : undefined;
+  const co = eJob?.callout;
+  const emHead = !co?.arrivedAt ? null : co.homeownerIssue ? "Your roofer is coming back to sort it" : co.madeSafeAt ? (co.followUp ? "Made safe — permanent repair to follow" : "Your roof has been made safe") : "The crew is with you";
+  const head = emHead ?? (quoteHead && status !== "cancelled" ? quoteHead : null) ?? (status === "cancelled" ? "Request cancelled" : status === "expired" ? (req.offers.some((o) => o.status === "sent") ? "No roofer replied in time" : "None of the chosen roofers could take it")
+    : accepted.length ? (req.kind === "emergency" ? "A roofer is on the way" : `${accepted.length} survey${accepted.length === 1 ? "" : "s"} booked`) : "Waiting for the roofers to reply");
   return (
     <HomeShell>
       {status === "open" && <AutoRefresh />}
@@ -53,6 +57,38 @@ export default async function Track({ params, searchParams }: { params: Promise<
         {status === "open" && !accepted.length && <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold"><span className="live-dot" aria-hidden />This page updates by itself.</p>}
         <div className="mt-4"><ProjectBar steps={projectSteps(db, req, now, live).map((x) => (mine ? x : { ...x, at: undefined }))} stopped={status === "cancelled" ? "Cancelled" : status === "expired" ? "No roofer could take it — search again" : undefined} /></div>
       </section>
+      {mine && req.kind === "emergency" && (() => {
+        const off = req.offers.find((o) => o.status === "accepted");
+        const job = off?.jobId ? db.jobs.find((j) => j.id === off.jobId) : undefined;
+        const co = job?.callout;
+        const roofer = db.orgs.find((o) => o.id === off?.rooferId);
+        if (!job || !co?.arrivedAt) return null;
+        const pics = job.photos.filter((p) => Date.parse(p.at) >= Date.parse(co.arrivedAt!) - 3_600_000);
+        return (
+          <section className="surface rise mb-5 p-4 sm:p-5" style={{ borderColor: co.homeownerIssue ? "#f87171" : undefined }}>
+            {!co.madeSafeAt ? (
+              <><h2 className="text-lg font-bold">👷 The crew is with you</h2><p className="mt-1 text-sm text-mute">{roofer?.short} arrived at {when(co.arrivedAt)}. You&apos;ll see here as soon as it&apos;s made safe.</p></>
+            ) : co.homeownerIssue ? (
+              <><h2 className="text-lg font-bold">⚠️ You told {roofer?.short} it&apos;s still not right</h2><p className="mt-1 text-sm">“{co.homeownerIssue.text}” — they&apos;ve been alerted and will call you. This page updates when they&apos;ve been back.</p></>
+            ) : (
+              <>
+                <h2 className="text-lg font-bold">✅ Your roof has been made safe</h2>
+                <p className="mt-1 text-sm text-mute">{roofer?.short} · {when(co.madeSafeAt)}</p>
+                {co.note && <p className="mt-2"><b>What they did:</b> {co.note}</p>}
+                <p className={`mt-2 text-sm font-semibold ${co.followUp ? "text-warn" : "text-good"}`}>{co.followUp ? "This is a temporary fix — a permanent repair is still needed. They'll send you a quote." : "Job done — no more work needed."}</p>
+                {pics.length > 0 && (
+                  <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" aria-label="Photos from the roofer">
+                    {pics.map((p) => <li key={p.key}><a href={`/api/job-photo/${job.id}/${p.key}`} target="_blank" rel="noopener" className="block aspect-square overflow-hidden rounded-xl ring-1 ring-edge">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind an access check */}
+                      <img src={`/api/job-photo/${job.id}/${p.key}`} alt={p.caption ?? `${p.stage} photo`} loading="lazy" className="size-full object-cover" /></a></li>)}
+                  </ul>
+                )}
+                {co.homeownerOkAt ? <p className="mt-3 text-sm font-semibold text-good">👍 You confirmed it&apos;s sorted — thank you.</p> : co.followUp && job.status !== "quoted" ? null : <MadeSafeAnswer token={req.token} />}
+              </>
+            )}
+          </section>
+        );
+      })()}
       {mine && cmp && (cmp.cards.length > 0 || (status !== "cancelled" && status !== "expired")) && (
         <section className="surface rise mb-5 p-4 sm:p-5">
           <h2 className="text-lg font-bold">{chosenBy ? "Your quotes" : "Compare your quotes"}</h2>

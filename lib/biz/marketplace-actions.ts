@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { act, fail, no, nextId, notify, type Result } from "../act";
 import { mutateDb, getDb } from "../store";
 import { TOWN_NAMES } from "../geo";
+import { ymd } from "../format";
 import { LEGAL_VERSION } from "../legal";
 import { canManage } from "./common";
 import { deletePhoto, savePhoto, stripJpegMeta } from "../photos";
@@ -193,6 +194,7 @@ export async function acceptRequest(requestId: string, visitAt: string): Promise
     if (offer.status === "sent" && !awaitingAnswer(req, Date.parse(now))) no(req.kind === "emergency" ? "This emergency is over 2 hours old and has lapsed." : "This request is over a week old and has lapsed.");
     if (offer.status !== "sent") no(offer.status === "withdrawn" ? "Another roofer already took this emergency." : "You've already answered this enquiry.");
     const job = openJob(db, req, offer, org, user, now, `Enquiry accepted by ${user.name} — ${req.kind === "emergency" ? "crew arriving" : "survey"} ${new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}`);
+    if (req.kind === "emergency") { job.status = "booked"; job.startDate = ymd(t); } // crew can open it and mark arrived / made safe
     Object.assign(offer, { status: "accepted", respondedAt: now, visitAt: new Date(t).toISOString(), jobId: job.id });
     req.status = "accepted";
     const when = new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
@@ -374,6 +376,39 @@ export async function chooseQuote(token: string, rooferId: string, seen: string)
       }
     }
     req.timeline.push({ at: now, text: `You chose ${name(pick.rooferId)} (${gbpWhole(pick.quote.price)}) — they'll confirm the start date` });
+    return "";
+  });
+  return err ? fail(err) : { ok: true };
+}
+
+/** Homeowner: after an emergency is made safe — confirm it's fine, or report it isn't (goes to the roofer as urgent). */
+export async function answerMadeSafe(token: string, ok: boolean, problem: string): Promise<Result> {
+  if (typeof token !== "string" || typeof ok !== "boolean" || typeof problem !== "string") return fail("Invalid request.");
+  const text = problem.trim().slice(0, 600);
+  if (!ok && text.length < 5) return fail("Tell the roofer what's still wrong.");
+  const k = await myKey();
+  const err = await mutateDb((db) => {
+    const h = db.homeowners.find((x) => x.key === k);
+    const req = db.serviceRequests.find((x) => x.token === token);
+    if (!k || !req || !h || req.homeownerId !== h.id) return "Only the person who sent this request can answer.";
+    const offer = req.offers.find((o) => o.status === "accepted");
+    const job = offer?.jobId ? db.jobs.find((j) => j.id === offer.jobId) : undefined;
+    if (!job?.callout?.madeSafeAt) return "Your roofer hasn't marked it as made safe yet.";
+    if (job.callout.homeownerOkAt) return "You've already confirmed it.";
+    // After a temporary fix the permanent repair is its own job — problems with it go to the roofer directly
+    if (job.callout.followUp && job.status !== "quoted") return "Your permanent repair is under way — call your roofer about it.";
+    const now = new Date().toISOString();
+    if (ok) {
+      job.callout = { ...job.callout, homeownerOkAt: now, homeownerIssue: undefined };
+      req.timeline.push({ at: now, text: "You confirmed it's sorted — thank you" });
+      notify(db, job.rooferId, `${job.ref}: the homeowner confirmed the emergency is sorted 👍`, `/r/jobs/${job.id}`, "info", ["owner", "office"]);
+    } else {
+      job.callout = { ...job.callout, homeownerIssue: { at: now, text } };
+      if (job.status === "complete") { job.status = "in_progress"; job.completedAt = undefined; }
+      job.log = [...(job.log ?? []), { at: now, by: "homeowner", text: `Homeowner says it's still not right: ${text}` }];
+      req.timeline.push({ at: now, text: "You told the roofer it's still not right" });
+      notify(db, job.rooferId, `⚠️ ${job.ref}: the homeowner says it's still not right: "${text.slice(0, 120)}" — call them and go back.`, `/r/jobs/${job.id}`, "warning");
+    }
     return "";
   });
   return err ? fail(err) : { ok: true };

@@ -1,6 +1,6 @@
 // "Find a verified roofer": homeowners ask for a roofer; the request goes to the nearest verified roofers with a free crew.
 // Verified = proven by real work on RoofLink (finished jobs, guarantees, safety records), not by paying to be listed.
-import type { Db, JobType, Org, ServiceRequest } from "../types";
+import type { Db, Job, JobType, Org, ServiceRequest } from "../types";
 import { bookings } from "./assign";
 import { milesBetween } from "../geo";
 
@@ -112,3 +112,7 @@ export function awaitingAnswer(r: ServiceRequest, now: number) {
   if (r.kind === "emergency" && r.status !== "open") return false;
   return now - Date.parse(r.createdAt) < (r.kind === "emergency" ? 2 * 3_600_000 : 7 * DAY);
 }
+
+/** The homeowner request a job came from (older jobs only have the link on the request's offer). */
+export const requestOfJob = (db: Db, job: Pick<Job, "id" | "requestId">) =>
+  (job.requestId ? db.serviceRequests.find((r) => r.id === job.requestId) : undefined) ?? db.serviceRequests.find((r) => r.offers.some((o) => o.jobId === job.id));

@@ -50,3 +50,29 @@ describe("tasks and deadlines", () => {
     expect(liveTasks(db, owner, roofer, now + 3 * 3_600_000).some((x) => x.key === "enq|sr-t")).toBe(false);
   });
 });
+
+describe("emergency call-out reminders", () => {
+  const now = Date.parse("2026-10-17T14:00:00Z");
+  const db = seedDb(now);
+  const roofer = db.orgs.find((o) => o.kind === "roofer")!;
+  const crew = db.users.find((u) => u.orgId === roofer.id && u.role === "crew") ?? db.users.find((u) => u.orgId === roofer.id)!;
+  const visit = new Date(now - 60 * 60_000).toISOString();
+  db.serviceRequests.push({ id: "sr-e", token: "e", homeownerId: "h", kind: "emergency", jobType: "repair", town: "Dumfries", address: "1 A St", description: "", createdAt: new Date(now - 2 * 3_600_000).toISOString(), status: "accepted", offers: [{ rooferId: roofer.id, status: "accepted", jobId: "j-e", visitAt: visit }], timeline: [] });
+  db.jobs.push({ id: "j-e", rooferId: roofer.id, customerId: "c", ref: "JC-999", title: "Roof repair", type: "repair", status: "booked", address: "1 A St", town: "Dumfries", quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: visit, photos: [], requestId: "sr-e", notes: "" });
+  const keys = () => tasksFor(db, crew, roofer).filter((t) => t.key.endsWith("|j-e")).map((t) => t.key.split("|")[0]);
+
+  it("asks the crew to tap arrived 30 min after the expected time, then to mark it made safe within 4 hours", () => {
+    const t = tasksFor(db, crew, roofer).find((x) => x.key === "arrive|j-e")!;
+    expect(t.dueAt).toBe(Date.parse(visit) + 30 * 60_000);
+    db.jobs.find((j) => j.id === "j-e")!.callout = { arrivedAt: new Date(now - 30 * 60_000).toISOString() };
+    expect(keys()).toEqual(["safe"]);
+  });
+  it("stops once made safe, and the office is chased if the homeowner says it's still not right", () => {
+    const j = db.jobs.find((x) => x.id === "j-e")!;
+    j.callout = { ...j.callout, madeSafeAt: new Date(now).toISOString(), note: "Refixed slates" };
+    expect(keys()).toEqual([]);
+    j.callout.homeownerIssue = { at: new Date(now).toISOString(), text: "Still dripping" };
+    const owner = db.users.find((u) => u.orgId === roofer.id && u.role === "owner")!;
+    expect(tasksFor(db, owner, roofer).some((x) => x.key === "callissue|j-e")).toBe(true);
+  });
+});

@@ -192,6 +192,12 @@ export type Job = {
   materials?: { sku: string; qty: number }[]; // planned materials for the whole job (default: worked out from the job type and size)
   materialsBy?: { name: string; at: string }; // who last set the materials list by hand
   requestId?: string; // the homeowner's request this job came from (their material choices live there)
+  // Emergency call-out from a homeowner: crew arrived → made safe (what was done, more work needed?) → homeowner confirms
+  callout?: {
+    arrivedAt?: string; arrivedBy?: string;
+    madeSafeAt?: string; madeSafeBy?: string; note?: string; followUp?: boolean;
+    homeownerOkAt?: string; homeownerIssue?: { at: string; text: string };
+  };
   notes: string;
 };
 
