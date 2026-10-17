@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { CheckCircle2, Circle, Clock, Phone, XCircle } from "lucide-react";
+import { getDb } from "@/lib/store";
+import { jobTypeLabel, statusOf } from "@/lib/biz/marketplace";
+import { findMe } from "@/lib/biz/homeowner";
+import { HomeShell } from "@/components/HomeShell";
+import { AutoRefresh, CancelRequest } from "@/components/home/RequestControls";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Your roofing request — RoofLink D&G", robots: { index: false } };
+
+const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+
+/** Private tracking page (the link is the key): where the request has got to and who's coming. */
+export default async function Track({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const db = await getDb();
+  const req = db.serviceRequests.find((r) => r.token === token);
+  if (!req || req.homeownerId === "deleted") notFound();
+  const me = await findMe(db);
+  const mine = !!me && me.id === req.homeownerId;
+  const accepted = req.offers.filter((o) => o.status === "accepted");
+  const status = statusOf(req, Date.now());
+  const head = status === "cancelled" ? "Request cancelled" : status === "expired" ? (req.offers.some((o) => o.status === "sent") ? "No roofer replied in time" : "None of the chosen roofers could take it")
+    : accepted.length ? (req.kind === "emergency" ? "A roofer is on the way" : `${accepted.length} survey${accepted.length === 1 ? "" : "s"} booked`) : "Waiting for the roofers to reply";
+  return (
+    <HomeShell>
+      {status === "open" && <AutoRefresh />}
+      <section className={`surface rise mb-5 p-5 ${req.kind === "emergency" ? "border-red-300/60" : ""}`}>
+        <p className={`text-xs font-bold uppercase tracking-[0.12em] ${req.kind === "emergency" ? "text-bad" : "text-brand"}`}>{req.kind === "emergency" ? "Emergency" : "Quote request"} · {jobTypeLabel(req.jobType)} · {req.town}</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{head}</h1>
+        {mine ? <p className="mt-1 text-sm text-mute">{req.address}{req.description ? ` — “${req.description}”` : ""}</p> : <p className="mt-1 text-sm text-mute">Address and details are only shown on the device that sent this request.</p>}
+        {status === "open" && !accepted.length && <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold"><span className="live-dot" aria-hidden />This page updates by itself.</p>}
+      </section>
+
+      <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 1 } as React.CSSProperties}>
+        <h2 className="text-lg font-bold">Your roofers</h2>
+        <ul className="mt-2 divide-y divide-edge/60">
+          {req.offers.map((o) => {
+            const r = db.orgs.find((x) => x.id === o.rooferId);
+            const Icon = o.status === "accepted" ? CheckCircle2 : o.status === "sent" ? Clock : o.status === "declined" ? XCircle : Circle;
+            return (
+              <li key={o.rooferId} className="flex flex-wrap items-start gap-3 py-3">
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold text-white" style={{ background: r?.color }}>{r?.short.slice(0, 2).toUpperCase()}</span>
+                <div className="min-w-0 flex-1 basis-56">
+                  <b className="block">{r?.name.replace(" (demo)", "")}</b>
+                  <p className={`mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold ${o.status === "accepted" ? "text-good" : o.status === "declined" ? "text-bad" : "text-mute"}`}>
+                    <Icon size={16} aria-hidden />
+                    {o.status === "accepted" ? (req.kind === "emergency" ? `Coming out — expected ${when(o.visitAt!)}` : `Survey booked — ${when(o.visitAt!)}`) : o.status === "sent" ? "Hasn't replied yet" : o.status === "declined" ? `Can't take it (${o.reason})` : "Not needed — another roofer took it"}
+                  </p>
+                  {o.status === "accepted" && mine && r && (r.phone
+                    ? <p className="mt-1 text-sm">Their number: <b className="select-all tabular">{r.phone}</b> <a href={`tel:${r.phone.replace(/\s/g, "")}`} className="ml-1 inline-flex items-center gap-1 font-semibold text-brand"><Phone size={14} aria-hidden />Call</a></p>
+                    : <p className="mt-1 text-sm text-mute">They&apos;ll call you on the number you gave.</p>)}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 2 } as React.CSSProperties}>
+        <h2 className="text-lg font-bold">What&apos;s happened</h2>
+        <ol className="mt-2 space-y-2 text-sm">
+          {[...req.timeline].reverse().map((t, i) => <li key={i} className="flex gap-3"><span className="w-36 shrink-0 tabular text-mute">{when(t.at)}</span><span>{t.text}</span></li>)}
+        </ol>
+      </section>
+      <div className="flex flex-wrap gap-2">
+        {mine && status === "open" && <CancelRequest token={req.token} />}
+        <Link href="/me" className="inline-flex min-h-11 items-center rounded-xl border border-edge px-4 font-semibold">My RoofLink</Link>
+        {(status === "expired" || status === "cancelled") && <Link href="/find" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">Search again</Link>}
+      </div>
+      <p className="mt-3 text-xs text-mute">Keep this page&apos;s link — it&apos;s private to you.</p>
+    </HomeShell>
+  );
+}

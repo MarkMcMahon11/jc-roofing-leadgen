@@ -26,7 +26,7 @@ export function ThemeToggle({ floating = false, className = "" }: { floating?: b
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
-  if (floating && /^\/(r|s|admin)(\/|$)/.test(path)) return null; // those pages have it in the header
+  if (floating && /^\/(r|s|admin|find|me)(\/|$)/.test(path)) return null; // those pages have it in the header
   const click = () => {
     const m = NEXT[mode];
     try { localStorage.setItem("theme", m); } catch { /* private mode */ }

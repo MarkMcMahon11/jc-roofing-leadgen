@@ -1,0 +1,194 @@
+"use server";
+// Homeowner side ("Find a verified roofer") + the roofer's answer. Open demo: no logins — the homeowner's browser keeps
+// a private random key (httpOnly cookie) that links them to their profile and requests.
+import { cookies, headers } from "next/headers";
+import { createHash, randomBytes } from "crypto";
+import { revalidatePath } from "next/cache";
+import { act, fail, no, nextId, notify, type Result } from "../act";
+import { mutateDb, getDb } from "../store";
+import { TOWN_NAMES } from "../geo";
+import { LEGAL_VERSION } from "../legal";
+import { canManage } from "./common";
+import { isLive, JOB_TYPES, jobTypeLabel, matchRoofers, type RooferMatch } from "./marketplace";
+import type { Customer, Job, JobType, ServiceRequest } from "../types";
+
+const COOKIE = "rl_home";
+const key = () => randomBytes(24).toString("base64url");
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const ukPhone = (p: string) => /^[+()\d\s-]{9,20}$/.test(p) && p.replace(/\D/g, "").length >= 10;
+
+async function myKey() { return (await cookies()).get(COOKIE)?.value ?? ""; }
+
+/** Public: the verified roofers for a town, best first. */
+export async function findRoofers(town: string, kind: "emergency" | "quote"): Promise<RooferMatch[]> {
+  if (!TOWN_NAMES.includes(town) || (kind !== "emergency" && kind !== "quote")) return [];
+  return matchRoofers(await getDb(), town, kind, Date.now());
+}
+
+type NewRequest = {
+  kind: "emergency" | "quote"; jobType: string; town: string; address: string; description: string;
+  name: string; phone: string; email: string; privacy: boolean; contact: boolean; marketing: boolean; rooferIds: string[];
+};
+
+/** Public: send a request to the chosen verified roofers. Returns the private tracking token. */
+export async function submitRequest(v: NewRequest): Promise<Result> {
+  if (!v || typeof v !== "object") return fail("Invalid request.");
+  const kind = v.kind === "emergency" ? "emergency" : v.kind === "quote" ? "quote" : null;
+  const jobType = JOB_TYPES.find((t) => t.type === v.jobType)?.type as JobType | undefined;
+  const town = TOWN_NAMES.includes(v.town) ? v.town : "";
+  const name = str(v.name, 80), phone = str(v.phone, 20), email = str(v.email, 120), address = str(v.address, 160), description = str(v.description, 1200);
+  if (!kind || !jobType) return fail("Choose the type of job.");
+  if (!town) return fail("Choose your town.");
+  if (!address) return fail("Enter the address of the property.");
+  if (name.length < 2) return fail("Enter your name.");
+  if (!ukPhone(phone)) return fail("Enter a phone number the roofer can call.");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("That email address doesn't look right.");
+  if (!v.privacy || !v.contact) return fail("Please tick the two required boxes so roofers can contact you.");
+  const ids = Array.isArray(v.rooferIds) ? [...new Set(v.rooferIds.filter((x) => typeof x === "string"))] : [];
+  if (!ids.length) return fail("Choose at least one roofer.");
+  if (ids.length > 3) return fail("Choose up to 3 roofers.");
+
+  const hdr = await headers();
+  const ip = (hdr.get("x-forwarded-for") ?? "").split(",")[0].trim() || hdr.get("x-real-ip") || "unknown";
+  const ipHash = createHash("sha256").update(`rooflink|${ip}`).digest("hex").slice(0, 24);
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  const jar = await cookies();
+  let k = jar.get(COOKIE)?.value ?? "";
+  if (!k) k = key();
+  const now = new Date().toISOString();
+  const res = await mutateDb((db) => {
+    const allowed = new Set(matchRoofers(db, town, kind, Date.now(), 8).map((m) => m.rooferId));
+    if (ids.some((id) => !allowed.has(id))) return { error: "One of those roofers can't take this job any more — search again." };
+    const day = db.serviceRequests.filter((r) => Date.now() - Date.parse(r.createdAt) < 86_400_000);
+    let h = db.homeowners.find((x) => x.key === k);
+    const samePhone = new Set(db.homeowners.filter((x) => x.phone.replace(/\D/g, "").slice(-10) === digits).map((x) => x.id));
+    // Spam limits that survive clearing cookies: per device, per phone number and per connection, plus per roofer per hour
+    if (day.filter((r) => (h && r.homeownerId === h.id) || samePhone.has(r.homeownerId) || r.ipHash === ipHash).length >= 5) return { error: "You've sent 5 requests today — please wait for the roofers to reply." };
+    const hour = day.filter((r) => Date.now() - Date.parse(r.createdAt) < 3_600_000);
+    if (ids.some((id) => hour.filter((r) => r.offers.some((o) => o.rooferId === id)).length >= 15)) return { error: "That roofer is getting a lot of requests right now — please try again shortly or choose another." };
+    if (db.serviceRequests.filter((r) => isLive(r, Date.now())).length > 2000) return { error: "We're very busy right now — please try again later." };
+    if (!h) { h = { id: nextId(db, "h"), key: k, name, phone, email, address, town, createdAt: now }; db.homeowners.push(h); }
+    Object.assign(h, { name, phone, email, address, town, marketing: !!v.marketing, consentVersion: LEGAL_VERSION });
+    const r: ServiceRequest = {
+      id: nextId(db, "sr"), token: randomBytes(18).toString("base64url"), homeownerId: h.id, kind, jobType, town, address, description, ipHash,
+      createdAt: now, status: "open", offers: ids.map((rooferId) => ({ rooferId, status: "sent" as const })),
+      timeline: [{ at: now, text: `${kind === "emergency" ? "Emergency request" : "Quote request"} sent to ${ids.length} verified roofer${ids.length === 1 ? "" : "s"}` }],
+    };
+    db.serviceRequests.push(r);
+    for (const id of ids) notify(db, id, `${kind === "emergency" ? "🚨 Emergency" : "New enquiry"}: ${jobTypeLabel(jobType)} in ${town} — ${description.slice(0, 80) || "no details given"}. Accept it on Enquiries.`, "/r/enquiries", kind === "emergency" ? "warning" : "action", ["owner", "office"]);
+    return { token: r.token };
+  });
+  if ("error" in res) return fail(res.error as string);
+  jar.set(COOKIE, k, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 86400 });
+  revalidatePath("/r/enquiries");
+  return { ok: true, id: res.token };
+}
+
+/** Homeowner: cancel their own request. */
+export async function cancelRequest(token: string): Promise<Result> {
+  if (typeof token !== "string") return fail("Invalid request.");
+  const k = await myKey();
+  const r = await mutateDb((db) => {
+    const h = db.homeowners.find((x) => x.key === k);
+    const req = db.serviceRequests.find((x) => x.token === token);
+    if (!req || !h || req.homeownerId !== h.id) return "Only the person who sent this request can cancel it.";
+    if (req.status !== "open") return req.status === "cancelled" ? "Already cancelled." : "A roofer has already been booked — call them to cancel.";
+    const now = new Date().toISOString();
+    req.status = "cancelled";
+    req.timeline.push({ at: now, text: "Cancelled by you" });
+    for (const o of req.offers) {
+      if (o.status === "sent" || o.status === "accepted") notify(db, o.rooferId, `Enquiry cancelled by the homeowner: ${jobTypeLabel(req.jobType)} in ${req.town}`, "/r/enquiries", "info", ["owner", "office"]);
+      if (o.status === "sent") o.status = "withdrawn";
+    }
+    return "";
+  });
+  return r ? fail(r) : { ok: true };
+}
+
+/** Homeowner: update their details. */
+export async function updateMyProfile(v: { name: string; phone: string; email: string; address: string; town: string; marketing: boolean }): Promise<Result> {
+  const k = await myKey();
+  const name = str(v?.name, 80), phone = str(v?.phone, 20), email = str(v?.email, 120), address = str(v?.address, 160);
+  if (name.length < 2) return fail("Enter your name.");
+  if (!ukPhone(phone)) return fail("Enter a valid phone number.");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("That email address doesn't look right.");
+  if (!TOWN_NAMES.includes(v?.town)) return fail("Choose your town.");
+  const ok = await mutateDb((db) => {
+    const h = db.homeowners.find((x) => x.key === k);
+    if (!h) return false;
+    Object.assign(h, { name, phone, email, address, town: v.town, marketing: !!v.marketing });
+    return true;
+  });
+  return ok ? { ok: true } : fail("We couldn't find your profile on this device.");
+}
+
+/** Homeowner: delete their profile and personal details (requests stay as anonymous history for the roofers). */
+export async function deleteMyData(): Promise<Result> {
+  const k = await myKey();
+  const ok = await mutateDb((db) => {
+    const h = db.homeowners.find((x) => x.key === k);
+    if (!h) return false;
+    for (const r of db.serviceRequests.filter((x) => x.homeownerId === h.id)) {
+      r.address = "(removed at the homeowner's request)"; r.description = ""; r.homeownerId = "deleted";
+      if (r.status === "open") r.status = "cancelled";
+      for (const o of r.offers) if (o.status === "sent") o.status = "withdrawn";
+    }
+    db.homeowners = db.homeowners.filter((x) => x.id !== h.id);
+    return true;
+  });
+  (await cookies()).delete(COOKIE);
+  return ok ? { ok: true } : fail("Nothing to delete on this device.");
+}
+
+/**
+ * Roofer (owner/office): accept an enquiry. Creates the customer and a quoted job in their Jobs list and tells the homeowner.
+ * Emergencies go to whoever accepts first; quote requests can be accepted by up to 3 roofers (the homeowner compares).
+ */
+export async function acceptRequest(requestId: string, visitAt: string): Promise<Result> {
+  if (typeof requestId !== "string" || typeof visitAt !== "string" || Number.isNaN(Date.parse(visitAt))) return fail("Pick a date and time.");
+  const t = Date.parse(visitAt);
+  if (t < Date.now() - 3_600_000 || t > Date.now() + 60 * 86_400_000) return fail("Pick a time in the next two months.");
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can accept enquiries.");
+    const req = db.serviceRequests.find((r) => r.id === requestId) ?? no("Enquiry not found.");
+    const offer = req.offers.find((o) => o.rooferId === org.id) ?? no("This enquiry wasn't sent to you.");
+    if (req.status === "cancelled") no("The homeowner cancelled this enquiry.");
+    if (req.status === "open" && !isLive(req, Date.parse(now))) no(req.kind === "emergency" ? "This emergency is over 2 hours old and has lapsed." : "This request is over a week old and has lapsed.");
+    if (offer.status !== "sent") no(offer.status === "withdrawn" ? "Another roofer already took this emergency." : "You've already answered this enquiry.");
+    const h = db.homeowners.find((x) => x.id === req.homeownerId) ?? no("The homeowner has removed their details.");
+    const c: Customer = { id: nextId(db, "c"), rooferId: org.id, name: h.name, phone: h.phone, email: h.email, address: req.address, town: req.town, createdAt: now };
+    db.customers.push(c);
+    const n = Math.max(300, ...db.jobs.filter((j) => j.rooferId === org.id).map((j) => Number(j.ref.match(/-(\d+)$/)?.[1] ?? 0))) + 1;
+    const job: Job = {
+      id: nextId(db, "j"), rooferId: org.id, customerId: c.id, ref: `${org.id.slice(0, 3).toUpperCase()}-${n}`, title: jobTypeLabel(req.jobType), type: req.jobType,
+      status: "quoted", address: req.address, town: req.town, quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: now, photos: [],
+      notes: `${req.kind === "emergency" ? "EMERGENCY — " : ""}From Find a verified roofer: ${req.description}`.slice(0, 2000),
+      log: [{ at: now, by: user.id, text: `Enquiry accepted by ${user.name} — ${req.kind === "emergency" ? "crew arriving" : "survey"} ${new Date(t).toISOString()}` }],
+    };
+    db.jobs.push(job);
+    Object.assign(offer, { status: "accepted", respondedAt: now, visitAt: new Date(t).toISOString(), jobId: job.id });
+    req.status = "accepted";
+    const when = new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+    req.timeline.push({ at: now, text: req.kind === "emergency" ? `${org.short} is on it — crew expected ${when}` : `${org.short} accepted — survey booked for ${when}` });
+    if (req.kind === "emergency") for (const o of req.offers) if (o.status === "sent") { o.status = "withdrawn"; notify(db, o.rooferId, `Emergency in ${req.town} was taken by another roofer`, "/r/enquiries", "info", ["owner", "office"]); }
+    return job.id;
+  });
+}
+
+/** Roofer (owner/office): decline an enquiry with a short reason the homeowner sees. */
+export async function declineRequest(requestId: string, reason: string): Promise<Result> {
+  if (typeof requestId !== "string") return fail("Invalid request.");
+  const why = str(reason, 200) || "Fully booked";
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can answer enquiries.");
+    const req = db.serviceRequests.find((r) => r.id === requestId) ?? no("Enquiry not found.");
+    const offer = req.offers.find((o) => o.rooferId === org.id) ?? no("This enquiry wasn't sent to you.");
+    if (offer.status !== "sent") no("You've already answered this enquiry.");
+    Object.assign(offer, { status: "declined", respondedAt: now, reason: why });
+    req.timeline.push({ at: now, text: `${org.short} can't take it (${why})` });
+    if (req.status === "open" && req.offers.every((o) => o.status === "declined" || o.status === "withdrawn")) {
+      req.status = "expired";
+      req.timeline.push({ at: now, text: "None of the chosen roofers could take it — search again to send it to others" });
+    }
+  });
+}

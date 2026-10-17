@@ -21,6 +21,16 @@ export default async function Home() {
         </p>
         <p className="mt-3 text-sm text-mute">Open a company to see its dashboard. Everything is sample data.</p>
       </div>
+      <Link href="/find" className="hero rise group mb-5 block px-5 py-5 sm:px-7">
+        <div className="relative z-[1] flex flex-wrap items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">Homeowners</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight">Find a verified roofer near you</p>
+            <p className="mt-1 text-sm text-white/85">Emergency or quote — the nearest roofers with a free crew, proven by real work on RoofLink.</p>
+          </div>
+          <span className="hero-chip inline-flex min-h-11 items-center rounded-full px-4 font-semibold group-hover:brightness-125">Open the homeowner view →</span>
+        </div>
+      </Link>
       <div className="grid gap-5 md:grid-cols-2">
         <Link href="/demo/suppliers" className="group block overflow-hidden rounded-2xl border border-edge bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div className="bg-brand px-5 py-6 text-white">

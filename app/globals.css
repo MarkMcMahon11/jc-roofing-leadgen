@@ -156,7 +156,7 @@ body {
   background-size: 28px 28px;
   mask-image: linear-gradient(90deg, transparent, black 60%);
 }
-.hero-chip { background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(6px); }
+.hero-chip { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.22); backdrop-filter: blur(6px); } /* dark glass keeps white text above 4.5:1 */
 .live-dot { position: relative; width: 8px; height: 8px; border-radius: 9999px; background: #4ade80; }
 .live-dot::after { content: ""; position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid #4ade80; opacity: 0; animation: live-ping 2s ease-out infinite; }
 @keyframes live-ping { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(1.6); opacity: 0; } }
@@ -168,3 +168,7 @@ body {
   .lift, .lift:hover { transition: none; transform: none; }
 }
 @media print { .hero { color: #000; background: none; box-shadow: none; } .hero::after { display: none; } }
+
+/* Clear keyboard focus on every form field (the border change alone is faint in dark mode) */
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.dark input:focus-visible, .dark select:focus-visible, .dark textarea:focus-visible { outline-color: #5eead4; }

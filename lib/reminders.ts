@@ -6,6 +6,7 @@ import { moneyAlerts } from "./biz/money";
 import { workDays } from "./biz/weatherwatch";
 import { ymd } from "./format";
 import { siteAlerts } from "./biz/sitematerials";
+import { isLive, jobTypeLabel } from "./biz/marketplace";
 
 export type Reminder = { key: string; text: string; href: string; level: "action" | "warning" };
 
@@ -31,6 +32,12 @@ export function remindersFor(db: Db, user: User, org: Org, now: number): Reminde
     const today = ymd(now);
     for (const j of db.jobs.filter((x) => x.rooferId === org.id && x.crewIds.includes(user.workerId!) && (x.status === "booked" || x.status === "in_progress"))) {
       if (workDays(j).includes(today) && !j.rams?.signed.some((s) => s.workerId === user.workerId)) out.push({ key: `rams|${j.id}`, text: `Sign the RAMS for ${j.ref} ${j.title} before you start today`, href: `/r/jobs/${j.id}`, level: "warning" });
+    }
+  }
+  // Homeowners' enquiries waiting for an answer (owner / office)
+  if (user.role === "owner" || user.role === "office") {
+    for (const r of db.serviceRequests.filter((x) => isLive(x, now) && x.offers.some((o) => o.rooferId === org.id && o.status === "sent"))) {
+      out.push({ key: `enq|${r.id}`, text: `${r.kind === "emergency" ? "Emergency" : "New enquiry"} from a homeowner in ${r.town}: ${jobTypeLabel(r.jobType).toLowerCase()} — accept or decline`, href: "/r/enquiries", level: r.kind === "emergency" ? "warning" : "action" });
     }
   }
   // Sites running low on materials: owner / office approve the ready-made order; crew on that job can ask the office

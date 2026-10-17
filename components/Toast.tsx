@@ -6,7 +6,7 @@ export function Toast() {
   const [text, setText] = useState("");
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
-    const on = (e: Event) => { setText(String((e as CustomEvent).detail ?? "")); clearTimeout(t); t = setTimeout(() => setText(""), 9000); };
+    const on = (e: Event) => { setText(String((e as CustomEvent).detail ?? "")); clearTimeout(t); t = setTimeout(() => setText(""), 6000); };
     window.addEventListener("rl-toast", on);
     return () => { window.removeEventListener("rl-toast", on); clearTimeout(t); };
   }, []);

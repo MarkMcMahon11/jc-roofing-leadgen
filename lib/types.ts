@@ -140,6 +140,9 @@ export type Db = {
   // privacy & legal (see lib/legal.ts)
   legalAcceptances: LegalAcceptance[];
   dataRequests: DataRequest[];
+  // homeowners asking for a roofer (open demo: no logins yet — a private cookie keeps their profile)
+  homeowners: Homeowner[];
+  serviceRequests: ServiceRequest[];
   counters: { order: number; po: number; id: number; invoice?: number };
 };
 
@@ -230,4 +233,27 @@ export type Message = {
   id: string; orgId: string; at: string; channel: "sms" | "email" | "whatsapp";
   to: string; toName: string; subject?: string; body: string; reason: string; // e.g. "payment chase 7 days"
   status: "queued" | "sent" | "failed"; ref?: string; // job / invoice id
+};
+
+
+/** A homeowner using "Find a verified roofer". No login yet: their browser holds a private random key to this record. */
+export type Homeowner = {
+  id: string; key: string; name: string; phone: string; email: string; address: string; town: string;
+  createdAt: string; marketing?: boolean; consentVersion?: string;
+};
+
+export type RequestOffer = {
+  rooferId: string; status: "sent" | "accepted" | "declined" | "withdrawn";
+  respondedAt?: string; reason?: string;
+  visitAt?: string; // survey date/time (quote) or arrival estimate (emergency)
+  jobId?: string;
+};
+/** A homeowner's request, sent to up to 3 verified roofers (or 1 for an emergency). */
+export type ServiceRequest = {
+  id: string; token: string; homeownerId: string; kind: "emergency" | "quote"; jobType: JobType;
+  ipHash?: string; // hashed sender address, for spam limits only
+  town: string; address: string; description: string; createdAt: string;
+  status: "open" | "accepted" | "cancelled" | "expired";
+  offers: RequestOffer[];
+  timeline: { at: string; text: string }[];
 };

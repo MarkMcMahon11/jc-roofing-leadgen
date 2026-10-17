@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 // Demo data for the open preview: 5 suppliers and 20 roofing companies in Dumfries & Galloway, each supplier with its own
 // catalogue, 60 days of order history and live orders in every state.
 // Only Healeys Roofing Supplies and JC Roofing are real names (the companies being pitched). Every other company is
@@ -304,10 +305,23 @@ export function seedDb(now: number): Db {
       ...SUPPLIERS.filter((s) => s.id !== SUPPLIER_ID).map((s, i) => ({ id: `PO-${2006 + i}`, supplierId: s.id, vendor: i % 2 ? "IKO" : "Marley", lines: [i % 2 ? { sku: "MB-1F", qty: 40 } : { sku: "TL-MOD-SG", qty: 600 }], status: "sent" as const, stage: "on_the_way" as const, createdAt: new Date(now - 4 * DAY).toISOString(), confirmedAt: new Date(now - 3 * DAY).toISOString(), dispatchedAt: new Date(now - (60 + i * 50) * 60_000).toISOString(), expectedAt: ymd(now), by: uid(s.id, "manager") })),
     ],
     notifications: [],
-    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [],
+    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [],
     counters: { order: orderNo, po: 2005 + SUPPLIERS.length - 1, id: idNo },
   };
   seedBiz(db, now);
+  // Homeowner side: two sample enquiries waiting for JC Roofing (and one other roofer), so the demo shows the flow
+  const iso = (t: number) => new Date(t).toISOString();
+  const others = db.orgs.filter((o) => o.kind === "roofer" && o.id !== "jc").slice(0, 2).map((o) => o.id);
+  db.homeowners.push(
+    { id: "h_1", key: randomBytes(24).toString("base64url"), name: "Fiona Maxwell (demo)", phone: "07700 900111", email: "", address: "12 Annan Road", town: "Dumfries", createdAt: iso(now - 50 * 60_000) },
+    { id: "h_2", key: randomBytes(24).toString("base64url"), name: "Alan Kerr (demo)", phone: "07700 900222", email: "", address: "4 High Street", town: "Lockerbie", createdAt: iso(now - 26 * 3_600_000) },
+  );
+  db.serviceRequests.push(
+    { id: "sr_1", token: `demo-${now.toString(36)}-a`, homeownerId: "h_1", kind: "emergency", jobType: "insurance", town: "Dumfries", address: "12 Annan Road", description: "Water coming through the bedroom ceiling after last night's wind — a few slates gone at the front.", createdAt: iso(now - 40 * 60_000), status: "open",
+      offers: [{ rooferId: "jc", status: "sent" }, ...others.slice(0, 1).map((rooferId) => ({ rooferId, status: "sent" as const }))], timeline: [{ at: iso(now - 40 * 60_000), text: "Emergency request sent to 2 verified roofers" }] },
+    { id: "sr_2", token: `demo-${now.toString(36)}-b`, homeownerId: "h_2", kind: "quote", jobType: "chimney", town: "Lockerbie", address: "4 High Street", description: "Chimney needs repointing and the flashing looks loose.", createdAt: iso(now - 26 * 3_600_000), status: "open",
+      offers: [{ rooferId: "jc", status: "sent" }, ...others.map((rooferId) => ({ rooferId, status: "sent" as const }))], timeline: [{ at: iso(now - 26 * 3_600_000), text: "Quote request sent to 3 verified roofers" }] },
+  );
   // Site materials: most active jobs already have everything ordered (their list = what was ordered);
   // about one in three keeps the full list for its job type, so the demo shows a few sites running low.
   for (const r of db.orgs.filter((o) => o.kind === "roofer")) {

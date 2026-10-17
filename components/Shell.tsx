@@ -15,6 +15,7 @@ type Nav = { href: string; label: string; roles?: Role[] }[];
 const ROOFER_NAV: Nav = [
   { href: "/r", label: "Dashboard" },
   { href: "/r/jobs", label: "Jobs" },
+  { href: "/r/enquiries", label: "Enquiries", roles: ["owner", "office"] },
   { href: "/r/schedule", label: "Schedule" },
   { href: "/r/assign", label: "Crew", roles: ["owner", "office"] },
   { href: "/r/weather", label: "Weather map" },

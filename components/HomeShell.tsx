@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
+import { ThemeToggle } from "./ThemeToggle";
+
+/** Header + frame for the homeowner side ("Find a verified roofer"). */
+export function HomeShell({ children, active }: { children: React.ReactNode; active?: "find" | "me" }) {
+  const tab = (href: string, label: string, on: boolean) => (
+    <Link href={href} aria-current={on ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold transition ${on ? "bg-white/20 text-white" : "text-white/80 hover:text-white"}`}>{label}</Link>
+  );
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-white/10 text-white print:hidden" style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(0,0,0,0.14)), var(--color-brand-dark)", boxShadow: "0 10px 30px -18px rgba(0,0,0,0.6)" }}>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-2.5">
+          <Link href="/find" className="mr-auto flex items-center gap-2.5">
+            <span className="grid size-9 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><ShieldCheck size={18} aria-hidden /></span>
+            <span className="leading-tight"><b className="block">RoofLink</b><span className="text-xs text-white/75">Verified roofers in Dumfries &amp; Galloway</span></span>
+          </Link>
+          <nav className="flex items-center gap-1" aria-label="Homeowner">
+            {tab("/find", "Find a roofer", active === "find")}
+            {tab("/me", "My RoofLink", active === "me")}
+          </nav>
+          <ThemeToggle />
+        </div>
+      </header>
+      <div className="border-b border-amber-300/50 bg-warn-tint px-4 py-1.5 text-center text-xs font-semibold text-warn">Demo · sample roofers and data — no real requests are sent yet</div>
+      <main className="mx-auto max-w-5xl px-4 pb-24 pt-6">{children}</main>
+      <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs text-mute">
+        <Link href="/legal" className="inline-flex min-h-10 items-center underline">Privacy protected · Legal &amp; privacy</Link> · Roofers are listed for their record of finished work on RoofLink — never because they paid.
+      </footer>
+    </div>
+  );
+}
