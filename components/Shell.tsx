@@ -15,53 +15,42 @@ import { cookies } from "next/headers";
 import { remindersNow } from "@/lib/reminders";
 import type { Role } from "@/lib/types";
 
-type Nav = { href: string; label: string; roles?: Role[] }[];
+type Item = { href: string; label: string; roles?: Role[] };
+type Group = { label: string; items: Item[] }; // first allowed item is where the section opens
+const OO: Role[] = ["owner", "office"];
 
-const ROOFER_NAV: Nav = [
-  { href: "/r", label: "Dashboard" },
-  { href: "/r/jobs", label: "Jobs" },
-  { href: "/r/enquiries", label: "Enquiries", roles: ["owner", "office"] },
-  { href: "/r/schedule", label: "Schedule" },
-  { href: "/r/assign", label: "Crew", roles: ["owner", "office"] },
-  { href: "/r/weather", label: "Weather map" },
-  { href: "/r/clock", label: "Clock in" },
-  { href: "/r/find", label: "Find materials" },
-  { href: "/r/orders", label: "Orders" },
-  { href: "/r/deliveries", label: "Deliveries" },
-  { href: "/r/money", label: "Money", roles: ["owner", "office"] },
-  { href: "/r/profit", label: "Profit", roles: ["owner", "office"] },
-  { href: "/r/timesheets", label: "Timesheets", roles: ["owner", "office"] },
-  { href: "/r/team", label: "Team", roles: ["owner", "office"] },
-  { href: "/r/safety", label: "Safety" },
-  { href: "/r/customers", label: "Customers", roles: ["owner", "office"] },
-  { href: "/r/hire", label: "Hire", roles: ["owner", "office"] },
-  { href: "/r/spend", label: "Spend", roles: ["owner", "office"] },
-  { href: "/r/outbox", label: "Messages", roles: ["owner", "office"] },
-  { href: "/r/guide", label: "What's new" },
-  { href: "/legal", label: "Legal & privacy" },
+const ROOFER_NAV: Group[] = [
+  { label: "Dashboard", items: [{ href: "/r", label: "Dashboard" }] },
+  { label: "Jobs", items: [{ href: "/r/jobs", label: "Jobs" }] },
+  { label: "Enquiries", items: [{ href: "/r/enquiries", label: "Enquiries", roles: OO }] },
+  { label: "Schedule", items: [{ href: "/r/schedule", label: "Schedule" }] },
+  { label: "Crew & time", items: [{ href: "/r/clock", label: "Clock in" }, { href: "/r/assign", label: "Crew", roles: OO }, { href: "/r/timesheets", label: "Timesheets", roles: OO }, { href: "/r/team", label: "Team", roles: OO }] },
+  { label: "Materials", items: [{ href: "/r/find", label: "Find materials" }, { href: "/r/orders", label: "Orders" }, { href: "/r/deliveries", label: "Deliveries" }, { href: "/r/hire", label: "Hire", roles: OO }] },
+  { label: "Money", items: [{ href: "/r/money", label: "Money", roles: OO }, { href: "/r/profit", label: "Profit", roles: OO }, { href: "/r/spend", label: "Spend", roles: OO }] },
+  { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Messages", roles: OO }] },
+  { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
+  { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },
 ];
-const SUPPLIER_NAV: Nav = [
-  { href: "/s", label: "Dashboard" },
-  { href: "/s/orders", label: "Orders" },
-  { href: "/s/orders/new", label: "Phone order", roles: ["manager", "counter"] },
-  { href: "/s/deliveries", label: "Deliveries" },
-  { href: "/s/stock", label: "Yard stock" },
-  { href: "/s/manufacturers", label: "Manufacturers", roles: ["manager", "counter", "yard"] },
-  { href: "/s/reorder", label: "Reorder", roles: ["manager"] },
-  { href: "/s/sales", label: "Sales", roles: ["manager"] },
-  { href: "/s/import", label: "Import", roles: ["manager"] },
-  { href: "/legal", label: "Legal & privacy" },
+const SUPPLIER_NAV: Group[] = [
+  { label: "Dashboard", items: [{ href: "/s", label: "Dashboard" }] },
+  { label: "Orders", items: [{ href: "/s/orders", label: "Orders" }, { href: "/s/orders/new", label: "Phone order", roles: ["manager", "counter"] }] },
+  { label: "Deliveries", items: [{ href: "/s/deliveries", label: "Deliveries" }] },
+  { label: "Stock", items: [{ href: "/s/stock", label: "Yard stock" }, { href: "/s/reorder", label: "Reorder", roles: ["manager"] }, { href: "/s/import", label: "Import", roles: ["manager"] }] },
+  { label: "Manufacturers", items: [{ href: "/s/manufacturers", label: "Manufacturers", roles: ["manager", "counter", "yard"] }] },
+  { label: "Sales", items: [{ href: "/s/sales", label: "Sales", roles: ["manager"] }] },
 ];
-const ADMIN_NAV: Nav = [
-  { href: "/admin", label: "Network" },
-  { href: "/admin/activity", label: "All activity" },
-  { href: "/admin/orders", label: "All orders" },
-  { href: "/legal", label: "Legal & privacy" },
+const ADMIN_NAV: Group[] = [
+  { label: "Network", items: [{ href: "/admin", label: "Network" }] },
+  { label: "All activity", items: [{ href: "/admin/activity", label: "All activity" }] },
+  { label: "All orders", items: [{ href: "/admin/orders", label: "All orders" }] },
 ];
 
 export async function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const { user, org, db } = me;
-  const nav = (org.kind === "roofer" ? ROOFER_NAV : org.kind === "supplier" ? SUPPLIER_NAV : ADMIN_NAV).filter((n) => !n.roles || n.roles.includes(user.role));
+  const groups = (org.kind === "roofer" ? ROOFER_NAV : org.kind === "supplier" ? SUPPLIER_NAV : ADMIN_NAV)
+    .map((g) => ({ label: g.label, subs: g.items.filter((i) => !i.roles || i.roles.includes(user.role)).map(({ href, label }) => ({ href, label })) }))
+    .filter((g) => g.subs.length)
+    .map((g) => ({ ...g, href: g.subs[0].href }));
   const unread = db.notifications.filter((n) => n.orgId === org.id && (!n.roles || n.roles.includes(user.role)) && (!n.userId || n.userId === user.id) && !n.readBy.includes(user.id)).length;
   // Pages this person left unfinished on this device (saved by KeepPlace) are always included
   const places = ((await cookies()).get(`rl_place_${user.id}`)?.value ?? "").split(",").filter((h) => h.startsWith("/")).slice(0, 6);
@@ -69,7 +58,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
   const base = org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin";
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-white/10 text-white print:hidden" style={{ background: `linear-gradient(180deg, rgba(255,255,255,0.10), rgba(0,0,0,0.14)), ${org.color}`, boxShadow: "0 1px 0 rgba(255,255,255,0.12) inset, 0 10px 30px -18px rgba(0,0,0,0.6)" }}>
+      <header className="glass-bar sticky top-0 z-30 border-b border-white/15 text-white print:hidden" style={{ "--bar": org.color } as React.CSSProperties}>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link href={base} className="flex min-w-0 items-center gap-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 text-sm font-bold ring-1 ring-white/25 shadow-inner">{org.short.slice(0, 2).toUpperCase()}</span>
@@ -91,7 +80,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
             </form>
           </div>
         </div>
-        <NavLinks items={nav.map(({ href, label }) => ({ href, label }))} />
+        <NavLinks groups={groups} base={base} />
         {keep.length > 0 && <KeepPlace tasks={keep} userId={user.id} />}
       </header>
       {demoMode() && (
@@ -113,7 +102,11 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
           </div>
         </div>
       )}
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-5">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pb-8 pt-5">{children}</main>
+      <footer className="mx-auto flex max-w-6xl flex-wrap gap-x-4 px-4 pb-24 text-xs text-mute print:hidden">
+        {org.kind === "roofer" && <Link href="/r/guide" className="inline-flex min-h-10 items-center underline">What&apos;s new</Link>}
+        <Link href="/legal" className="inline-flex min-h-10 items-center underline">Legal &amp; privacy</Link>
+      </footer>
       <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} role={user.role} busyHrefs={keep.map((t) => t.href)} />
       <HardAlert tasks={hard} userId={user.id} role={user.role} />
       <Toast />

@@ -175,3 +175,15 @@ body {
 /* Clear keyboard focus on every form field (the border change alone is faint in dark mode) */
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 .dark input:focus-visible, .dark select:focus-visible, .dark textarea:focus-visible { outline-color: #5eead4; }
+
+/* Company header as tinted glass: same brand colour, see-through with blur so the page shows softly behind it */
+.glass-bar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 55%, rgba(0, 0, 0, 0.10)),
+    color-mix(in srgb, var(--bar) 74%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 12px 32px -20px rgba(0, 0, 0, 0.55);
+}
+.dark .glass-bar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.12)), color-mix(in srgb, var(--bar) 62%, transparent); }
+@supports not (backdrop-filter: blur(1px)) { .glass-bar { background: var(--bar); } }
