@@ -130,7 +130,7 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
     const clockedIn = db.timesheets.some((t) => t.jobId === j.id);
     const crew = crewNames(j.crewIds);
     let t: Task | null = null;
-    if (!c.arrivedAt && !clockedIn && visit && j.status !== "in_progress" && Date.now() - Date.parse(visit) < 24 * 60 * MIN)
+    if (!c.arrivedAt && !clockedIn && visit && j.status !== "in_progress") // older than a day: dropped in liveTasks
       t = route(j.crewIds, { key: `arrive|${j.id}`, href, label, next: "Tap “We've arrived”", dueAt: Date.parse(visit) + 30 * MIN, late: `${j.ref}: the crew was expected at ${hhmm(Date.parse(visit))} — tap “We've arrived”, or ring the homeowner if you're running late`, guard: false }, `${crew} still hasn't tapped arrived, ring them`);
     else if (!c.madeSafeAt && j.status !== "complete")
       t = route(j.crewIds, { key: `safe|${j.id}`, href, label, next: "Mark it made safe", dueAt: Date.parse(c.arrivedAt ?? db.timesheets.filter((x) => x.jobId === j.id).map((x) => x.clockIn).sort()[0] ?? visit ?? j.createdAt) + 4 * 60 * MIN, late: `${j.ref}: the crew has been on site over 4 hours — mark it made safe so the homeowner knows` }, `ring ${crew}`);
@@ -161,6 +161,7 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
 export function liveTasks(db: Db, user: User, org: Org, now: number) {
   const reqs = new Map(db.serviceRequests.map((r) => [r.id, r]));
   return tasksFor(db, user, org).filter((t) => {
+    if (t.key.startsWith("arrive|")) return now - (t.dueAt! - 30 * MIN) < 24 * 60 * MIN || !!t.escalation && now - (t.dueAt! - 90 * MIN) < 24 * 60 * MIN; // a visit over a day ago is stale
     if (t.key.startsWith("quote|")) { const q = reqs.get(t.key.slice(6)); return !!q && !q.chosenAt && now - Date.parse(q.createdAt) < 30 * 86_400_000; } // homeowner never chose: drop it after a month
     if (!t.key.startsWith("enq|")) return true;
     const r = reqs.get(t.key.slice(4));
