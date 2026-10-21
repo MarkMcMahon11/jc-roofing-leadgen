@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/auth";
-import { canManage, customerOf, JOB_STATUS_LABEL, JOB_TYPE_LABEL, materialsCost, ordersForJob, workerName } from "@/lib/biz/common";
+import { canManage, customerOf, JOB_STATUS_LABEL, JOB_TYPE_LABEL, materialsCost, ordersForJob, workerName, seesMoney } from "@/lib/biz/common";
 import { orderRow, userName } from "@/lib/views";
 import { dateOnly, gbp, when } from "@/lib/format";
 import { Badge, Card, btnGhost, btnPrimary } from "@/components/ui";
@@ -36,7 +36,8 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const orders = ordersForJob(db, job).map((o) => orderRow(db, o));
   const mgr = canManage(user.role);
   const found = siteStatus(db, org, job.id, clock());
-  const site = found && !mgr ? withoutPrices(found) : found;
+  const cash = seesMoney(user.role); // money is the owner's only
+  const site = found && !cash ? withoutPrices(found) : found;
   const siteList = siteLines(db, job);
   return (
     <div className="space-y-5">
@@ -46,7 +47,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold">{job.ref} · {job.title} <Badge tone={job.status === "complete" ? "teal" : job.status === "in_progress" ? "green" : "blue"}>{JOB_STATUS_LABEL[job.status]}</Badge></h1>
           <p className="text-mute">{cust?.name} · {job.address}</p>
         </div>
-        {mgr && <div className="text-right"><div className="text-xl font-semibold tabular">{gbp(job.quoteValue)}</div><div className="text-xs text-mute">quoted, ex VAT</div></div>}
+        {cash && <div className="text-right"><div className="text-xl font-semibold tabular">{gbp(job.quoteValue)}</div><div className="text-xs text-mute">quoted, ex VAT</div></div>}
       </div>
 
       {emergency && job.status !== "cancelled" && <CalloutPanel jobId={job.id} c={job.callout} expected={fromReq?.offers.find((o) => o.jobId === job.id)?.visitAt} phone={cust?.phone} office={mgr} />}
@@ -88,14 +89,14 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           {(() => { const c = job.status !== "complete" && job.status !== "cancelled" ? choicesForJob(db, job.id) : null; return c ? <HomeownerChoicesCard jobId={job.id} c={c} canApprove={mgr} /> : null; })()}
           <Card title="Site materials" action={<Link href={`/r/jobs/${job.id}/restock`} className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Full list →</Link>}>
             <div id="materials" className="scroll-mt-40" />
-            {site ? <div className="mb-3"><RestockPanel s={site} canApprove={mgr} showPrices={mgr} /></div>
+            {site ? <div className="mb-3"><RestockPanel s={site} canApprove={mgr} showPrices={cash} /></div>
               : (job.status === "booked" || job.status === "in_progress") && siteList.length > 0 && <p className="mb-3 font-semibold text-good">✓ Everything this job needs is delivered or on the way.</p>}
             <SiteMaterialsTable lines={siteList} />
             {mgr && job.status !== "complete" && job.status !== "cancelled" && <MaterialsEditor jobId={job.id} current={materialsPlan(job)} suggested={suggestedPlan(job)} catalog={networkCatalog(db)} custom={!!job.materials?.length} by={job.materialsBy?.name} />}
           </Card>
           <Card title={`Materials for this job (${orders.length} order${orders.length === 1 ? "" : "s"})`} action={<Link href={`/r/orders/new?job=${job.id}`} className={btnPrimary}>+ Order</Link>}>
-            <OrderList rows={orders} base="/r/orders" showRoofer={false} hidePrices={!mgr} empty="No materials ordered for this job yet." />
-            {mgr && orders.length > 0 && <p className="mt-2 text-sm text-mute">Materials so far: <b>{gbp(materialsCost(db, job))}</b></p>}
+            <OrderList rows={orders} base="/r/orders" showRoofer={false} hidePrices={!cash} empty="No materials ordered for this job yet." />
+            {cash && orders.length > 0 && <p className="mt-2 text-sm text-mute">Materials so far: <b>{gbp(materialsCost(db, job))}</b></p>}
           </Card>
         </div>
         <div className="order-first min-w-0 space-y-5 lg:order-none">
@@ -108,8 +109,8 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               {job.notes && <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-mute">Notes</dt><dd>{job.notes}</dd></div>}
             </dl>
           </Card>
-          {mgr && <JobProfit me={me} job={job} />}
-          {mgr && <JobMoney me={me} job={job} />}
+          {cash && <JobProfit me={me} job={job} />}
+          {cash && <JobMoney me={me} job={job} />}
         </div>
       </div>
     </div>

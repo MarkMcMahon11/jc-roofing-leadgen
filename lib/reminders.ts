@@ -48,8 +48,8 @@ export function remindersFor(db: Db, user: User, org: Org, now: number): Reminde
   }
   // Owner / office: money and site safety that's overdue or due now
   if (user.role === "owner" || user.role === "office") {
-    for (const a of moneyAlerts(db, org.id, now)) if (a.level !== "info") out.push({ key: `money|${a.href}|${a.text.replace(/[\d£,.]+/g, "#")}`, text: a.text, href: a.href, level: a.level === "warning" ? "warning" : "action" });
-    for (const a of safetyAlerts(db, org.id, now)) if (a.level === "warning") out.push({ key: `safety|${a.href}|${a.text.replace(/\d+/g, "#")}`, text: a.text, href: a.href, level: "warning" });
+    if (user.role === "owner") for (const a of moneyAlerts(db, org.id, now)) if (a.level !== "info") out.push({ key: `money|${a.href}|${a.text.replace(/[\d£,.]+/g, "#")}`, text: a.text, href: a.href, level: a.level === "warning" ? "warning" : "action" });
+    for (const a of safetyAlerts(db, org.id, now)) if (a.level === "warning" && (user.role === "owner" || !/^\/r\/(team|hire)/.test(a.href))) out.push({ key: `safety|${a.href}|${a.text.replace(/\d+/g, "#")}`, text: a.text, href: a.href, level: "warning" });
   }
   return out;
 }

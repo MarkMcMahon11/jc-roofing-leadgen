@@ -114,7 +114,7 @@ export function safetyAlerts(db: Db, rooferId: string, now: number): SafetyAlert
   for (const { worker, e } of insuranceAlerts(db, rooferId, now)) out.push({ text: `${worker.name}: public liability insurance ${expiryText(e)}`, href: "/r/team", level: e.state === "expired" ? "warning" : "action" });
   for (const h of db.hires.filter((x) => x.rooferId === rooferId)) {
     const idle = hireIdle(db, h, now);
-    if (idle) out.push({ text: `${h.item} idle on hire — job finished ${idle.days} day${idle.days === 1 ? "" : "s"} ago, £${idle.perDay}/day`, href: "/r/hire", level: "warning" });
+    if (idle) out.push({ text: `${h.item} idle on hire — job finished ${idle.days} day${idle.days === 1 ? "" : "s"} ago, still being paid for — off-hire it`, href: "/r/hire", level: "warning" });
   }
   const rank = { warning: 0, action: 1, info: 2 } as const;
   return out.sort((a, b) => rank[a.level] - rank[b.level]);

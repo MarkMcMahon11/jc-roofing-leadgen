@@ -19,7 +19,7 @@ export async function addHire(input: z.input<typeof HireIn>): Promise<Result> {
   if (!p.success) return fail(p.error.issues[0]?.message ?? "Check the hire.");
   const v = p.data;
   return act((db, { user, org }) => {
-    if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can add hires.");
+    if (org.kind !== "roofer" || user.role !== "owner") no("Only the owner can add hires (they carry daily rates).");
     if (v.jobId && !db.jobs.some((j) => j.id === v.jobId && j.rooferId === org.id)) no("Job not found.");
     const h: Hire = { id: nextId(db, "h"), rooferId: org.id, item: v.item, company: v.company, jobId: v.jobId || undefined, onHire: v.onHire, dailyRate: v.dailyRate };
     db.hires.push(h);

@@ -11,7 +11,7 @@ import { HireForm } from "@/components/biz/hire/HireForm";
 export const metadata = { title: "Plant & tool hire" };
 
 export default async function HirePage() {
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org } = await requireMe("roofer", ["owner"]);
   const now = clock();
   const mine = db.hires.filter((h) => h.rooferId === org.id);
   const onHire = mine.filter((h) => !h.offHire).map((h) => ({ h, job: h.jobId ? db.jobs.find((j) => j.id === h.jobId) : undefined, idle: hireIdle(db, h, now) }))

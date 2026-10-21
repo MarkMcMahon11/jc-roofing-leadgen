@@ -1,3 +1,4 @@
+import { seesMoney } from "@/lib/biz/common";
 import Link from "next/link";
 import { clock } from "@/lib/format";
 import { notFound } from "next/navigation";
@@ -20,7 +21,7 @@ export default async function Item({ params }: { params: Promise<{ sku: string }
     <>
       <Link href="/s/stock" className="inline-flex min-h-10 items-center text-sm text-brand">← Yard stock</Link>
       <h1 className="mt-1 text-2xl font-bold">{p.name}</h1>
-      <p className="mb-4 text-sm text-mute">{p.sku} · {p.location} · {gbp(p.price)}/{p.unit} · bought from <Link className="text-brand underline" href={`/s/manufacturers/${encodeURIComponent(p.vendor)}`}>{p.vendor}</Link></p>
+      <p className="mb-4 text-sm text-mute">{p.sku} · {p.location}{seesMoney(user.role) ? ` · ${gbp(p.price)}/${p.unit}` : ""} · bought from <Link className="text-brand underline" href={`/s/manufacturers/${encodeURIComponent(p.vendor)}`}>{p.vendor}</Link></p>
       {["manager", "counter", "yard"].includes(user.role) && (
         <div className={`mb-5 flex flex-wrap items-start gap-3 rounded-xl border p-3 ${r.status === "out" ? "border-red-300 bg-bad-tint/60" : r.status === "low" ? "border-amber-300 bg-warn-tint/70" : "border-edge bg-card"}`}>
           <p className="min-w-[14rem] flex-1 text-sm">{r.status === "out" ? <b className="text-bad">Out of stock.</b> : r.status === "low" ? <b className="text-warn">Running low.</b> : <b>Stock is fine.</b>} {num(r.available)} {p.unit}s left, reorder point {num(r.reorderPoint)}{r.onOrder ? ` · ${num(r.onOrder)} on its way` : ""}{r.drafted ? ` · ${num(r.drafted)} on a draft to approve` : ""}.</p>
@@ -47,7 +48,7 @@ export default async function Item({ params }: { params: Promise<{ sku: string }
             ))}
           </Table>
         </Card>
-        <StockForms sku={p.sku} role={user.role} product={{ minLevel: p.minLevel, leadDays: p.leadDays, location: p.location, price: p.price, restockPack: p.restockPack }} />
+        <StockForms sku={p.sku} role={user.role} product={{ minLevel: p.minLevel, leadDays: p.leadDays, location: p.location, price: seesMoney(user.role) ? p.price : 0, restockPack: p.restockPack }} />
       </div>
     </>
   );

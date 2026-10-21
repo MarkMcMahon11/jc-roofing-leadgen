@@ -1,3 +1,4 @@
+import { seesMoney } from "@/lib/biz/common";
 import Link from "next/link";
 import { clock } from "@/lib/format";
 import { requireMe } from "@/lib/auth";
@@ -67,11 +68,11 @@ export default async function SupplierHome() {
           <Stat label="Due today" value={dueToday.length} tone={dueToday.length ? "warn" : undefined} />
           <Stat label="Collections waiting" value={collections.length} />
         </div>
-        <Card title="Your picks (most urgent first)"><OrderList rows={toPick.filter((r) => r.pickerId === user.id)} base="/s/orders" empty="Nothing assigned to you — take one from below." /></Card>
-        <Card title="Not assigned yet — anyone can pick" className="mt-5"><OrderList rows={toPick.filter((r) => !r.pickerId)} base="/s/orders" empty="Everything has a picker." /></Card>
+        <Card title="Your picks (most urgent first)"><OrderList hidePrices={!seesMoney(user.role)} rows={toPick.filter((r) => r.pickerId === user.id)} base="/s/orders" empty="Nothing assigned to you — take one from below." /></Card>
+        <Card title="Not assigned yet — anyone can pick" className="mt-5"><OrderList hidePrices={!seesMoney(user.role)} rows={toPick.filter((r) => !r.pickerId)} base="/s/orders" empty="Everything has a picker." /></Card>
         <ComingInCard db={db} org={org} className="mt-5" />
         <div className="mt-5"><CustomerSitesCard sites={customerSites} canNudge={false} /></div>
-        <Card title="Ready for collection" className="mt-5"><OrderList rows={collections} base="/s/orders" empty="No collections waiting." /></Card>
+        <Card title="Ready for collection" className="mt-5"><OrderList hidePrices={!seesMoney(user.role)} rows={collections} base="/s/orders" empty="No collections waiting." /></Card>
       </>
     );
   }
@@ -130,7 +131,7 @@ export default async function SupplierHome() {
                 <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <Link href={`/s/orders/${r.id}`} className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 font-semibold">{r.id} <span style={{ color: r.rooferColor }}>{r.roofer}</span>{r.flags.map((f) => <Badge key={f} tone="red">{f}</Badge>)}</div>
-                    <div className="text-sm text-mute">{r.jobRef} · {r.lines} items · {gbp(r.value)} · needed {r.neededBy}</div>
+                    <div className="text-sm text-mute">{r.jobRef} · {r.lines} items{seesMoney(user.role) ? ` · ${gbp(r.value)}` : ""} · needed {r.neededBy}</div>
                   </Link>
                   <ActButton action={moveOrder.bind(null, r.id, "accepted", {})}>Accept</ActButton>
                 </li>
@@ -139,8 +140,8 @@ export default async function SupplierHome() {
           ) : <Empty>No new orders waiting.</Empty>}
         </Card>
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          <Card title="Ready for collection"><OrderList rows={collections} base="/s/orders" empty="None waiting." /></Card>
-          <Card title="Problems & declined swaps"><OrderList rows={problems} base="/s/orders" empty="No problems open." /></Card>
+          <Card title="Ready for collection"><OrderList hidePrices={!seesMoney(user.role)} rows={collections} base="/s/orders" empty="None waiting." /></Card>
+          <Card title="Problems & declined swaps"><OrderList hidePrices={!seesMoney(user.role)} rows={problems} base="/s/orders" empty="No problems open." /></Card>
         </div>
       </>
     );
@@ -176,10 +177,10 @@ export default async function SupplierHome() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card title="Needs attention">
-            <OrderList rows={rows((o) => orderRow(db, o, now).flags.length > 0 && o.status !== "cancelled" && !(o.status === "delivered" && o.receipt?.allGood))} base="/s/orders" empty="Nothing needs you right now." />
+            <OrderList hidePrices={!seesMoney(user.role)} rows={rows((o) => orderRow(db, o, now).flags.length > 0 && o.status !== "cancelled" && !(o.status === "delivered" && o.receipt?.allGood))} base="/s/orders" empty="Nothing needs you right now." />
           </Card>
           <Card title="Due today and tomorrow" action={<Link href="/s/orders" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Order board →</Link>}>
-            <OrderList rows={rows((o) => RESERVING.includes(o.status) && o.neededBy <= tomorrow)} base="/s/orders" empty="Nothing due." />
+            <OrderList hidePrices={!seesMoney(user.role)} rows={rows((o) => RESERVING.includes(o.status) && o.neededBy <= tomorrow)} base="/s/orders" empty="Nothing due." />
           </Card>
           <ComingInCard db={db} org={org} />
           <CustomerSitesCard sites={customerSites} canNudge />

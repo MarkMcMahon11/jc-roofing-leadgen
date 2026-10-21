@@ -10,7 +10,7 @@ const field = "min-h-11 rounded-xl border border-edge bg-card px-3 text-base";
  * Emergency: take it (crew arrival time) or decline. Quote request: send a quote straight away, book a survey first and
  * quote after, or decline — the homeowner compares the quotes and chooses.
  */
-export function EnquiryActions({ id, emergency, suggest, earliest, crew = [] }: { id: string; emergency: boolean; suggest: string; earliest: string; crew?: { id: string; name: string; trade: string; lead: boolean; busy: boolean }[] }) {
+export function EnquiryActions({ id, emergency, suggest, earliest, crew = [], canQuote = false }: { id: string; emergency: boolean; suggest: string; earliest: string; canQuote?: boolean; crew?: { id: string; name: string; trade: string; lead: boolean; busy: boolean }[] }) {
   const router = useRouter();
   const [mode, setMode] = useState<"" | "accept" | "decline" | "quote">("");
   const [at, setAt] = useState(suggest);
@@ -25,7 +25,7 @@ export function EnquiryActions({ id, emergency, suggest, earliest, crew = [] }: 
   });
   if (!mode) return (
     <div className="flex flex-wrap gap-2">
-      {!emergency && <button type="button" onClick={() => setMode("quote")} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">Send a quote</button>}
+      {!emergency && canQuote && <button type="button" onClick={() => setMode("quote")} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">Send a quote</button>}
       <button type="button" onClick={() => setMode("accept")} className={`inline-flex min-h-11 items-center rounded-xl px-4 font-semibold ${emergency ? "bg-red-600 text-white" : "border border-brand text-brand"}`}>{emergency ? "Take it — send a crew" : "Book a survey first"}</button>
       <button type="button" onClick={() => setMode("decline")} className="inline-flex min-h-11 items-center rounded-xl border border-edge px-4 font-semibold">Can&apos;t take it</button>
     </div>

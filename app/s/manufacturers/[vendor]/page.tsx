@@ -1,3 +1,4 @@
+import { seesMoney } from "@/lib/biz/common";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/auth";
@@ -56,7 +57,7 @@ export default async function Manufacturer({ params }: { params: Promise<{ vendo
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Distance" value={m?.mode === "sea" ? "Sea + road" : m ? `~${num(roadMiles(m.pos, yard))} mi` : "—"} />
-        <Stat label="Items you stock" value={rows.length} sub={`${gbp(stockValue)} in the yard at trade price`} />
+        <Stat label="Items you stock" value={rows.length} sub={seesMoney(user.role) ? `${gbp(stockValue)} in the yard at trade price` : "from this manufacturer"} />
         <Stat label="Low / out" value={low.length} tone={low.some((r) => r.status === "out") ? "bad" : low.length ? "warn" : "good"} />
         <Stat label="On order" value={open.filter((p) => p.status === "sent").length} sub={`${num(open.filter((p) => p.status === "sent").reduce((s, p) => s + p.lines.reduce((t, l) => t + l.qty, 0), 0))} units`} href="/s/deliveries#in" />
         <Stat label="On time" value={dated.length ? `${Math.round((onTime / dated.length) * 100)}%` : "—"} sub={dated.length ? `${dated.length} deliveries` : "no deliveries yet"} tone={dated.length && onTime / dated.length < 0.8 ? "warn" : undefined} />
@@ -85,7 +86,7 @@ export default async function Manufacturer({ params }: { params: Promise<{ vendo
               ))}
             </ul>
             <div className="hidden lg:block">
-              <Table head={["Code", "Item", "Bay", "Left", "Reorder at", "Coming", "Lead", "Price", ""]}>
+              <Table head={["Code", "Item", "Bay", "Left", "Reorder at", "Coming", "Lead", ...(seesMoney(user.role) ? ["Price"] : []), ""]}>
                 {rows.map((r) => (
                   <tr key={r.product.sku} className={r.status === "out" ? "bg-bad-tint/60" : r.status === "low" ? "bg-warn-tint/70" : ""}>
                     <td className="px-4 py-2.5"><span className="whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{r.product.sku}</span></td>
@@ -95,7 +96,7 @@ export default async function Manufacturer({ params }: { params: Promise<{ vendo
                     <td className="px-4 py-2.5 tabular">{num(r.reorderPoint)}</td>
                     <td className="px-4 py-2.5 tabular">{r.onOrder ? num(r.onOrder) : r.drafted ? `${num(r.drafted)} draft` : "—"}</td>
                     <td className="px-4 py-2.5 tabular">{r.product.leadDays} d</td>
-                    <td className="px-4 py-2.5 tabular">{gbp(r.product.price)}</td>
+                    {seesMoney(user.role) && <td className="px-4 py-2.5 tabular">{gbp(r.product.price)}</td>}
                     <td className="px-4 py-2.5">{canOrder && <OrderAgainButton lines={[againLine(r)]} manager={manager} onOrder={r.onOrder + r.drafted} label={r.status === "ok" ? "Order more" : undefined} compact />}</td>
                   </tr>
                 ))}

@@ -16,10 +16,10 @@ const stepFor = (u: string) => (u === "slate" || u === "tile" ? 50 : 1);
 const gbp = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "GBP" });
 const tomorrow = () => new Date(clock() + 86_400_000).toISOString().slice(0, 10);
 
-export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offers, suppliers, initialSupplier, initialCart, roofers, mode, base, lastOrder }: {
+export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offers, suppliers, initialSupplier, initialCart, roofers, mode, base, lastOrder, hidePrices = false }: {
   jobs?: { id: string; label: string; address: string; start?: string }[]; initialJob?: string;
   catalog?: CatalogItem[]; catalogs?: Record<string, CatalogItem[]>; offers?: Record<string, Offer[]>; suppliers?: { id: string; name: string }[]; initialSupplier?: string; initialCart?: Record<string, number>;
-  roofers?: { id: string; name: string }[]; mode: "roofer" | "counter"; base: string; lastOrder?: Record<string, { sku: string; qty: number }[]>;
+  roofers?: { id: string; name: string }[]; mode: "roofer" | "counter"; base: string; lastOrder?: Record<string, { sku: string; qty: number }[]>; hidePrices?: boolean; // only the owner sees money
 }) {
   const [supplierId, setSupplierId] = useState(initialSupplier ?? suppliers?.[0]?.id ?? "");
   const catalog = useMemo(() => single ?? catalogs?.[supplierId] ?? [], [single, catalogs, supplierId]);
@@ -100,14 +100,14 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
                 <div className="min-w-0 flex-1">
                   <div className="font-medium"><span className="mr-1.5 whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{c.sku}</span>{c.name}</div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-mute">
-                    <span>{gbp(c.price)} / {c.unit}</span>
+                    {!hidePrices && <span>{gbp(c.price)} / {c.unit}</span>}
                     {c.avail === "in" ? <Badge tone="green">In stock · {c.left.toLocaleString("en-GB")} {plural(c.unit)} left</Badge> : c.avail === "low" ? <Badge tone="amber">Only {c.left.toLocaleString("en-GB")} {c.left === 1 ? c.unit : plural(c.unit)} left</Badge> : <Badge tone="red">Out of stock here</Badge>}
                   </div>
                   {offers && (c.avail === "out" || (cart[c.sku] ?? 0) > c.left) && (() => {
                     const alt = altFor(c.sku, Math.max(cart[c.sku] ?? 0, 1));
                     return alt ? (
                       <a href={`/r/orders/new?supplier=${alt.supplierId}&sku=${encodeURIComponent(c.sku)}&qty=${Math.max(1, cart[c.sku] ?? 1)}`} className="mt-1 inline-flex min-h-10 items-center rounded-md bg-good-tint px-2 text-xs font-semibold text-good">
-                        In stock at {alt.short}{alt.trusted ? " ★" : ""} · {miles(alt.miles)} · £{alt.price.toFixed(2)} → order there
+                        In stock at {alt.short}{alt.trusted ? " ★" : ""} · {miles(alt.miles)}{hidePrices ? "" : ` · £${alt.price.toFixed(2)}`} → order there
                       </a>
                     ) : null;
                   })()}
@@ -120,7 +120,7 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
                     <input id={`q-${c.sku}`} aria-label={`Quantity of ${c.name} in ${plural(c.unit)}`} inputMode="numeric" className={`${field("w-20")} text-center ${cart[c.sku] ? "border-brand font-semibold" : ""}`} value={cart[c.sku] || ""} placeholder="0" onChange={(e) => setQty(c.sku, Number(e.target.value.replace(/\D/g, "")))} />
                     <button type="button" aria-label={`One more ${c.unit}`} className="grid size-10 place-items-center rounded-lg border border-edge text-lg font-bold" onClick={() => bump(c.sku, stepFor(c.unit))}>+</button>
                   </div>
-                  <span className="mt-0.5 min-h-4 text-xs tabular text-mute">{cart[c.sku] ? `${cart[c.sku].toLocaleString("en-GB")} ${cart[c.sku] === 1 ? c.unit : plural(c.unit)} = ${gbp(c.price * cart[c.sku])}` : `${gbp(c.price)} per ${c.unit}`}</span>
+                  <span className="mt-0.5 min-h-4 text-xs tabular text-mute">{cart[c.sku] ? `${cart[c.sku].toLocaleString("en-GB")} ${cart[c.sku] === 1 ? c.unit : plural(c.unit)} ${hidePrices ? "" : ` = ${gbp(c.price * cart[c.sku])}`}` : hidePrices ? c.unit : `${gbp(c.price)} per ${c.unit}`}</span>
                 </div>
               </li>
             ))}
@@ -142,13 +142,13 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
                     <button className="-my-2 min-h-10 shrink-0 px-2 text-xs font-medium text-bad" onClick={() => setQty(sku, 0)} aria-label={`Remove ${c.name}`}>Remove</button>
                     {short && (
                       <span className="w-full text-xs text-warn">
-                        {c.left > 0 ? `Only ${c.left} here` : "Out of stock here"}{alt ? <> — <a className="font-semibold text-good underline" href={`/r/orders/new?supplier=${alt.supplierId}&sku=${encodeURIComponent(sku)}&qty=${n}`}>{alt.short}{alt.trusted ? " ★" : ""} has {n} in stock ({miles(alt.miles)}, £{alt.price.toFixed(2)})</a></> : ". The supplier will confirm a date."}
+                        {c.left > 0 ? `Only ${c.left} here` : "Out of stock here"}{alt ? <> — <a className="font-semibold text-good underline" href={`/r/orders/new?supplier=${alt.supplierId}&sku=${encodeURIComponent(sku)}&qty=${n}`}>{alt.short}{alt.trusted ? " ★" : ""} has {n} in stock ({miles(alt.miles)}{hidePrices ? "" : `, £${alt.price.toFixed(2)}`})</a></> : ". The supplier will confirm a date."}
                       </span>
                     )}
                   </li>
                 );
               })}
-              <li className="flex justify-between border-t border-edge pt-2 font-semibold"><span>Estimated total</span><span className="tabular">{gbp(total)}</span></li>
+              {!hidePrices && <li className="flex justify-between border-t border-edge pt-2 font-semibold"><span>Estimated total</span><span className="tabular">{gbp(total)}</span></li>}
             </ul>
           ) : <p className="mb-4 text-sm text-mute">Add materials from the list or use the estimate.</p>}
 
@@ -190,7 +190,7 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
       </div>
       {lines.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-edge bg-white px-4 py-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] lg:hidden">
-          <span className="min-w-0 flex-1 text-sm"><b>{lines.length} item{lines.length === 1 ? "" : "s"}</b> · {gbp(total)}</span>
+          <span className="min-w-0 flex-1 text-sm"><b>{lines.length} item{lines.length === 1 ? "" : "s"}</b>{hidePrices ? "" : ` · ${gbp(total)}`}</span>
           <a href="#order-panel" className={btnPrimary}>Review &amp; send ↓</a>
         </div>
       )}

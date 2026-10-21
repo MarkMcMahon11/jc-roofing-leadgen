@@ -24,10 +24,10 @@ const ROOFER_NAV: Group[] = [
   { label: "Jobs", items: [{ href: "/r/jobs", label: "Jobs" }] },
   { label: "Enquiries", items: [{ href: "/r/enquiries", label: "Enquiries", roles: OO }] },
   { label: "Schedule", items: [{ href: "/r/schedule", label: "Schedule" }] },
-  { label: "Crew & time", items: [{ href: "/r/clock", label: "Clock in" }, { href: "/r/assign", label: "Crew", roles: OO }, { href: "/r/timesheets", label: "Timesheets", roles: OO }, { href: "/r/team", label: "Team", roles: OO }] },
-  { label: "Materials", items: [{ href: "/r/find", label: "Find materials" }, { href: "/r/orders", label: "Orders" }, { href: "/r/deliveries", label: "Deliveries" }, { href: "/r/hire", label: "Hire", roles: OO }] },
-  { label: "Money", items: [{ href: "/r/money", label: "Money", roles: OO }, { href: "/r/profit", label: "Profit", roles: OO }, { href: "/r/spend", label: "Spend", roles: OO }] },
-  { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Messages", roles: OO }] },
+  { label: "Crew & time", items: [{ href: "/r/clock", label: "Clock in" }, { href: "/r/assign", label: "Crew", roles: OO }, { href: "/r/timesheets", label: "Timesheets", roles: OO }, { href: "/r/team", label: "Team", roles: ["owner"] }] },
+  { label: "Materials", items: [{ href: "/r/find", label: "Find materials" }, { href: "/r/orders", label: "Orders" }, { href: "/r/deliveries", label: "Deliveries" }, { href: "/r/hire", label: "Hire", roles: ["owner"] }] },
+  { label: "Money", items: [{ href: "/r/money", label: "Money", roles: ["owner"] }, { href: "/r/profit", label: "Profit", roles: ["owner"] }, { href: "/r/spend", label: "Spend", roles: ["owner"] }] }, // money is the owner's only
+  { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Messages", roles: ["owner"] } /* message bodies carry invoice amounts */] },
   { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
   { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },
 ];

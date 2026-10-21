@@ -1,3 +1,4 @@
+import { seesMoney } from "@/lib/biz/common";
 import Link from "next/link";
 import { requireMe } from "@/lib/auth";
 import { offersFor, rankOffers } from "@/lib/views";
@@ -10,6 +11,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[×]/g, "x").replace(/[^a-z
 
 export default async function Find({ searchParams }: { searchParams: Promise<{ q?: string | string[]; qty?: string | string[] }> }) {
   const { db, org, user } = await requireMe("roofer");
+  const cash = seesMoney(user.role); // prices are for the owner only
   const sp = await searchParams;
   const first = (v: string | string[] | undefined) => String(Array.isArray(v) ? v[0] ?? "" : v ?? "");
   const q = first(sp.q).trim().slice(0, 80);
@@ -24,7 +26,7 @@ export default async function Find({ searchParams }: { searchParams: Promise<{ q
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold">Find materials</h1>
-      <p className="mb-4 text-sm text-mute">Type what you need and how many. Every supplier is checked: price, how many they have left, how far they are from {org.town}, and what your amount would cost. Your trusted suppliers come first when they have it in stock.</p>
+      <p className="mb-4 text-sm text-mute">Type what you need and how many. Every supplier is checked: {cash ? "price, " : ""}how many they have left{cash ? "," : " and"} how far they are from {org.town}{cash ? ", and what your amount would cost" : ""}. Your trusted suppliers come first when they have it in stock.</p>
       <form className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
         <input name="q" defaultValue={q} placeholder="e.g. Spanish slate, lead code 4, SL-SP-5025, batten" aria-label="Material" className="min-h-11 rounded-lg border border-slate-400 bg-white px-3 text-base" />
         <input name="qty" defaultValue={need || ""} inputMode="numeric" placeholder="How many?" aria-label="How many you need" className="min-h-11 rounded-lg border border-slate-400 bg-white px-3 text-base" />
@@ -78,7 +80,7 @@ export default async function Find({ searchParams }: { searchParams: Promise<{ q
               <Card key={sku} title={<span className="flex flex-wrap items-center gap-2"><span className="whitespace-nowrap rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{sku}</span>{p.name}</span>}>
                 {best && (
                   <p className="mb-3 rounded-lg bg-good-tint p-2.5 text-sm text-good">
-                    <b>Recommended: {best.name}</b> — {best.trusted ? "your trusted supplier, " : ""}{best.miles === null ? "" : best.miles <= 1 ? "in your town, " : `${best.miles} mi away, `}{gbp(best.price)} per {best.unit}{need ? `, ${num(need)} = ${gbp(best.price * need)}` : ""}.
+                    <b>Recommended: {best.name}</b> — {best.trusted ? "your trusted supplier, " : ""}{best.miles === null ? "" : best.miles <= 1 ? "in your town" : `${best.miles} mi away`}{cash ? `, ${gbp(best.price)} per ${best.unit}${need ? `, ${num(need)} = ${gbp(best.price * need)}` : ""}` : ""}.
                     {trustedShort && !best.trusted && <> Your trusted supplier {trustedShort.short} {trustedShort.left > 0 ? `only has ${num(trustedShort.left)}` : "is out"}.</>}
                   </p>
                 )}
@@ -94,13 +96,13 @@ export default async function Find({ searchParams }: { searchParams: Promise<{ q
                             {o.name}
                             {o.trusted && <Badge tone="amber">★ Trusted</Badge>}
                             {o === nearest && <Badge tone="teal">Nearest with stock</Badge>}
-                            {o === cheapest && <Badge tone="green">Cheapest in stock</Badge>}
+                            {cash && o === cheapest && <Badge tone="green">Cheapest in stock</Badge>}
                           </div>
-                          <div className="text-sm text-mute">{o.town} · {milesLabel(o.miles)} · {gbp(o.price)} per {o.unit}</div>
+                          <div className="text-sm text-mute">{o.town} · {milesLabel(o.miles)}{cash ? ` · ${gbp(o.price)} per ${o.unit}` : ""}</div>
                         </div>
                         <div className="ml-auto shrink-0 text-right text-sm">
                           <div className={`font-semibold ${o.left <= 0 ? "text-bad" : !enough ? "text-warn" : "text-good"}`}>{o.left <= 0 ? "Out of stock" : `${units(o.left, o.unit)} left`}</div>
-                          {need > 0 && <div className="tabular">{enough ? `${num(need)} = ${gbp(o.price * need)}` : `has ${num(o.left)} of ${num(need)}`}</div>}
+                          {need > 0 && <div className="tabular">{enough ? (cash ? `${num(need)} = ${gbp(o.price * need)}` : `has all ${num(need)}`) : `has ${num(o.left)} of ${num(need)}`}</div>}
                           {o.left <= 0 && o.onOrder > 0 && <div className="text-xs text-blue-800">{num(o.onOrder)} {o.nextIn?.onRoad ? `on the lorry from ${o.nextIn.vendor} now` : `ordered from ${o.nextIn?.vendor ?? "the manufacturer"}`}{o.nextIn?.eta ? `, due ${o.nextIn.eta.slice(8, 10)}/${o.nextIn.eta.slice(5, 7)}` : ""}</div>}
                         </div>
                         {o.left > 0 ? <Link href={`/r/orders/new?supplier=${o.supplierId}&sku=${encodeURIComponent(sku)}&qty=${enough ? need || 1 : o.left}`} className={o === best ? btnPrimary : btnGhost}>Order</Link> : <span className="w-[4.5rem]" />}

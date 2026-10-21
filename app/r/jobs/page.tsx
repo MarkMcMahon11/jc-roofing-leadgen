@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/auth";
-import { customerOf, JOB_STATUS_LABEL, jobsOf, canManage } from "@/lib/biz/common";
+import { customerOf, JOB_STATUS_LABEL, jobsOf, canManage, seesMoney } from "@/lib/biz/common";
 import { clock, dateOnly, dayLabel, gbp, ymd } from "@/lib/format";
 import { JobsMap, type JobPin } from "@/components/biz/JobsMap";
 import { placeOf } from "@/lib/biz/weathermap";
@@ -30,7 +30,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
   const onMap = sorted.filter((j) => j.status !== "complete" || s === "complete").slice(0, 80);
   const forecasts = await fetchForecasts(onMap.map((j) => j.town), org.town).catch(() => new Map());
   const safety = safetyAlerts(db, org.id, now);
-  const lowSites = new Map(sitesRunningLow(db, org, now).map((x) => [x.jobId, mgr ? x : withoutPrices(x)]));
+  const lowSites = new Map(sitesRunningLow(db, org, now).map((x) => [x.jobId, seesMoney(user.role) ? x : withoutPrices(x)]));
   const pins: JobPin[] = onMap.map((j) => {
     const day = j.status === "in_progress" ? today : j.startDate ?? "";
     const f = forecasts.get(j.town)?.days.find((d: { date: string }) => d.date === day);
@@ -42,7 +42,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
       id: j.id, ref: j.ref, title: j.title, status: j.status, statusLabel: JOB_STATUS_LABEL[j.status], ...placeOf(j.town, j.id),
       customer: c?.name ?? "", phone: c?.phone ?? "", address: j.address,
       when: j.status === "in_progress" && j.startDate ? `Started ${dateOnly(j.startDate)} · ${j.days} day${j.days === 1 ? "" : "s"}` : j.startDate ? `${dateOnly(j.startDate)} · ${j.days} day${j.days === 1 ? "" : "s"}` : "Not booked yet",
-      crew: j.crewIds.map((w) => workerName(db, w)), value: mgr ? gbp(j.quoteValue) : undefined,
+      crew: j.crewIds.map((w) => workerName(db, w)), value: seesMoney(user.role) ? gbp(j.quoteValue) : undefined,
       orders: orders.slice(-4).map((o) => ({ id: o.id, label: `${STATUS_LABEL[o.status]} · ${db.orgs.find((x) => x.id === o.supplierId)?.short ?? ""}`, tone: (o.status === "delivered" || o.status === "collected" ? "good" : o.status === "cancelled" ? "mute" : "warn") as "good" | "warn" | "mute" })),
       nextDelivery: next ? `${next.id} ${STATUS_LABEL[next.status].toLowerCase()} — needed ${dayLabel(next.neededBy)}` : undefined,
       weather: f && r ? { level: r.level, text: r.level !== "ok" ? `${dayLabel(day)}: ${r.reason}` : `${dayLabel(day)}: ${describeCode(f.code).label}, gusts ${Math.round(f.gustMph)} mph — fine to work` } : undefined,
@@ -66,7 +66,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
       {lowSites.size > 0 && (
         <p className="mb-3 rounded-xl border border-red-300 bg-bad-tint/60 px-4 py-2.5 text-sm"><b className="text-bad">⚠ {lowSites.size} site{lowSites.size === 1 ? " is" : "s are"} running low on materials.</b> Tap a pin marked <b className="rounded-full px-1.5 uppercase" style={{ background: "#facc15", color: "#b91c1c" }}>⚠ Running low</b> — the order is already filled in{mgr ? ", just approve delivery" : "; ask the office to approve it"}.</p>
       )}
-      <JobsMap jobs={pins} canApprove={mgr} showPrices={mgr} initial={typeof sp.job === "string" && pins.some((p) => p.id === sp.job) ? sp.job : null} />
+      <JobsMap jobs={pins} canApprove={mgr} showPrices={seesMoney(user.role)} initial={typeof sp.job === "string" && pins.some((p) => p.id === sp.job) ? sp.job : null} />
       <Card>
         {sorted.length ? (
           <ul className="-mx-4 divide-y divide-edge">
@@ -79,7 +79,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
                   </div>
                   <div className="shrink-0 text-right text-sm">
                     <div className="font-medium">{!j.startDate ? "No date yet" : j.status === "in_progress" ? `Started ${dateOnly(j.startDate)}` : j.status === "complete" ? dateOnly(j.startDate) : dayLabel(j.startDate)}{j.days ? ` · ${j.days} day${j.days === 1 ? "" : "s"}` : ""}</div>
-                    {mgr && <div className="tabular text-mute">{gbp(j.quoteValue)}</div>}
+                    {seesMoney(user.role) && <div className="tabular text-mute">{gbp(j.quoteValue)}</div>}
                   </div>
                 </Link>
               </li>

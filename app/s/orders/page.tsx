@@ -1,3 +1,4 @@
+import { seesMoney } from "@/lib/biz/common";
 import Link from "next/link";
 import { requireMe } from "@/lib/auth";
 import { orderRow } from "@/lib/views";
@@ -29,10 +30,10 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {COLS.map((c) => {
           const rows = col(c.s);
-          return <Card key={c.title} title={`${c.title} (${rows.length})`}><OrderList rows={rows} base="/s/orders" empty="None." /></Card>;
+          return <Card key={c.title} title={`${c.title} (${rows.length})`}><OrderList hidePrices={!seesMoney(user.role)} rows={rows} base="/s/orders" empty="None." /></Card>;
         })}
       </div>
-      <Card title="Recently completed" className="mt-5"><OrderList rows={done} base="/s/orders" empty="None yet." /></Card>
+      <Card title="Recently completed" className="mt-5"><OrderList hidePrices={!seesMoney(user.role)} rows={done} base="/s/orders" empty="None yet." /></Card>
     </>
   );
 }

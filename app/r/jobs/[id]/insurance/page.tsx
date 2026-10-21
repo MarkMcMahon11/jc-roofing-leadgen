@@ -11,7 +11,7 @@ const VAT = 0.2;
 
 export default async function InsuranceReport({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org } = await requireMe("roofer", ["owner"]);
   const job = db.jobs.find((j) => j.id === id && j.rooferId === org.id);
   if (!job) notFound();
   const now = clock();

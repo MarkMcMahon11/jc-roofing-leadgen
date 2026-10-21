@@ -29,7 +29,7 @@ export async function createJob(input: z.input<typeof NewJob>): Promise<Result> 
     const n = Math.max(300, ...db.jobs.filter((j) => j.rooferId === org.id).map((j) => Number(j.ref.match(/-(\d+)$/)?.[1] ?? 0))) + 1;
     const job: Job = {
       id: nextId(db, "j"), rooferId: org.id, customerId: c.id, ref: `${org.id.slice(0, 3).toUpperCase()}-${n}`, title: v.title || ({ reslate: "Re-slate", retile: "Re-tile", repair: "Roof repair", flat: "Flat roof (GRP)", gutters: "Gutters & fascias", chimney: "Chimney rebuild", leadwork: "Leadwork", insurance: "Storm damage (insurance)" } as const)[v.type],
-      type: v.type, status: v.startDate ? "booked" : "quoted", address: v.address, town: c.town, quoteValue: v.quoteValue, labourDaysQuoted: v.days, days: v.days,
+      type: v.type, status: v.startDate ? "booked" : "quoted", address: v.address, town: c.town, quoteValue: user.role === "owner" ? v.quoteValue : 0 /* the price is the owner's to set */, labourDaysQuoted: v.days, days: v.days,
       startDate: v.startDate || undefined, crewIds: [], createdAt: now, photos: [], notes: "",
       asbestos: v.builtBefore2000 ? "survey_booked" : "not_needed", rams: v.startDate ? { signed: [] } : undefined,
     };

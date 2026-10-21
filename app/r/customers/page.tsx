@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/auth";
-import { companyName, JOB_STATUS_LABEL } from "@/lib/biz/common";
+import { companyName, JOB_STATUS_LABEL, seesMoney } from "@/lib/biz/common";
 import { clock, dateOnly, gbp, when, ymd } from "@/lib/format";
 import { contactOf, customerRows, pastCustomers, STORM_REASON, STORM_REPEAT_DAYS } from "@/lib/biz/repeat";
 import { setCustomerReminders } from "@/lib/biz/repeat-actions";
@@ -14,7 +14,8 @@ export const metadata = { title: "Customers" };
 const PAGE = 60;
 
 export default async function Customers({ searchParams }: { searchParams: Promise<{ q?: string; f?: string }> }) {
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org, user } = await requireMe("roofer", ["owner", "office"]);
+  const cash = seesMoney(user.role);
   const sp = await searchParams;
   const q = String(sp.q ?? "").trim().toLowerCase().slice(0, 60);
   const f = ["past", "off"].includes(String(sp.f)) ? String(sp.f) : "";
@@ -62,7 +63,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
         <Stat label="Customers" value={rows.length} />
         <Stat label="Past customers" value={past.length} sub="had a job finished" />
         <Stat label="Repeat customers" value={repeatCount} sub="more than one job" tone={repeatCount ? "good" : undefined} />
-        <Stat label="Work done" value={gbp(totalSpent)} sub="completed jobs, ex VAT" />
+        {cash ? <Stat label="Work done" value={gbp(totalSpent)} sub="completed jobs, ex VAT" /> : <Stat label="Jobs finished" value={past.length} sub="customers with work done" />}
       </div>
 
       {storm && (
@@ -109,8 +110,8 @@ export default async function Customers({ searchParams }: { searchParams: Promis
                   )}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                  <div className="tabular font-semibold">{gbp(spent)}</div>
-                  <div className="text-xs text-mute">spent (completed)</div>
+                  {cash && <><div className="tabular font-semibold">{gbp(spent)}</div>
+                  <div className="text-xs text-mute">spent (completed)</div></>}
                   <ActButton action={setCustomerReminders.bind(null, c.id, !c.remindersOff)} className={`${btnGhost} text-xs`}>
                     {c.remindersOff ? "Turn reminders on" : "Turn reminders off"}
                   </ActButton>

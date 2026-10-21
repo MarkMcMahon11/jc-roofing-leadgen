@@ -11,7 +11,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const f: F = FILTERS.some(([k]) => k === sp.f) ? (sp.f as F) : "unpaid";
   const q = (sp.q ?? "").trim().toLowerCase().slice(0, 60);
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org } = await requireMe("roofer", ["owner"]);
   const now = clock();
   const t = moneyTotals(db, org.id, now);
   const cust = new Map(db.customers.filter((c) => c.rooferId === org.id).map((c) => [c.id, c]));

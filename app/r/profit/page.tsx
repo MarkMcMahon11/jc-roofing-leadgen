@@ -10,7 +10,7 @@ const DAY = 86_400_000;
 const pctTxt = (n: number) => `${Math.round(n)}%`;
 
 export default async function ProfitPage() {
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org } = await requireMe("roofer", ["owner"]);
   const now = clock();
   const since = now - 60 * DAY;
   const rows = db.jobs

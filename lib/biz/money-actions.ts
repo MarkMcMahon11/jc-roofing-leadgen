@@ -1,7 +1,6 @@
 "use server";
 import { z } from "zod";
 import { act, fail, no, nextId, type Result } from "../act";
-import { canManage } from "./common";
 import { PAY_METHODS, chaseNow, invoiceTotal, raiseInvoice as raise, resendInvoice as resend } from "./money";
 import type { Db, Org, User } from "../types";
 
@@ -17,7 +16,7 @@ const Raise = z.object({
 const ID = z.string().min(1).max(40);
 
 function manager(user: User, org: Org) {
-  if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can handle invoices.");
+  if (org.kind !== "roofer" || user.role !== "owner") no("Only the owner handles invoices and money.");
 }
 const mineInvoice = (db: Db, org: Org, id: string) => db.invoices.find((i) => i.id === id && i.rooferId === org.id) ?? no("Invoice not found.");
 

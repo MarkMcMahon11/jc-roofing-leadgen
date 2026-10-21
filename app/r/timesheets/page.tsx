@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/auth";
-import { workerName } from "@/lib/biz/common";
+import { workerName, seesMoney } from "@/lib/biz/common";
 import { addDays, missingClockOut, mondayOf, shiftCost, shiftHours, ukHm } from "@/lib/biz/clock";
 import { clock, dateOnly, gbp, ymd } from "@/lib/format";
 import { Badge, Card, Empty, Stat, Table, btnGhost } from "@/components/ui";
@@ -9,7 +9,8 @@ import { FixShift } from "@/components/biz/time/FixShift";
 const h1 = (h: number) => (h ? h.toFixed(1) : "–");
 
 export default async function Timesheets({ searchParams }: { searchParams: Promise<{ w?: string | string[] }> }) {
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org, user } = await requireMe("roofer", ["owner", "office"]);
+  const cash = seesMoney(user.role);
   const now = clock();
   const today = ymd(now);
   const wq = (await searchParams).w;
@@ -44,7 +45,7 @@ export default async function Timesheets({ searchParams }: { searchParams: Promi
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Hours this week" value={totalHours.toFixed(1)} sub={`${(totalHours / 8).toFixed(1)} days`} />
-        <Stat label="Labour cost" value={gbp(totalCost)} sub="hours ÷ 8 × day rate" />
+        {cash ? <Stat label="Labour cost" value={gbp(totalCost)} sub="hours ÷ 8 × day rate" /> : <Stat label="Crew this week" value={rows.length} sub="with hours logged" />}
         <Stat label="Missing clock-outs" value={broken.length} tone={broken.length ? "bad" : "good"} sub={broken.length ? "fix below" : "all good"} />
       </div>
 
@@ -64,13 +65,13 @@ export default async function Timesheets({ searchParams }: { searchParams: Promi
 
       <Card title="Hours per worker">
         {rows.length ? (
-          <Table head={["Worker", ...days.map(dayHead), "Hours", "Cost"]}>
+          <Table head={["Worker", ...days.map(dayHead), "Hours", ...(cash ? ["Cost"] : [])]}>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="px-4 py-2 font-medium">{workerName(db, r.id)} {r.missing && <Badge tone="red">fix</Badge>}</td>
                 {r.perDay.map((x, i) => <td key={i} className="px-4 py-2 text-right tabular">{h1(x)}</td>)}
                 <td className="px-4 py-2 text-right font-semibold tabular">{r.hours.toFixed(1)}</td>
-                <td className="px-4 py-2 text-right tabular">{gbp(r.cost)}</td>
+                {cash && <td className="px-4 py-2 text-right tabular">{gbp(r.cost)}</td>}
               </tr>
             ))}
           </Table>

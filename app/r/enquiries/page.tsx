@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, ClipboardList, MapPin } from "lucide-react";
 import { requireMe } from "@/lib/auth";
-import { canManage } from "@/lib/biz/common";
+import { canManage, seesMoney } from "@/lib/biz/common";
 import { clock } from "@/lib/format";
 import { awaitingAnswer, earliestFreeDay, enquiriesFor, jobTypeLabel, offerOf } from "@/lib/biz/marketplace";
 import { milesBetween } from "@/lib/geo";
@@ -60,7 +60,7 @@ export default async function Enquiries() {
                     <p className="mt-1 text-xs text-mute">{h ? `${h.name.split(" ")[0]} · ` : ""}sent {when(r.createdAt)} · {others > 0 ? `also sent to ${others} other verified roofer${others === 1 ? "" : "s"}${r.kind === "emergency" ? " — first to accept gets it" : ""}` : "sent only to you"}. Full name, phone and address are shared when you accept.</p>
                   </div>
                   <div className={r.kind === "quote" ? "basis-full" : "basis-full sm:basis-auto"}>
-                    {mgr ? <EnquiryActions id={r.id} emergency={r.kind === "emergency"} suggest={r.kind === "emergency" ? local(now + 90 * 60_000) : surveySuggest} earliest={free} crew={crew} /> : <p className="text-sm text-mute">The owner or office answers enquiries.</p>}
+                    {mgr ? <EnquiryActions id={r.id} emergency={r.kind === "emergency"} suggest={r.kind === "emergency" ? local(now + 90 * 60_000) : surveySuggest} earliest={free} crew={crew} canQuote={seesMoney(user.role)} /> : <p className="text-sm text-mute">The owner or office answers enquiries.</p>}
                   </div>
                 </li>
               );
@@ -81,10 +81,11 @@ export default async function Enquiries() {
                   {r.description && <p className="text-sm">“{r.description}”</p>}
                   {r.photos?.length ? <div className="max-w-md"><RequestPhotos req={r} small /></div> : null}
                   {q ? (
-                    <p className="text-sm"><b className="tabular">{gbp(q.price)}</b>{q.vatIncluded ? " inc VAT" : ""} · start from {shortDay(q.startBy)} · {q.days} day{q.days === 1 ? "" : "s"} · {q.guaranteeYears}-yr guarantee · <span className={quoteLive(q, now) ? "text-mute" : "font-semibold text-bad"}>{quoteLive(q, now) ? `valid until ${shortDay(q.validUntil)}` : `expired ${shortDay(q.validUntil)} — update it`}</span>
+                    <p className="text-sm">{seesMoney(user.role) && <><b className="tabular">{gbp(q.price)}</b>{q.vatIncluded ? " inc VAT" : ""} · </>}start from {shortDay(q.startBy)} · {q.days} day{q.days === 1 ? "" : "s"} · {q.guaranteeYears}-yr guarantee · <span className={quoteLive(q, now) ? "text-mute" : "font-semibold text-bad"}>{quoteLive(q, now) ? `valid until ${shortDay(q.validUntil)}` : `expired ${shortDay(q.validUntil)} — update it`}</span>
                       <span className="block text-mute">Sent {when(q.at)}{q.updatedAt ? ` · updated ${when(q.updatedAt)}` : ""} · {rivals ? `${rivals} other roofer${rivals === 1 ? "" : "s"} also quoting — the homeowner chooses` : "only you are quoting"}</span></p>
                   ) : <p className="text-sm font-semibold text-warn">No quote sent yet — the homeowner is waiting for it{rivals ? ` (${rivals} other roofer${rivals === 1 ? "" : "s"} also quoting)` : ""}.</p>}
-                  {mgr && (
+                  {!seesMoney(user.role) && <p className="text-sm text-mute">{q ? "The owner sent the quote." : "The owner sends the price — they've been reminded."}</p>}
+                  {seesMoney(user.role) && (
                     <details className="group" open={!q}>
                       <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-xl border border-brand px-3 text-sm font-semibold text-brand">{q ? "Update quote" : "Send your quote"}</summary>
                       <div className="mt-2"><QuoteForm requestId={r.id} existing={q} earliest={free} /></div>
@@ -105,7 +106,7 @@ export default async function Enquiries() {
               return (
                 <li key={r.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
                   <b>{jobTypeLabel(r.jobType)}</b><span className="text-mute">· {r.town} · {when(r.createdAt)}</span>
-                  <span className="ml-auto">{o.outcome === "chosen" ? <Badge tone="green">🎉 Chosen — you won it{o.quote ? ` · ${gbp(o.quote.price)}` : ""}</Badge> : o.outcome === "not_chosen" ? <Badge tone="gray">Not chosen — homeowner picked another quote</Badge> : r.status === "cancelled" && o.status === "accepted" ? <Badge tone="gray">Cancelled by homeowner</Badge> : o.status === "accepted" ? <Badge tone="green">Accepted{o.visitAt ? ` · ${when(o.visitAt)}` : ""}</Badge> : o.status === "declined" ? <Badge tone="gray">Declined</Badge> : r.status === "cancelled" ? <Badge tone="gray">Cancelled by homeowner</Badge> : o.status === "sent" ? <Badge tone="gray">Lapsed — not answered in time</Badge> : <Badge tone="gray">Taken by another roofer</Badge>}</span>
+                  <span className="ml-auto">{o.outcome === "chosen" ? <Badge tone="green">🎉 Chosen — you won it{o.quote && seesMoney(user.role) ? ` · ${gbp(o.quote.price)}` : ""}</Badge> : o.outcome === "not_chosen" ? <Badge tone="gray">Not chosen — homeowner picked another quote</Badge> : r.status === "cancelled" && o.status === "accepted" ? <Badge tone="gray">Cancelled by homeowner</Badge> : o.status === "accepted" ? <Badge tone="green">Accepted{o.visitAt ? ` · ${when(o.visitAt)}` : ""}</Badge> : o.status === "declined" ? <Badge tone="gray">Declined</Badge> : r.status === "cancelled" ? <Badge tone="gray">Cancelled by homeowner</Badge> : o.status === "sent" ? <Badge tone="gray">Lapsed — not answered in time</Badge> : <Badge tone="gray">Taken by another roofer</Badge>}</span>
                   {job && <Link href={`/r/jobs/${job.id}`} className="font-semibold text-brand">{job.ref} →</Link>}
                   {o.status === "accepted" && o.outcome !== "not_chosen" && r.photos?.length ? <div className="basis-full max-w-md"><RequestPhotos req={r} small /></div> : null}
                 </li>

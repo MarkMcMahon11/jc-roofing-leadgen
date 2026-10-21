@@ -18,7 +18,7 @@ import { safetyAlerts } from "@/lib/biz/safety";
 import { profitAlerts } from "@/lib/biz/profit";
 import { weatherAlerts } from "@/lib/biz/weather";
 import { runAutomationsNow } from "@/lib/biz/job-actions";
-import { canManage, customerOf, jobsOf } from "@/lib/biz/common";
+import { canManage, customerOf, jobsOf, seesMoney } from "@/lib/biz/common";
 import { sitesRunningLow, withoutPrices } from "@/lib/biz/sitematerials";
 import { SitesLowCard } from "@/components/biz/SitesLowCard";
 import { DashHero } from "@/components/DashHero";
@@ -39,12 +39,13 @@ export default async function RooferHome() {
   let weather: Alert[] = [];
   try { weather = await weatherAlerts(db, org.id, now); } catch { /* forecast unavailable: skip */ }
   const OWNER_ONLY = /^\/r\/(team|hire|money|profit|timesheets|customers|outbox)/;
-  const alerts: Alert[] = [...weather, ...safetyAlerts(db, org.id, now), ...(mgr ? [...moneyAlerts(db, org.id, now), ...profitAlerts(db, org.id, now)] : [])].filter((a) => mgr || !OWNER_ONLY.test(a.href));
+  const MONEY_PAGES = /^\/r\/(money|profit|spend|hire|timesheets|team)/;
+  const alerts: Alert[] = [...weather, ...safetyAlerts(db, org.id, now), ...(seesMoney(user.role) ? [...moneyAlerts(db, org.id, now), ...profitAlerts(db, org.id, now)] : [])].filter((a) => (mgr || !OWNER_ONLY.test(a.href)) && (seesMoney(user.role) || !MONEY_PAGES.test(a.href)));
   const jobs = jobsOf(db, org.id);
   const onSite = jobs.filter((j) => j.status === "in_progress");
   const weekAhead = jobs.filter((j) => j.status === "booked" && j.startDate && j.startDate <= ymd(now + 7 * DAY));
-  const money = mgr ? moneyTotals(db, org.id, now) : null;
-  const lowSites = sitesRunningLow(db, org, now).filter((s) => mgr || (!!user.workerId && !!jobs.find((j) => j.id === s.jobId)?.crewIds.includes(user.workerId))).map((s) => (mgr ? s : withoutPrices(s)));
+  const money = seesMoney(user.role) ? moneyTotals(db, org.id, now) : null;
+  const lowSites = sitesRunningLow(db, org, now).filter((s) => mgr || (!!user.workerId && !!jobs.find((j) => j.id === s.jobId)?.crewIds.includes(user.workerId))).map((s) => (seesMoney(user.role) ? s : withoutPrices(s)));
   const [wxProps, deliveries] = await Promise.all([weatherMapProps(db, org), trackedDeliveries(db, { rooferId: org.id }, now)]);
   const maps = (
     <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -107,8 +108,8 @@ export default async function RooferHome() {
           <Stat label="Arriving today / tomorrow" value={arriving.length} />
           <Stat label="Needs you" value={action.length} tone={action.length ? "warn" : "good"} />
         </div>
-        <Card title="Check in or approve"><OrderList rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>
-        <Card title="Coming to site" className="mt-5"><OrderList rows={arriving} base="/r/orders" showRoofer={false} empty="Nothing due today or tomorrow." /></Card>
+        <Card title="Check in or approve"><OrderList hidePrices={!seesMoney(user.role)} rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>
+        <Card title="Coming to site" className="mt-5"><OrderList hidePrices={!seesMoney(user.role)} rows={arriving} base="/r/orders" showRoofer={false} empty="Nothing due today or tomorrow." /></Card>
       </>
     );
   }
@@ -118,7 +119,7 @@ export default async function RooferHome() {
       {top}
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
       <Alerts alerts={alerts} />
-      <SitesLowCard sites={lowSites} canApprove={mgr} showPrices={mgr} />
+      <SitesLowCard sites={lowSites} canApprove={mgr} showPrices={seesMoney(user.role)} />
       {maps}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="On site now" value={onSite.length} sub={onSite.slice(0, 2).map((j) => j.ref).join(", ") || "no jobs on site"} href="/r/jobs?s=in_progress" />
@@ -137,13 +138,13 @@ export default async function RooferHome() {
         <Stat label="Open orders" value={open.length} href="/r/orders" />
         <Stat label="Needs you" value={action.length} tone={action.length ? "warn" : "good"} sub="approve swaps, check deliveries" />
         <Stat label="Problems open" value={problems.length} tone={problems.length ? "bad" : "good"} />
-        <Stat label="Spend, 30 days" value={gbp(month.total)} sub={`${month.orders} orders · ${new Set(mine.map((o) => o.supplierId)).size} suppliers`} href={user.role === "owner" || user.role === "office" ? "/r/spend" : undefined} />
+        {seesMoney(user.role) ? <Stat label="Spend, 30 days" value={gbp(month.total)} sub={`${month.orders} orders · ${new Set(mine.map((o) => o.supplierId)).size} suppliers`} href="/r/spend" /> : <Stat label="Orders, 30 days" value={month.orders} sub={`${new Set(mine.map((o) => o.supplierId)).size} suppliers`} href="/r/orders" />}
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Needs you"><OrderList rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>
-        <Card title="Arriving today and tomorrow"><OrderList rows={arriving} base="/r/orders" showRoofer={false} empty="Nothing due." /></Card>
-        {problems.length > 0 && <Card title="Problems with the supplier"><OrderList rows={problems} base="/r/orders" showRoofer={false} /></Card>}
-        <Card title="All open orders" action={<Link href="/r/orders" className={btnGhost}>All orders</Link>}><OrderList rows={open} base="/r/orders" showRoofer={false} empty="No open orders." /></Card>
+        <Card title="Needs you"><OrderList hidePrices={!seesMoney(user.role)} rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>
+        <Card title="Arriving today and tomorrow"><OrderList hidePrices={!seesMoney(user.role)} rows={arriving} base="/r/orders" showRoofer={false} empty="Nothing due." /></Card>
+        {problems.length > 0 && <Card title="Problems with the supplier"><OrderList hidePrices={!seesMoney(user.role)} rows={problems} base="/r/orders" showRoofer={false} /></Card>}
+        <Card title="All open orders" action={<Link href="/r/orders" className={btnGhost}>All orders</Link>}><OrderList hidePrices={!seesMoney(user.role)} rows={open} base="/r/orders" showRoofer={false} empty="No open orders." /></Card>
       </div>
       <p className="mt-6 text-xs text-mute">Today is {today}. Every step is recorded with who did it and when, so nobody has to chase the yard by phone.</p>
     </>

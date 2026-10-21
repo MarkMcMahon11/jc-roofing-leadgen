@@ -59,7 +59,7 @@ function WorkerCard({ w, now }: { w: Worker; now: number }) {
 }
 
 export default async function TeamPage() {
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org } = await requireMe("roofer", ["owner"]);
   const now = clock();
   const mine = db.workers.filter((w) => w.rooferId === org.id).sort((a, b) => a.name.localeCompare(b.name));
   const active = mine.filter((w) => w.active);

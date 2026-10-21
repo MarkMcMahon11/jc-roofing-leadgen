@@ -6,7 +6,7 @@ import { Card, btnPrimary, input, label } from "../ui";
 
 const TYPES = [["reslate", "Re-slate"], ["retile", "Re-tile"], ["repair", "Roof repair"], ["flat", "Flat roof (GRP)"], ["gutters", "Gutters & fascias"], ["chimney", "Chimney"], ["leadwork", "Leadwork"], ["insurance", "Storm damage (insurance)"]] as const;
 
-export function NewJobForm() {
+export function NewJobForm({ showPrice = false }: { showPrice?: boolean }) {
   const [f, setF] = useState({ customerName: "", phone: "", email: "", address: "", town: "", type: "reslate" as (typeof TYPES)[number][0], title: "", quote: "", days: "2", startDate: "", old: false });
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
@@ -22,7 +22,7 @@ export function NewJobForm() {
         <div><label className={label} htmlFor="tw">Town</label><input id="tw" className={input} value={f.town} onChange={set("town")} /></div>
         <div><label className={label} htmlFor="ty">Job type</label><select id="ty" className={input} value={f.type} onChange={set("type")}>{TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         <div><label className={label} htmlFor="tt">Title (optional)</label><input id="tt" className={input} value={f.title} onChange={set("title")} placeholder="e.g. Rear slope re-slate" /></div>
-        <div><label className={label} htmlFor="qv">Quoted price £ (ex VAT)</label><input id="qv" className={input} inputMode="decimal" value={f.quote} onChange={set("quote")} /></div>
+        {showPrice && <div><label className={label} htmlFor="qv">Quoted price £ (ex VAT)</label><input id="qv" className={input} inputMode="decimal" value={f.quote} onChange={set("quote")} /></div>}
         <div><label className={label} htmlFor="dy">Working days</label><input id="dy" className={input} inputMode="numeric" value={f.days} onChange={set("days")} /></div>
         <div><label className={label} htmlFor="sd">Start date (leave empty if not accepted yet)</label><input id="sd" type="date" className={input} value={f.startDate} onChange={set("startDate")} /></div>
       </div>

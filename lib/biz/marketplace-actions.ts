@@ -323,7 +323,7 @@ export async function sendQuote(requestId: string, input: QuoteInput): Promise<R
   const c = checkQuote(input, Date.now());
   if ("error" in c) return fail(c.error);
   return act((db, { user, org }, now) => {
-    if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can send quotes.");
+    if (org.kind !== "roofer" || user.role !== "owner") no("Only the owner sends prices.");
     const req = db.serviceRequests.find((r) => r.id === requestId) ?? no("Enquiry not found.");
     if (req.kind !== "quote") no("Emergencies don't take quotes — accept it and send a crew.");
     const offer = req.offers.find((o) => o.rooferId === org.id) ?? no("This enquiry wasn't sent to you.");
@@ -340,7 +340,7 @@ export async function sendQuote(requestId: string, input: QuoteInput): Promise<R
     const job = db.jobs.find((j) => j.id === offer.jobId);
     if (job) {
       Object.assign(job, { quoteValue: exVat(c.quote), labourDaysQuoted: c.quote.days, days: c.quote.days });
-      job.log = [...(job.log ?? []), { at: now, by: user.id, text: `${update ? "Quote updated" : "Quote sent"}: ${gbpWhole(c.quote.price)}${c.quote.vatIncluded ? " inc VAT" : ""}, start from ${shortDay(c.quote.startBy)}, ${c.quote.days} day${c.quote.days === 1 ? "" : "s"}, ${c.quote.guaranteeYears}-year guarantee` }];
+      job.log = [...(job.log ?? []), { at: now, by: user.id, text: `${update ? "Quote updated" : "Quote sent"} (price in Money / the quote, owner only): start from ${shortDay(c.quote.startBy)}, ${c.quote.days} day${c.quote.days === 1 ? "" : "s"}, ${c.quote.guaranteeYears}-year guarantee` }];
     }
     req.timeline.push({ at: now, text: `${org.short} ${update ? "updated their quote" : "sent a quote"}: ${gbpWhole(c.quote.price)}` });
   });
@@ -371,9 +371,9 @@ export async function chooseQuote(token: string, rooferId: string, seen: string)
     const job = db.jobs.find((j) => j.id === pick.jobId);
     if (job && job.status === "quoted") {
       job.startDate = pick.quote.startBy;
-      job.log = [...(job.log ?? []), { at: now, by: "homeowner", text: `🎉 The homeowner chose your quote (${gbpWhole(pick.quote.price)}) — confirm the start date and book the crew` }];
+      job.log = [...(job.log ?? []), { at: now, by: "homeowner", text: "🎉 The homeowner chose your quote — confirm the start date and book the crew" }];
     }
-    notify(db, pick.rooferId, `🎉 You won the job: the homeowner in ${req.town} chose your ${jobTypeLabel(req.jobType).toLowerCase()} quote (${gbpWhole(pick.quote.price)}) — confirm the start date and book the crew`, job ? `/r/jobs/${job.id}` : "/r/enquiries", "action", ["owner", "office"]);
+    notify(db, pick.rooferId, `🎉 You won the job: the homeowner in ${req.town} chose your ${jobTypeLabel(req.jobType).toLowerCase()} quote — confirm the start date and book the crew`, job ? `/r/jobs/${job.id}` : "/r/enquiries", "action", ["owner", "office"]);
     for (const o of req.offers) {
       if (o === pick) continue;
       if (o.status === "accepted") {

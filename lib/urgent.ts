@@ -88,7 +88,7 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
       const mine = r.offers.find((x) => x.rooferId === org.id);
       if (!mine) continue;
       // Quote requests: send your quote within a day of the survey (or of accepting); win → book the start within a day
-      if (r.kind === "quote" && mine.status === "accepted" && !r.chosenAt && !mine.quote && r.status === "accepted")
+      if (role === "owner" && r.kind === "quote" && mine.status === "accepted" && !r.chosenAt && !mine.quote && r.status === "accepted") // prices are the owner's
         out.push({ key: `quote|${r.id}`, href: "/r/enquiries", label: `Quote · ${jobTypeLabel(r.jobType)} in ${r.town}`, next: "Send your quote", dueAt: Date.parse(mine.visitAt ?? mine.respondedAt ?? r.createdAt) + 24 * 60 * MIN, late: `The homeowner in ${r.town} is waiting for your ${jobTypeLabel(r.jobType).toLowerCase()} quote — other roofers may already have sent theirs` });
       if (mine.outcome === "chosen") {
         const j = db.jobs.find((x) => x.id === mine.jobId);

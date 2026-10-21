@@ -22,8 +22,8 @@ export function notifyAlerts(db: Db, now: number): number {
     if (o.kind === "supplier") for (const a of supplierAlerts(db, o.id, now)) push(o.id, a);
     if (o.kind === "roofer") {
       // Job-site safety goes to everyone; paperwork about cards, insurance and hire is for the owner / office.
-      for (const a of safetyAlerts(db, o.id, now)) push(o.id, { ...a, level: a.level as "warning", roles: /^\/r\/(team|hire)/.test(a.href) ? ["owner", "office"] : undefined });
-      for (const a of [...moneyAlerts(db, o.id, now), ...profitAlerts(db, o.id, now)]) push(o.id, { ...a, level: a.level as "warning", roles: ["owner", "office"] });
+      for (const a of safetyAlerts(db, o.id, now)) push(o.id, { ...a, level: a.level as "warning", roles: /^\/r\/(team|hire)/.test(a.href) ? ["owner"] : undefined });
+      for (const a of [...moneyAlerts(db, o.id, now), ...profitAlerts(db, o.id, now)]) push(o.id, { ...a, level: a.level as "warning", roles: ["owner"] }); // money is the owner's only
       for (const a of siteAlerts(db, o, now)) push(o.id, { text: a.text, href: a.href, level: a.level, roles: ["owner", "office"] });
     }
   }

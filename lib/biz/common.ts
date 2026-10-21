@@ -35,6 +35,8 @@ export function queueMessage(db: Db, m: Omit<Message, "id" | "at" | "status">, n
 }
 
 export const canManage = (role: string) => role === "owner" || role === "office";
+/** Money (job values, quotes, profit, invoices, prices, sales) is for the company owner only — roofer owner, supplier manager — and the system owner. */
+export const seesMoney = (role: string) => role === "owner" || role === "manager" || role === "platform";
 export const companyName = (org: Org) => org.name.replace(/ \(demo\)$/, "");
 
 /**

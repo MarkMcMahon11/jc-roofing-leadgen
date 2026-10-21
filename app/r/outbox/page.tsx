@@ -3,7 +3,7 @@ import { when } from "@/lib/format";
 import { Badge, Card, Empty } from "@/components/ui";
 
 export default async function Outbox() {
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org } = await requireMe("roofer", ["owner"]);
   const msgs = db.messages.filter((m) => m.orgId === org.id).slice(0, 200);
   return (
     <>

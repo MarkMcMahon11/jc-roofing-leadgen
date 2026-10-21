@@ -8,6 +8,7 @@ import { dateOnly, dayLabel, gbp, num, orderedAtFull, units, when, WINDOW } from
 import { Badge, Card, StatusBadge, btnDanger, btnGhost } from "./ui";
 import { ActButton } from "./ActButton";
 import { moveOrder, decideSub } from "@/lib/actions";
+import { seesMoney } from "@/lib/biz/common";
 import { PickLine, SubForm, DeliverForm, CancelForm, ReceiptForm, ResolveForm, MessageForm, DispatchForm } from "./OrderForms";
 import { StepBar } from "./StepBar";
 import { AssignStaff } from "./AssignStaff";
@@ -36,6 +37,7 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
   const cover = RESERVING.includes(o.status) ? allocate(db, o.supplierId).lines : null;
   const now = clock();
   const value = orderValue(o, db.products);
+  const cash = seesMoney(role); // money is the owner's only (roofer owner / supplier manager)
   const siteTown = o.fulfilment === "collect" ? supplier.town : (o.siteAddress.split(",").pop() ?? "").trim() || roofer.town;
   const miles = milesBetween(supplier.town, siteTown);
   // Weather at the site on the day it's needed (shown when "Needed" is opened); never blocks the page if unavailable.
@@ -72,12 +74,12 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
           <p className="mt-1 text-sm"><time dateTime={o.createdAt} className="font-semibold tabular">Ordered {orderedAtFull(o.createdAt)}</time> <span className="text-mute">· by {who.name}{who.company ? ` (${who.company})` : ""}{o.channel !== "app" ? ` · ${o.channel}` : ""}</span></p>
           {side === "roofer" && <Link href={`/r/orders/new?again=${o.id}`} className="mt-2 inline-flex min-h-10 items-center gap-1 rounded-lg bg-amber-500 px-3 text-sm font-semibold text-slate-950 hover:bg-amber-400">🔁 Order again</Link>}
         </div>
-        <Disclosure className="w-full sm:w-72" summary={<div className="text-right"><div className="text-xl font-semibold tabular">{gbp(value)}</div><div className="text-xs text-mute">ex VAT · trade — tap for breakdown</div></div>}>
+        {cash && <Disclosure className="w-full sm:w-72" summary={<div className="text-right"><div className="text-xl font-semibold tabular">{gbp(value)}</div><div className="text-xs text-mute">ex VAT · trade — tap for breakdown</div></div>}>
           <ul className="space-y-1">
             {o.lines.flatMap(effectiveLines).map((e, k) => { const p = productOf(db, o.supplierId, e.sku); return <li key={k} className="flex justify-between gap-2"><span className="min-w-0 truncate">{num(e.qty)} × {p?.name ?? e.sku}</span><span className="shrink-0 tabular">{gbp((p?.price ?? 0) * e.qty)}</span></li>; })}
           </ul>
           <div className="mt-2 border-t border-edge pt-2"><Facts items={[["Subtotal", gbp(value)], ["VAT 20%", gbp(Math.round(value * 20) / 100)], ["Total inc VAT", <b key="t">{gbp(Math.round(value * 120) / 100)}</b>]]} /></div>
-        </Disclosure>
+        </Disclosure>}
       </div>
 
       {o.status !== "cancelled" && (<>
@@ -129,8 +131,7 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
                       <Facts items={[
                         ["Item code", <span key="c" className="font-mono">{l.sku}</span>],
                         ["Category", info.category],
-                        ["Price", `${gbp(info.price)} per ${info.unit}`],
-                        ["This line", gbp(info.lineTotal)],
+                        ...(cash ? [["Price", `${gbp(info.price)} per ${info.unit}`], ["This line", gbp(info.lineTotal)]] as [string, React.ReactNode][] : []),
                         ...(l.picked !== undefined ? [["Picked", `${num(l.picked)}${l.pickedBy ? ` by ${userName(db, l.pickedBy)}` : ""}`] as [string, React.ReactNode]] : []),
                         ...(info.supplierStock ? [
                           ["In the yard", `${num(info.supplierStock.inYard)} (bay ${info.supplierStock.bay})`],
@@ -143,7 +144,7 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
                       ]} />
                       {info.elsewhere && info.elsewhere.length > 0 && (
                         <div className="mt-2"><div className="text-xs font-semibold uppercase tracking-wide text-mute">Other suppliers</div>
-                          <ul className="mt-1 space-y-0.5">{info.elsewhere.map((x) => <li key={x.name} className="flex justify-between gap-2"><span>{x.name}{x.trusted ? " ★" : ""} · {milesLabel(x.miles)}</span><span className="tabular">{gbp(x.price)} · {x.left > 0 ? `${num(x.left)} left` : "out"}</span></li>)}</ul>
+                          <ul className="mt-1 space-y-0.5">{info.elsewhere.map((x) => <li key={x.name} className="flex justify-between gap-2"><span>{x.name}{x.trusted ? " ★" : ""} · {milesLabel(x.miles)}</span><span className="tabular">{cash ? `${gbp(x.price)} · ` : ""}{x.left > 0 ? `${num(x.left)} left` : "out"}</span></li>)}</ul>
                         </div>
                       )}
                       {info.history.length > 0 && (

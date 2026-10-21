@@ -1,7 +1,6 @@
 "use server";
 import { z } from "zod";
 import { act, fail, no, nextId, type Result } from "../act";
-import { canManage } from "./common";
 import type { Db, Org, User, Worker } from "../types";
 
 const Id = z.string().min(1).max(60);
@@ -20,7 +19,7 @@ const WorkerIn = z.object({
 });
 
 function manage(user: User, org: Org) {
-  if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can change the team.");
+  if (org.kind !== "roofer" || user.role !== "owner") no("Only the owner can change the team (day rates and pay).");
 }
 const workerOf = (db: Db, org: Org, id: string) => db.workers.find((w) => w.id === id && w.rooferId === org.id) ?? no("Not found.");
 

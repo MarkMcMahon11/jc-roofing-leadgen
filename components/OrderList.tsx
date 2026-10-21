@@ -3,7 +3,7 @@ import { Badge, Empty, StatusBadge } from "./ui";
 import type { OrderRow } from "@/lib/views";
 import { dayLabel, gbp, orderedAt, WINDOW } from "@/lib/format";
 
-export function OrderList({ rows, base, showRoofer = true, empty = "No orders here.", hidePrices = false }: { rows: OrderRow[]; base: string; showRoofer?: boolean; empty?: string; hidePrices?: boolean }) {
+export function OrderList({ rows, base, showRoofer = true, empty = "No orders here.", hidePrices = true }: { rows: OrderRow[]; base: string; showRoofer?: boolean; empty?: string; hidePrices?: boolean /* prices hidden unless the viewer is the owner */ }) {
   if (!rows.length) return <Empty>{empty}</Empty>;
   return (
     <ul className="-mx-4 divide-y divide-edge">

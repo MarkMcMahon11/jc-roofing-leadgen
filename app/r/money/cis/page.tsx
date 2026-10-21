@@ -9,7 +9,7 @@ const shift = (m: string, by: number) => { const [y, mo] = m.split("-").map(Numb
 
 export default async function Cis({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const { m } = await searchParams;
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org } = await requireMe("roofer", ["owner"]);
   const latest = lastCisMonth(clock());
   const month = m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : latest;
   const { rows, totals, period } = cisMonth(db, org.id, month);

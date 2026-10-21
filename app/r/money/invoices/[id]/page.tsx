@@ -9,7 +9,7 @@ import { InvoiceActions } from "@/components/biz/money/InvoiceActions";
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { db, org } = await requireMe("roofer", ["owner", "office"]);
+  const { db, org } = await requireMe("roofer", ["owner"]);
   const inv = db.invoices.find((i) => i.id === id && i.rooferId === org.id);
   if (!inv) notFound();
   const now = clock();
