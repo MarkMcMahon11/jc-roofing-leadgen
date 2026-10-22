@@ -102,7 +102,7 @@ export async function moveOrder(orderId: string, to: OrderStatus, extraIn: { van
 }
 
 type Me2 = { user: User; org: Db["orgs"][number] };
-function applyMove(db: Db, { user, org }: Me2, orderId: string, to: OrderStatus, extra: { van?: string; podName?: string; reason?: string; podPhoto?: string }, now: string) {
+function applyMove(db: Db, { user, org }: Me2, orderId: string, to: OrderStatus, extra: { van?: string; podName?: string; reason?: string; podPhoto?: string; roofConfirmed?: boolean }, now: string) {
   {
     const o = findOrder(db, orderId, org.id);
     if (org.kind === "platform") no("The system owner view is read-only.");
@@ -114,10 +114,10 @@ function applyMove(db: Db, { user, org }: Me2, orderId: string, to: OrderStatus,
         accepted: ["manager", "counter"], picking: ["manager", "counter", "yard"], ready: ["manager", "counter", "yard"],
         dispatched: ["manager", "counter", "yard", "driver"], delivered: ["manager", "driver", "counter"], collected: ["manager", "counter", "yard"], cancelled: ["manager", "counter"],
       };
-      if (!allowed[to]?.includes(user.role)) no("Your role can't do that step.");
+      if (!(extra.roofConfirmed && to === "delivered" && (user.role === "manager" || user.role === "yard")) && !allowed[to]?.includes(user.role)) no("Your role can't do that step.");
     } else if (!(["owner", "office", "crew"] as Role[]).includes(user.role)) no("Not allowed.");
     if (to === "delivered" && !extra.podName?.trim()) no("Enter who received the delivery.");
-    if (to === "delivered" && !extra.podPhoto) no("A photo is required to mark it delivered.");
+    if (to === "delivered" && !extra.podPhoto && !extra.roofConfirmed) no("A photo is required to mark it delivered."); // or the roofer's own on-site confirmation
     if (to === "cancelled" && !extra.reason?.trim()) no("Give a reason for cancelling.");
 
     o.status = to;
@@ -143,7 +143,7 @@ function applyMove(db: Db, { user, org }: Me2, orderId: string, to: OrderStatus,
     }
     const text =
       to === "dispatched" ? `Out for delivery${o.van ? ` on ${o.van}` : ""}` :
-      to === "delivered" ? `Delivered — received by ${o.podName}${o.podPhoto ? " (photo taken)" : ""}` :
+      to === "delivered" ? `Delivered — received by ${o.podName}${o.podPhoto ? " (photo taken)" : extra.roofConfirmed ? ` (confirmed on the roofer's app, signed off by ${user.name})` : ""}` :
       to === "cancelled" ? `Cancelled: ${extra.reason!.trim().slice(0, 200)}` :
       to === "ready" ? (o.fulfilment === "collect" ? "Ready for collection" : "Picked and ready to load") : STATUS_LABEL[to];
     o.events.push({ at: now, by: user.id, kind: to, text });
@@ -491,5 +491,48 @@ export async function assignOrderStaff(orderId: string, kind: "picker" | "driver
     if (kind === "picker") o.pickerId = who?.id; else o.driverId = who?.id;
     o.events.push({ at: now, by: user.id, kind: "assigned", text: who ? `${kind === "picker" ? "Picking" : "Driving"}: ${who.name} (assigned by ${user.name})` : `${kind === "picker" ? "Picker" : "Driver"} unassigned by ${user.name}` });
     if (who && who.id !== user.id) notify(db, org.id, `${user.name} assigned you to ${kind === "picker" ? "pick" : "deliver"} ${o.id}`, `/s/orders/${o.id}`, "action", undefined, who.id); // just to them
+  });
+}
+
+/**
+ * Roofer (anyone on the account — usually the crew on site): "We've received it" while the van is out. The supplier's
+ * whole team is told who took it, and the yard / manager sign it off as delivered.
+ */
+export async function receiveOnSite(orderId: string, name: string, allGood: boolean, note: string): Promise<Result> {
+  if (typeof orderId !== "string" || typeof name !== "string" || typeof allGood !== "boolean" || typeof note !== "string") return fail("Invalid request.");
+  const who = name.trim().slice(0, 80);
+  if (who.length < 2) return fail("Enter the name of the person who took it.");
+  if (!allGood && note.trim().length < 3) return fail("Say what's wrong or missing.");
+  return act((db, { user, org }, now) => {
+    if (org.kind !== "roofer") no("Only the roofer confirms they received it.");
+    const o = findOrder(db, orderId, org.id);
+    if (o.status !== "dispatched") no(o.status === "delivered" ? "Already marked delivered." : "This order isn't on the van yet.");
+    if (o.roofReceived) no("Already confirmed — the supplier is signing it off.");
+    o.roofReceived = { at: now, by: user.id, name: who, allGood, note: note.trim().slice(0, 400) || undefined };
+    o.updatedAt = now;
+    const t = new Date(now).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+    o.events.push({ at: now, by: user.id, kind: "received_on_site", text: `Received on site by ${who} at ${t}${allGood ? " — all there" : ` — problem: ${note.trim().slice(0, 200)}`}` });
+    recordJobDelivery(db, o, `received on site by ${who}${allGood ? "" : " (problem reported)"}`, user.id, now, false);
+    notify(db, o.supplierId, `📦 ${orgName(db, o.rooferId)} — ${who} received ${o.id} on site at ${t}${allGood ? "" : " (says something's wrong)"}. Yard / manager: approve it as delivered.`, `/s/orders/${o.id}`, allGood ? "action" : "warning");
+  });
+}
+
+/** Supplier yard picker / manager: sign off the roofer's on-site confirmation — the order becomes delivered and checked in. */
+export async function approveRoofReceipt(orderId: string): Promise<Result> {
+  if (typeof orderId !== "string") return fail("Invalid request.");
+  return act((db, me, now) => {
+    const { user, org } = me;
+    if (org.kind !== "supplier" || (user.role !== "manager" && user.role !== "yard")) no("The yard or manager signs this off.");
+    const o = findOrder(db, orderId, org.id);
+    const r = o.roofReceived ?? no("The roofer hasn't confirmed they received it.");
+    if (o.status !== "dispatched") no("Already signed off.");
+    applyMove(db, me, orderId, "delivered", { podName: r.name, roofConfirmed: true }, now);
+    // Their confirmation is the check-in too, so nobody has to do it twice
+    o.lines.forEach((l) => (l.received = lineTotal(l)));
+    o.receipt = { at: r.at, by: r.by, allGood: r.allGood, note: r.note };
+    if (!r.allGood) {
+      o.issue = { open: true, text: r.note ?? "Problem reported on arrival", at: r.at };
+      notify(db, o.supplierId, `Problem on ${o.id} (${orgName(db, o.rooferId)}): ${o.issue.text}`, `/s/orders/${o.id}`, "warning", ["manager", "counter"]);
+    }
   });
 }

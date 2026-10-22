@@ -12,6 +12,7 @@ import { seesMoney } from "@/lib/biz/common";
 import { PickLine, SubForm, DeliverForm, CancelForm, ReceiptForm, ResolveForm, MessageForm, DispatchForm } from "./OrderForms";
 import { StepBar } from "./StepBar";
 import { AssignStaff } from "./AssignStaff";
+import { ApproveRoofReceipt, ReceiveOnSiteForm } from "./ReceiveOnSite";
 import { ROLE_LABEL } from "@/lib/auth";
 import { Disclosure, Facts } from "./Disclosure";
 import { itemInfo, placedBy, stepInfos } from "@/lib/order-info";
@@ -21,6 +22,7 @@ import { clock } from "@/lib/format";
 import { trackedDeliveries } from "@/lib/biz/tracking";
 import { Tracker } from "./biz/track/Tracker";
 
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 const STEPS = ["submitted", "accepted", "picking", "ready", "dispatched", "delivered"] as const;
 
 export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
@@ -276,6 +278,8 @@ function NextStep({ me, o, blocker, canManage, canPick }: { me: Me; o: Order; bl
   if (side === "roofer") {
     if (o.status === "submitted" || o.status === "accepted") return <div className="space-y-3 text-sm"><p>{o.status === "submitted" ? "Waiting for the supplier to accept." : "Accepted. The yard will pick it next."}</p>{cancel}</div>;
     if ((o.status === "delivered" || o.status === "collected") && !o.receipt) return <ReceiptForm id={o.id} lines={o.lines.map((l) => ({ name: `${productOf(me.db, o.supplierId, l.sku)?.name ?? l.sku}${l.sub?.status === "approved" ? ` + ${productOf(me.db, o.supplierId, l.sub.sku)?.name}` : ""}`, qty: lineTotal(l) }))} />;
+    if (o.status === "dispatched" && !o.roofReceived) return <ReceiveOnSiteForm id={o.id} myName={me.user.name} />;
+    if (o.status === "dispatched" && o.roofReceived) return <p className="text-sm"><b className="text-good">✓ You confirmed {o.roofReceived.name} received it at {hhmm(o.roofReceived.at)}.</b> <span className="text-mute">Waiting for the supplier to sign it off — nothing more to do.</span></p>;
     if (o.lines.some((l) => l.sub?.status === "proposed")) return <p className="text-sm font-medium text-warn">The supplier offered a substitute. Approve or decline it in the item list.</p>;
     return <p className="text-sm text-mute">{o.status === "cancelled" ? "Cancelled." : o.receipt ? "All done." : `${STATUS_LABEL[o.status]}. You'll be notified at every step.`}</p>;
   }
@@ -294,8 +298,22 @@ function NextStep({ me, o, blocker, canManage, canPick }: { me: Me; o: Order; bl
     case "ready":
       if (o.fulfilment === "collect") return role !== "driver" ? <ActButton action={moveOrder.bind(null, o.id, "collected", {})}>Handed over — collected</ActButton> : <p className="text-sm text-mute">Waiting for collection.</p>;
       return <DispatchForm id={o.id} />;
-    case "dispatched":
+    case "dispatched": {
+      const r = o.roofReceived;
+      if (r) {
+        const roofer = me.db.orgs.find((x) => x.id === o.rooferId)?.short ?? "The roofer";
+        return (
+          <div className="space-y-3 text-sm">
+            <div className="rounded-xl border-2 p-3" style={{ borderColor: r.allGood ? "var(--color-brand)" : "#f87171" }}>
+              <p className="font-bold">📦 Received on site by {r.name} ({roofer}) at {hhmm(r.at)}</p>
+              <p className={r.allGood ? "text-good" : "font-semibold text-bad"}>{r.allGood ? "They say everything's there." : `Problem: ${r.note}`}</p>
+            </div>
+            {role === "manager" || role === "yard" ? <ApproveRoofReceipt id={o.id} /> : <p className="text-mute">The yard or manager signs it off as delivered.</p>}
+          </div>
+        );
+      }
       return canManage || role === "driver" ? <DeliverForm id={o.id} /> : <p className="text-sm text-mute">On the van.</p>;
+    }
     default:
       return <p className="text-sm text-mute">{o.status === "cancelled" ? "Cancelled." : o.receipt ? (o.receipt.allGood ? "Roofer checked it in: all correct." : "Roofer reported a problem.") : "Waiting for the roofer to check it in on site."}</p>;
   }

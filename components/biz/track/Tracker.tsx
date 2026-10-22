@@ -17,6 +17,7 @@ export type Where = { pos: [number, number] | null; progress: number; eta?: numb
 /** Where the van is now and how far along the trip. */
 export function whereIs(d: TrackedDelivery, now: number): Where {
   if (d.status === "delivered" || d.status === "collected") return { pos: d.site, progress: 1, label: `Delivered${d.deliveredAt ? ` ${hhmm(d.deliveredAt)}` : ""}${d.podName ? ` · received by ${d.podName}` : ""}`, source: "none" };
+  if (d.status === "dispatched" && d.receivedBy) return { pos: d.site, progress: 0.99, label: `📦 Received on site by ${d.receivedBy}${d.receivedAt ? ` at ${hhmm(d.receivedAt)}` : ""} — waiting for the yard to sign it off`, source: "none" };
   if (d.status !== "dispatched" || !d.departedAt) {
     const label = d.status === "ready" ? "Picked — waiting to be loaded" : d.status === "picking" ? "Being picked in the yard" : d.status === "accepted" ? "Accepted — waiting to be picked" : "New order";
     return { pos: null, progress: 0, label, source: "none" };

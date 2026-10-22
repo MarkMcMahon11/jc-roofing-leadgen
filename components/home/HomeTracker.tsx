@@ -31,7 +31,7 @@ export function crewWhere(c: CrewTrip, now: number): { pos: [number, number]; pr
  * map and list. Roofers and suppliers keep the full live tracking on their own screens.
  */
 export function vanArrived(d: TrackedDelivery, now: number) {
-  if (d.status === "delivered" || d.status === "collected") return true;
+  if (d.status === "delivered" || d.status === "collected" || d.receivedAt) return true; // the roofer's crew already took it
   if (d.status !== "dispatched" || !d.departedAt) return false;
   if (d.gps) return whereIs(d, now).progress >= 0.98;
   return now - d.departedAt >= d.minutes * 60_000; // demo and estimated vans stop at the door instead of looping

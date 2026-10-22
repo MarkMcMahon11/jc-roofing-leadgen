@@ -71,6 +71,11 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
       }
       else if (o.status === "ready" && collect && has(role, "manager", "counter"))
         out.push({ key: `collect|${o.id}`, href, label, next: "Hand it over when they collect", dueAt: at("17:00"), late: `${label} is still waiting to be collected — call ${name(o.rooferId)}` });
+      else if (o.status === "dispatched" && o.roofReceived) {
+        // The roofer's crew said they've got it: the yard / manager sign it off (the driver's photo isn't needed now)
+        if (has(role, "manager", "yard"))
+          out.push({ key: `signoff|${o.id}`, href, label, next: "Approve it as delivered", dueAt: Date.parse(o.roofReceived.at) + 30 * MIN, late: `${label}: ${o.roofReceived.name} confirmed they received it over 30 minutes ago — approve it as delivered` });
+      }
       else if (o.status === "dispatched") {
         const due = Math.max(at(d.done), Date.parse(o.updatedAt) + 4 * 60 * MIN);
         const t = { key: `pod|${o.id}`, href, label, next: "Mark delivered with a photo", late: `${label} is still showing out on the van — mark it delivered with a photo, or ring the driver` };

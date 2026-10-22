@@ -12,7 +12,7 @@ export type TrackedDelivery = {
   supplier: { name: string; color: string }; roofer: { name: string; color: string };
   yard: [number, number]; site: [number, number]; siteAddress: string; yardTown: string;
   route: [number, number][]; miles: number; minutes: number; roadRoute: boolean;
-  departedAt?: number; deliveredAt?: number; van?: string; driver?: string; podName?: string;
+  departedAt?: number; deliveredAt?: number; van?: string; driver?: string; podName?: string; receivedBy?: string; receivedAt?: number;
   gps?: { lng: number; lat: number; at: number }; demo: boolean; steps: TrackStep[];
 };
 
@@ -46,7 +46,7 @@ export async function trackedDeliveries(db: Db, scope: { supplierId?: string; ro
       supplier: { name: sup.short, color: sup.color }, roofer: { name: roof.short, color: roof.color },
       yard: [y.lng, y.lat], site: [s.lng, s.lat], siteAddress: o.siteAddress, yardTown: sup.town,
       route: r.coords, miles: r.miles, minutes: r.minutes, roadRoute: r.road,
-      departedAt: departed ? Date.parse(departed) : undefined, deliveredAt: o.podAt ? Date.parse(o.podAt) : undefined, van: o.van, driver: o.driverId ? db.users.find((u) => u.id === o.driverId)?.name : undefined, podName: o.podName,
+      departedAt: departed ? Date.parse(departed) : undefined, deliveredAt: o.podAt ? Date.parse(o.podAt) : undefined, receivedBy: o.roofReceived?.name, receivedAt: o.roofReceived ? Date.parse(o.roofReceived.at) : undefined, van: o.van, driver: o.driverId ? db.users.find((u) => u.id === o.driverId)?.name : undefined, podName: o.podName,
       // Demo data only: vans that "left" when the demo was set up keep driving their route on a loop, clearly labelled.
       gps, demo: demoMode() && !o.track && o.status === "dispatched" && !!departed && departed <= db.seededAt,
       steps,

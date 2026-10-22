@@ -44,3 +44,17 @@ describe("tasks go to the person named on the order", () => {
     expect(boss.escalation).toBe(true);
   });
 });
+
+describe("roofer received it on site", () => {
+  const db = seedDb(NOW);
+  const sup = db.orgs.find((o) => o.id === "healeys")!;
+  const u = (id: string) => db.users.find((x) => x.id === id)!;
+  const o = db.orders.find((x) => x.supplierId === sup.id)!;
+  Object.assign(o, { status: "dispatched", fulfilment: "delivery", driverId: staffUserId(sup.id, "driver"), roofReceived: { at: new Date(NOW).toISOString(), by: "jc-crew", name: "Morag Armstrong", allGood: true } });
+  it("yard and manager get 'approve it as delivered' within 30 min; the driver no longer has to photo it", () => {
+    const yard = tasksFor(db, u(staffUserId(sup.id, "yard")), sup).find((t) => t.key === `signoff|${o.id}`)!;
+    expect(yard.dueAt).toBe(NOW + 30 * 60_000);
+    expect(tasksFor(db, u(staffUserId(sup.id, "manager")), sup).some((t) => t.key === `signoff|${o.id}`)).toBe(true);
+    expect(tasksFor(db, u(staffUserId(sup.id, "driver")), sup).some((t) => t.key.endsWith(`|${o.id}`))).toBe(false);
+  });
+});

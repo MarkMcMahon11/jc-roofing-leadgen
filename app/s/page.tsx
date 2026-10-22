@@ -37,6 +37,7 @@ export default async function SupplierHome() {
   const toPick = rows((o) => o.status === "accepted" || o.status === "picking");
   const loads = rows((o) => o.status === "ready" && o.fulfilment === "delivery" && o.neededBy <= tomorrow);
   const outNow = rows((o) => o.status === "dispatched");
+  const toSignOff = rows((o) => o.status === "dispatched" && !!o.roofReceived); // roofer's crew said they've got it
   const collections = rows((o) => o.status === "ready" && o.fulfilment === "collect");
   const problems = rows((o) => !!o.issue?.open || o.lines.some((l) => l.sub?.status === "declined"));
   const stock = stockRows(db, org.id, now);
@@ -63,6 +64,7 @@ export default async function SupplierHome() {
     return (
       <>
         {hello}
+        {toSignOff.length > 0 && <Card title={`📦 Received on site — sign off as delivered (${toSignOff.length})`} className="mb-5"><OrderList hidePrices={!seesMoney(user.role)} rows={toSignOff} base="/s/orders" empty="" /></Card>}
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Stat label="To pick" value={toPick.length} tone={toPick.length ? "warn" : "good"} />
           <Stat label="Due today" value={dueToday.length} tone={dueToday.length ? "warn" : undefined} />
@@ -152,6 +154,7 @@ export default async function SupplierHome() {
   return (
     <>
       {hello}
+        {toSignOff.length > 0 && <Card title={`📦 Received on site — sign off as delivered (${toSignOff.length})`} className="mb-5"><OrderList hidePrices={!seesMoney(user.role)} rows={toSignOff} base="/s/orders" empty="" /></Card>}
         <TeamTodayCard db={db} supplierId={org.id} className="mb-5" />
       {outItems.length > 0 && (
         <div className="surface rise mb-5 border-red-300/60 p-4" style={{ boxShadow: "0 0 0 1px color-mix(in srgb, var(--color-bad) 25%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--color-bad) 55%, transparent)" }}>
