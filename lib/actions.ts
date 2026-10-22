@@ -13,7 +13,7 @@ import type { Db, OrderStatus, Role, User } from "./types";
 
 import { act, fail, no, nextId, notify, who, type Result } from "./act";
 import { recordJobDelivery } from "./biz/common";
-import { insertOrder } from "./biz/order-create";
+import { placeOrHold } from "./biz/order-create";
 export type { Result } from "./act";
 
 function findOrder(db: Db, id: string, orgId: string) {
@@ -86,7 +86,7 @@ export async function placeOrder(input: z.input<typeof OrderInput>): Promise<Res
       rooferId = v.rooferId!;
     }
     const channel = org.kind === "roofer" ? "app" : v.channel === "app" ? "phone" : v.channel;
-    return insertOrder(db, user, org, supplier, { rooferId, jobId: v.jobId, channel, jobRef: v.jobRef, siteAddress: v.siteAddress, fulfilment: v.fulfilment, neededBy: v.neededBy, window: v.window, notes: v.notes, lines: v.lines }, now).id;
+    return placeOrHold(db, user, org, supplier, { rooferId, jobId: v.jobId, channel, jobRef: v.jobRef, siteAddress: v.siteAddress, fulfilment: v.fulfilment, neededBy: v.neededBy, window: v.window, notes: v.notes, lines: v.lines }, now).id; // big / repeat staff orders wait for the owner
   });
 }
 

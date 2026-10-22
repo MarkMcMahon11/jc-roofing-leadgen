@@ -24,7 +24,7 @@ export function EnquiryActions({ id, emergency, suggest, earliest, crew = [], ca
     if (r.ok) { window.dispatchEvent(new CustomEvent("rl-toast", { detail: done })); router.refresh(); } else setErr(r.error ?? "Something went wrong.");
   });
   if (!mode) return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2" data-guide={emergency ? "Emergency waiting — take it and send a crew, or say you can't" : canQuote ? "Answer this enquiry — send a quote, book a survey first, or say you can't" : "Answer this enquiry — book a survey, or say you can't (the owner sends prices)"} data-guide-p="3">
       {!emergency && canQuote && <button type="button" onClick={() => setMode("quote")} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">Send a quote</button>}
       <button type="button" onClick={() => setMode("accept")} className={`inline-flex min-h-11 items-center rounded-xl px-4 font-semibold ${emergency ? "bg-red-600 text-white" : "border border-brand text-brand"}`}>{emergency ? "Take it — send a crew" : "Book a survey first"}</button>
       <button type="button" onClick={() => setMode("decline")} className="inline-flex min-h-11 items-center rounded-xl border border-edge px-4 font-semibold">Can&apos;t take it</button>

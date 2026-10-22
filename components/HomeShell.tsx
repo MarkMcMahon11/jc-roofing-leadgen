@@ -8,6 +8,7 @@ import { findMe } from "@/lib/biz/homeowner";
 import { homeEvents, homeLive } from "@/lib/biz/hometrack";
 import { clock } from "@/lib/format";
 import { HomeNotices } from "./home/HomeNotices";
+import { GuideCoach } from "./GuideCoach";
 
 /** Header + frame for the homeowner side ("Find a verified roofer"). */
 export async function HomeShell({ children, active }: { children: React.ReactNode; active?: "find" | "me" }) {
@@ -41,7 +42,8 @@ export async function HomeShell({ children, active }: { children: React.ReactNod
       </div>
       <main className="mx-auto max-w-5xl px-4 pb-24 pt-6">{children}</main>
       {me && <HomeNotices events={events} homeownerId={me.id} />}
-      <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs text-mute">
+      <GuideCoach bottom="bottom-4" who={me?.id} />
+      <footer className="mx-auto max-w-5xl px-4 pb-24 text-xs text-mute">
         <Link href="/legal" className="inline-flex min-h-10 items-center underline">Privacy protected · Legal &amp; privacy</Link> · Roofers are listed for their record of finished work on RoofLink — never because they paid.
       </footer>
     </div>

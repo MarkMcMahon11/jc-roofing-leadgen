@@ -31,7 +31,7 @@ const isDb = (v: unknown): v is Db => {
 };
 
 /** Documents saved before a feature existed get its empty lists, so old data keeps working. */
-const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests"] as const;
+const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks"] as const;
 function withDefaults(d: Db): Db {
   for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
   // Demo only, once: named supplier teams and who's on the orders already moving. Real companies add their own staff.

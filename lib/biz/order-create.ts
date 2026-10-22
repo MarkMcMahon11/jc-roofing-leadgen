@@ -31,3 +31,40 @@ export function insertOrder(db: Db, user: User, org: Org, supplier: Org, v: NewO
   if (org.kind === "supplier") notify(db, v.rooferId, `${supplier.short} logged order ${id} for you (${v.channel}). Check it's right.`, `/r/orders/${id}`, "action");
   return order;
 }
+
+/** Staff orders above this (trade value, ex VAT) wait for the owner's OK before the supplier sees them. */
+export const HOLD_OVER = 1500;
+
+/** Why an order placed by this person should wait for the owner (empty = send it now). */
+export function holdReasons(db: Db, user: User, org: Org, supplier: Org, v: NewOrder, nowMs: number): { value: number; reasons: string[] } {
+  const price = (sku: string) => db.products.find((p) => p.sku === sku && p.supplierId === supplier.id)?.price ?? 0;
+  const value = Math.round(v.lines.reduce((s, l) => s + price(l.sku) * l.qty, 0) * 100) / 100;
+  if (org.kind !== "roofer" || user.role === "owner") return { value, reasons: [] };
+  const reasons: string[] = [];
+  if (value > HOLD_OVER) reasons.push(`Over £${HOLD_OVER.toLocaleString("en-GB")} of materials`);
+  // Same items to the same site in the last 2 days, still open: probably ordered twice
+  const skus = new Set(v.lines.map((l) => l.sku));
+  // Same job (or, with no job, the same delivery address — never "collect from yard", which every collection shares)
+  const sameSite = (jobId: string | undefined, addr: string, fulfilment: string) =>
+    v.jobId ? jobId === v.jobId : v.fulfilment === "delivery" && fulfilment === "delivery" && addr === v.siteAddress;
+  const OPENISH = ["submitted", "accepted", "picking", "ready", "dispatched"];
+  const dup = db.orders.find((o) => o.rooferId === org.id && OPENISH.includes(o.status) && sameSite(o.jobId, o.siteAddress, o.fulfilment)
+    && nowMs - Date.parse(o.createdAt) < 2 * 86_400_000 && o.lines.some((l) => skus.has(l.sku)));
+  if (dup) reasons.push(`Looks like a repeat of ${dup.id} (same items, same site, ${new Date(dup.createdAt).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Europe/London" })})`);
+  const waiting = db.heldOrders.find((h) => h.rooferId === org.id && h.status === "waiting" && sameSite(h.order.jobId, h.order.siteAddress, h.order.fulfilment) && h.order.lines.some((l) => skus.has(l.sku)));
+  if (waiting) reasons.push(`The same items are already waiting for your OK (${waiting.id})`);
+  return { value, reasons };
+}
+
+/**
+ * Place an order, or — if staff placed something big or a likely repeat — hold it for the owner (Money watch).
+ * Returns the order id, or the hold id ("HOLD-…") with held = true.
+ */
+export function placeOrHold(db: Db, user: User, org: Org, supplier: Org, v: NewOrder, now: string, how?: string): { id: string; held: boolean } {
+  const { value, reasons } = holdReasons(db, user, org, supplier, v, Date.parse(now));
+  if (!reasons.length) return { id: insertOrder(db, user, org, supplier, v, now, how).id, held: false };
+  const id = `HOLD-${db.heldOrders.length + 1001}`;
+  db.heldOrders.push({ id, rooferId: org.id, supplierId: supplier.id, by: user.id, at: now, value, reasons, how, order: { ...v }, status: "waiting" });
+  notify(db, org.id, `🛡️ ${user.name} wants to order £${value.toLocaleString("en-GB", { maximumFractionDigits: 0 })} of materials from ${supplier.short} for ${v.jobRef} — ${reasons.join("; ")}. Approve or reject it in Money watch.`, "/r/money/watch", "action", ["owner"]);
+  return { id, held: true };
+}

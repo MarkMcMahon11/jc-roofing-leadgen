@@ -21,6 +21,7 @@ import { runAutomationsNow } from "@/lib/biz/job-actions";
 import { canManage, customerOf, jobsOf, seesMoney } from "@/lib/biz/common";
 import { sitesRunningLow, withoutPrices } from "@/lib/biz/sitematerials";
 import { SitesLowCard } from "@/components/biz/SitesLowCard";
+import { MoneyWatchBanner } from "@/components/biz/MoneyWatchBanner";
 import { DashHero } from "@/components/DashHero";
 import { ROLE_LABEL } from "@/lib/auth-labels";
 
@@ -118,6 +119,7 @@ export default async function RooferHome() {
     <>
       {top}
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
+      {user.role === "owner" && <MoneyWatchBanner db={db} org={org} now={now} />}
       <Alerts alerts={alerts} />
       <SitesLowCard sites={lowSites} canApprove={mgr} showPrices={seesMoney(user.role)} />
       {maps}

@@ -55,6 +55,7 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
     start(async () => {
       const r = await placeOrder({ ...f, jobId: jobId || undefined, supplierId: mode === "roofer" ? supplierId : undefined, channel: mode === "counter" ? (f.channel as "phone") : "app", rooferId: mode === "counter" ? f.rooferId : undefined, lines: lines.map(([sku, qty]) => ({ sku, qty })) });
       if (!r.ok) setErr(r.error);
+      else if (r.id?.startsWith("HOLD-")) router.push(`${base}?held=${r.id}`); // waiting for the owner's OK
       else router.push(`${base}/${r.id}`);
     });
   };
@@ -184,7 +185,7 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
             </div>
             <div><label className={label} htmlFor="nt">Notes for the yard / driver</label><textarea id="nt" className={`${input} min-h-16 py-2`} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="Access, crane off-load, call on arrival…" /></div>
             {err && <p role="alert" className="text-sm text-bad">{err}</p>}
-            <button className={`${btnPrimary} w-full`} disabled={pending || !lines.length} onClick={submit}>{pending ? "Sending…" : mode === "counter" ? "Log order" : "Send order to supplier"}</button>
+            <button className={`${btnPrimary} w-full`} data-guide={lines.length ? "Check the items, job and date — then send the order" : "Add items with + and – first"} data-guide-p={lines.length ? "2" : "1"} disabled={pending || !lines.length} onClick={submit}>{pending ? "Sending…" : mode === "counter" ? "Log order" : "Send order to supplier"}</button>
           </div>
         </Card>
       </div>

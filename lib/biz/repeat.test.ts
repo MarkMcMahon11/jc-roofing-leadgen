@@ -12,7 +12,7 @@ function mkDb(): Db {
     quoteValue: 5000, labourDaysQuoted: 3, days: 3, crewIds: [], createdAt: "2025-01-01T00:00:00Z", completedAt: new Date(NOW - daysAgo * DAY).toISOString(), photos: [], notes: "", ...o,
   });
   return {
-    version: 1, rev: 1, seededAt: "", users: [], products: [], movements: [], orders: [], purchaseOrders: [], notifications: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [],
+    version: 1, rev: 1, seededAt: "", users: [], products: [], movements: [], orders: [], purchaseOrders: [], notifications: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [],
     orgs: [{ id: "r1", kind: "roofer", name: "Solway Roofing (demo)", short: "SR", town: "Annan", phone: "01461 000000", color: "#000" }],
     customers: [cust("a"), cust("b"), cust("c", { remindersOff: true }), cust("d"), cust("e", { phone: "", email: "" }), cust("f", { town: "Dumfries" })],
     jobs: [

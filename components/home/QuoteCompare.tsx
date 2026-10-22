@@ -54,7 +54,7 @@ export function QuoteCompare({ token, cards, waiting, chosen }: { token: string;
                         <button type="button" onClick={() => setConfirm(null)} className="inline-flex min-h-11 items-center px-2 font-semibold">Not yet</button>
                       </div>
                     </div>
-                  ) : <button type="button" disabled={!c.live} onClick={() => { setErr(""); setConfirm(c.rooferId); }} className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-brand px-4 font-semibold text-brand hover:bg-brand hover:text-white disabled:opacity-50">Choose this quote</button>}
+                  ) : <button type="button" data-guide="Compare the quotes — price, start date, guarantee — and tap “Choose this quote” on the one you want" data-guide-p="3" disabled={!c.live} onClick={() => { setErr(""); setConfirm(c.rooferId); }} className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-brand px-4 font-semibold text-brand hover:bg-brand hover:text-white disabled:opacity-50">Choose this quote</button>}
               </div>
             </li>
           );

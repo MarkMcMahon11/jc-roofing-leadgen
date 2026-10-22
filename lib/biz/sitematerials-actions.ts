@@ -1,7 +1,7 @@
 "use server";
 import { act, fail, no, notify, type Result } from "../act";
 import { canManage } from "./common";
-import { insertOrder } from "./order-create";
+import { placeOrHold } from "./order-create";
 import { siteStatus } from "./sitematerials";
 
 const day = (iso: string) => iso.slice(0, 10);
@@ -27,7 +27,7 @@ export async function approveSiteDelivery(jobId: string, edits?: Edit[]): Promis
     if (!plan.length) no("Nothing to order — every quantity is 0.");
     for (const e of plan) {
       const supplier = db.orgs.find((o) => o.id === e.supplierId && o.kind === "supplier") ?? no("Unknown supplier.");
-      const o = insertOrder(db, user, org, supplier, {
+      const o = placeOrHold(db, user, org, supplier, {
         rooferId: org.id, jobId: job.id, channel: "app", jobRef: `${job.ref} ${job.title}`.slice(0, 80), siteAddress: job.address,
         fulfilment: "delivery", neededBy: st!.neededBy, window: "am", lines: e.lines,
         notes: `Site running low — approved by ${user.name} from the site materials check.`,
@@ -130,15 +130,16 @@ export async function approveHomeownerMaterials(jobId: string): Promise<Result> 
     for (const d of draftOrders(short, offersFor(db, org, t), org)) {
       const supplier = db.orgs.find((o) => o.id === d.supplierId && o.kind === "supplier");
       if (!supplier) continue;
-      ids.push(insertOrder(db, user, org, supplier, {
+      ids.push(placeOrHold(db, user, org, supplier, {
         rooferId: org.id, jobId: job.id, channel: "app", jobRef: `${job.ref} ${job.title}`.slice(0, 80), siteAddress: job.address,
         fulfilment: "delivery", neededBy, window: "am", lines: d.lines.map((l) => ({ sku: l.sku, qty: l.qty })),
         notes: `Homeowner's chosen materials — approved by ${user.name}.`,
       }, now, "Homeowner's chosen materials — approved and ordered").id);
     }
     if (!ids.length) no("No supplier on the network sells these items right now.");
-    req!.materialsOrderedAt = now;
-    req!.timeline.push({ at: now, text: `${org.short} approved your materials and ordered them (${ids.length} deliver${ids.length === 1 ? "y" : "ies"} to your property)` });
+    req!.materialsOrderedAt = now; // choices are locked once the roofer has approved them
+    const heldN = ids.filter((x) => x.startsWith("HOLD-")).length;
+    req!.timeline.push({ at: now, text: heldN ? `${org.short} approved your materials — final sign-off from their office before they're ordered` : `${org.short} approved your materials and ordered them (${ids.length} deliver${ids.length === 1 ? "y" : "ies"} to your property)` });
   });
   if (!r.ok) { ids = []; return r; }
   return { ok: true, id: ids.join(", ") };

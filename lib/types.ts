@@ -146,6 +146,8 @@ export type Db = {
   // homeowners asking for a roofer (open demo: no logins yet — a private cookie keeps their profile)
   homeowners: Homeowner[];
   serviceRequests: ServiceRequest[];
+  heldOrders: HeldOrder[]; // staff orders waiting for the owner's OK (the supplier doesn't see them yet)
+  moneyChecks: MoneyCheck[]; // owner's verdicts on Money watch findings (audit trail)
   counters: { order: number; po: number; id: number; invoice?: number };
 };
 
@@ -287,3 +289,13 @@ export type ServiceRequest = {
   photos?: { key: string; at: string }[]; // homeowner's photos of the problem (private storage; only they and the roofers still in the running can see them)
   chosenAt?: string; // when the homeowner chose one of the quotes
 };
+
+/** A materials order placed by staff that's big or looks like a repeat: it waits for the owner before reaching the supplier. */
+export type HeldOrder = {
+  id: string; rooferId: string; supplierId: string; by: string; at: string;
+  value: number; reasons: string[]; how?: string;
+  order: { rooferId: string; jobId?: string; channel: Order["channel"]; jobRef: string; siteAddress: string; fulfilment: Order["fulfilment"]; neededBy: string; window: Order["window"]; notes: string; lines: { sku: string; qty: number }[] };
+  status: "waiting" | "approved" | "rejected"; decidedAt?: string; decidedBy?: string; orderId?: string; reason?: string;
+};
+/** The owner checked a Money watch finding: fine, or needs looking into. */
+export type MoneyCheck = { key: string; orgId: string; verdict: "ok" | "investigate"; by: string; at: string; note?: string };

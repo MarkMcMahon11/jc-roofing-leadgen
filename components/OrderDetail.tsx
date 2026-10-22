@@ -198,7 +198,7 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
         </div>
 
         <div className="order-first min-w-0 space-y-5 lg:order-none">
-          <Card title="Next step">
+          <Card title="Next step"><div data-guide={orderGuide(o, side, role, canManage, canPick) ?? undefined} data-guide-p="3">
             <NextStep me={me} o={o} blocker={blocker} canManage={canManage} canPick={canPick} />
             {o.status !== "cancelled" && (
               <Disclosure className="mt-3" summary={<span className="text-sm font-semibold text-brand">What happens from here</span>}>
@@ -210,7 +210,7 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
                 <p className="mt-2 text-xs text-mute">Questions? Use the message box under History — the {side === "roofer" ? `${supplier.short} counter` : `${roofer.short} office`} sees it straight away.</p>
               </Disclosure>
             )}
-          </Card>
+          </div></Card>
           <Card title="Details">
             <div className="-mx-1 mb-2 space-y-1 text-sm">
               <Disclosure summary={<Row k="Needed">{["delivered", "collected", "cancelled"].includes(o.status) ? dateOnly(o.neededBy) : dayLabel(o.neededBy)} · {WINDOW[o.window]}</Row>}>
@@ -320,3 +320,21 @@ function NextStep({ me, o, blocker, canManage, canPick }: { me: Me; o: Order; bl
 }
 
 export const linkBtn = btnGhost;
+
+/** What the 🧭 Guide says for this order, for this person (null = nothing for them to do). */
+function orderGuide(o: Order, side: "roofer" | "supplier", role: string, canManage: boolean, canPick: boolean): string | null {
+  if (side === "roofer") {
+    if (o.lines.some((l) => l.sub?.status === "proposed")) return "The supplier offered a swap — approve or decline it in the item list";
+    if (o.status === "dispatched" && !o.roofReceived) return "When the van arrives, say who took it and tap “We've received it”";
+    if ((o.status === "delivered" || o.status === "collected") && !o.receipt) return "Check everything arrived, then confirm it — or report a problem";
+    return null;
+  }
+  switch (o.status) {
+    case "submitted": return canManage ? "Accept this order — the roofer is waiting for an answer" : null;
+    case "accepted": return canPick ? "Go to the bays and tap “Start picking”" : null;
+    case "picking": return canPick ? "Tick each item as you pick it, then tap “Picked — ready to load”" : null;
+    case "ready": return o.fulfilment === "collect" ? (role !== "driver" ? "When the roofer collects, tap “Handed over — collected”" : null) : "Load the van, then send it out";
+    case "dispatched": return o.roofReceived ? (role === "manager" || role === "yard" ? "The roofer has it — check the details and approve it as delivered" : null) : (canManage || role === "driver" ? "At the site: enter who received it and take a photo, then tap Delivered" : null);
+    default: return null;
+  }
+}

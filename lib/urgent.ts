@@ -143,6 +143,9 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
     if (c.homeownerIssue && (office || onJob(j.crewIds)))
       out.push({ key: `callissue|${j.id}`, href, label, next: "Call the homeowner and go back", dueAt: Date.parse(c.homeownerIssue.at) + 30 * MIN, late: `${j.ref}: the homeowner says it's still not right — “${c.homeownerIssue.text.slice(0, 80)}”` });
   }
+  // Staff orders held for the owner's OK (Money watch): the supplier can't start until the owner decides
+  if (role === "owner") for (const h of db.heldOrders) if (h.rooferId === org.id && h.status === "waiting")
+    out.push({ key: `heldorder|${h.id}`, href: "/r/money/watch", label: `🛡️ Order waiting for your OK · ${h.order.jobRef}`, next: "Approve or reject it", dueAt: Date.parse(h.at) + 30 * MIN, late: `${db.users.find((u) => u.id === h.by)?.name ?? "Your team"}'s order for ${h.order.jobRef} is waiting for your OK — the supplier can't start until you decide` });
   for (const o of db.orders) {
     if (o.rooferId !== org.id) continue;
     const href = `/r/orders/${o.id}`;

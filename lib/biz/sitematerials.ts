@@ -68,6 +68,8 @@ export function siteLines(db: Db, job: Job, byJob?: Map<string, Db["orders"]>): 
       if (!got) continue;
       if (DONE.includes(o.status)) delivered += got; else if (COMING.includes(o.status)) coming += got;
     }
+    // Orders waiting for the owner's OK count as on the way, so the site isn't flagged (and approved) again
+    for (const h of db.heldOrders ?? []) if (h.status === "waiting" && h.order.jobId === job.id) for (const l of h.order.lines) if (l.sku === p.sku) coming += l.qty;
     const prod = name(p.sku);
     return { sku: p.sku, name: prod?.name ?? p.sku, unit: prod?.unit ?? "", needed: p.qty, delivered, coming, short: Math.max(0, p.qty - delivered - coming) };
   });

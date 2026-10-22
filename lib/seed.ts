@@ -6,6 +6,7 @@ import { randomBytes } from "crypto";
 // Prices, stock levels and lead times are placeholders until each supplier gives real figures.
 import { lineUnits } from "./biz/sitematerials";
 import { ensureStaff } from "./biz/staff";
+import { placeOrHold } from "./biz/order-create";
 import type { Db, Movement, Order, OrderLine, Org, Product, User } from "./types";
 import { autoDraft } from "./engine";
 import { seedBiz } from "./seed-biz";
@@ -306,7 +307,7 @@ export function seedDb(now: number): Db {
       ...SUPPLIERS.filter((s) => s.id !== SUPPLIER_ID).map((s, i) => ({ id: `PO-${2006 + i}`, supplierId: s.id, vendor: i % 2 ? "IKO" : "Marley", lines: [i % 2 ? { sku: "MB-1F", qty: 40 } : { sku: "TL-MOD-SG", qty: 600 }], status: "sent" as const, stage: "on_the_way" as const, createdAt: new Date(now - 4 * DAY).toISOString(), confirmedAt: new Date(now - 3 * DAY).toISOString(), dispatchedAt: new Date(now - (60 + i * 50) * 60_000).toISOString(), expectedAt: ymd(now), by: uid(s.id, "manager") })),
     ],
     notifications: [],
-    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [],
+    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [],
     counters: { order: orderNo, po: 2005 + SUPPLIERS.length - 1, id: idNo },
   };
   seedBiz(db, now);
@@ -339,5 +340,14 @@ export function seedDb(now: number): Db {
   for (const s of SUPPLIERS) autoDraft(db, s.id, now);
   ensureStaff(db); // named supplier teams (demo data)
   db.staffNamed = true;
+  // Money watch examples: JC's office asked for a big slate order (waits for the owner), Healeys wrote off damaged stock
+  {
+    const jc = db.orgs.find((o) => o.id === "jc"), hs = db.orgs.find((o) => o.id === SUPPLIER_ID), office = db.users.find((u) => u.id === "jc-office");
+    const slate = db.products.find((p) => p.supplierId === SUPPLIER_ID && p.sku === "SL-SP-5025");
+    const job = db.jobs.find((j) => j.rooferId === "jc" && (j.status === "booked" || j.status === "quoted"));
+    if (jc && hs && office && slate && job) placeOrHold(db, office, jc, hs, { rooferId: "jc", jobId: job.id, channel: "app", jobRef: `${job.ref} ${job.title}`, siteAddress: job.address, fulfilment: "delivery", neededBy: ymd(now + 2 * DAY), window: "am", notes: "", lines: [{ sku: slate.sku, qty: 1500 }] }, new Date(now - 40 * 60_000).toISOString());
+    const lead = db.products.find((p) => p.supplierId === SUPPLIER_ID && p.sku === "LD-C4-150");
+    if (lead) db.movements.push({ id: nid("m"), at: new Date(now - 26 * 3_600_000).toISOString(), supplierId: SUPPLIER_ID, sku: lead.sku, qty: -Math.max(2, Math.ceil(120 / lead.price)), kind: "adjust", ref: undefined, by: uid(SUPPLIER_ID, "yard"), note: "Damaged in the yard" } as (typeof db.movements)[number]);
+  }
   return db;
 }

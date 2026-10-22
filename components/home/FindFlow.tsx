@@ -91,7 +91,7 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
           <p className="text-sm font-semibold">Photos of the problem <span className="font-normal text-mute">(optional — helps the roofer see what they&apos;re coming to)</span></p>
           <div className="mt-1.5"><PhotoPicker photos={photos} onChange={setPhotos} max={MAX_REQUEST_PHOTOS} disabled={!!sending} /></div>
         </div>
-        <button type="button" disabled={pending} onClick={search} className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-white disabled:opacity-60 sm:w-auto">
+        <button type="button" data-guide={!kind ? "Start with step 1: is it an emergency or a quote?" : !jobType ? "Pick the type of job" : !town ? "Choose your town" : "Tap “Show verified roofers near me”"} data-guide-p="2" disabled={pending} onClick={search} className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-white disabled:opacity-60 sm:w-auto">
           <MapPin size={18} aria-hidden />{pending && !matches ? "Finding roofers…" : "Show verified roofers near me"}
         </button>
         {err && !matches && <p className="mt-2 text-sm font-semibold text-bad">{err}</p>}
@@ -151,7 +151,7 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
             <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5"><input type="checkbox" checked={ticks.marketing} onChange={(e) => setTicks({ ...ticks, marketing: e.target.checked })} className="mt-0.5 size-5 shrink-0" /><span>Yearly roof-check reminders and storm warnings (optional — you can stop them any time).</span></label>
           </div>
           {err && <p className="mt-2 text-sm font-semibold text-bad">{err}</p>}
-          <button type="button" disabled={pending || !!sending || !picked.length} onClick={send} className={`mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-base font-bold text-white disabled:opacity-60 sm:w-auto ${kind === "emergency" ? "bg-red-600" : "bg-brand"}`}>
+          <button type="button" data-guide={!picked.length ? "Tick the roofers you'd like (the best matches are highlighted)" : "Add your details, tick the two boxes, then send"} data-guide-p="3" disabled={pending || !!sending || !picked.length} onClick={send} className={`mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-base font-bold text-white disabled:opacity-60 sm:w-auto ${kind === "emergency" ? "bg-red-600" : "bg-brand"}`}>
             {sending || (pending ? "Sending…" : null) || (!picked.length ? "Choose at least one roofer above" : kind === "emergency" ? `Send emergency request to ${picked.length} roofer${picked.length === 1 ? "" : "s"}` : `Request quotes from ${picked.length} roofer${picked.length === 1 ? "" : "s"}`)}
           </button>
           <p className="mt-2 text-xs text-mute">Free for you. Your details only go to the roofers you chose.</p>

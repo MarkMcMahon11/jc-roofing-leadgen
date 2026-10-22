@@ -30,7 +30,8 @@ export function RestockPanel({ s, canApprove, compact = false, showPrices = true
     const edits = changed ? s.drafts.map((d) => ({ supplierId: d.supplierId, lines: d.lines.map((l) => ({ sku: l.sku, qty: amount(d.supplierId, l) })) })) : undefined;
     const r = await approveSiteDelivery(s.jobId, edits);
     if (r.ok) {
-      const text = `✓ Delivery approved for ${s.ref} — ${r.id} sent to the supplier, due ${dayName(s.neededBy)} morning. The crew have been told.`;
+      const all = (r.id ?? "").split(", ").filter(Boolean), heldN = all.filter((x) => x.startsWith("HOLD-")).length, held = heldN > 0 && heldN === all.length;
+      const text = held ? `🛡️ ${s.ref}: sent to the owner to OK first (big order or a likely repeat) — it goes to the supplier as soon as they approve.` : `✓ Delivery approved for ${s.ref} — ${r.id} sent to the supplier, due ${dayName(s.neededBy)} morning. The crew have been told.${heldN ? ` (${heldN} part${heldN === 1 ? "" : "s"} waiting for the owner's OK first.)` : ""}`;
       setMsg({ ok: true, text });
       window.dispatchEvent(new CustomEvent("rl-toast", { detail: text })); // stays visible after the site drops off the "running low" list
       router.refresh();
@@ -83,7 +84,7 @@ export function RestockPanel({ s, canApprove, compact = false, showPrices = true
         <div className="mt-2 flex flex-wrap gap-2">
           {canApprove ? (
             <>
-              <button type="button" disabled={pending} onClick={approve} className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-brand px-4 font-semibold text-white disabled:opacity-60">{pending ? "Sending…" : "✓ Approve delivery"}</button>
+              <button type="button" data-guide="This site is running low — the order is already filled in: check it and tap “Approve delivery”" data-guide-p="2" disabled={pending} onClick={approve} className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-brand px-4 font-semibold text-white disabled:opacity-60">{pending ? "Sending…" : "✓ Approve delivery"}</button>
               <button type="button" onClick={() => setEdit(!edit)} className="inline-flex min-h-11 items-center rounded-lg border border-edge bg-card px-3 font-semibold">{edit ? "Done editing" : "Change quantities"}</button>
             </>
           ) : (

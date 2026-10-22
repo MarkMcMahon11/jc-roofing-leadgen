@@ -8,6 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { DemoSwitcher } from "./DemoSwitcher";
 import { ReminderPopup } from "./ReminderPopup";
 import { Toast } from "./Toast";
+import { GuideCoach } from "./GuideCoach";
 import { KeepPlace } from "./KeepPlace";
 import { HardAlert } from "./HardAlert";
 import { shellTasksNow } from "@/lib/urgent";
@@ -26,7 +27,7 @@ const ROOFER_NAV: Group[] = [
   { label: "Schedule", items: [{ href: "/r/schedule", label: "Schedule" }] },
   { label: "Crew & time", items: [{ href: "/r/clock", label: "Clock in" }, { href: "/r/assign", label: "Crew", roles: OO }, { href: "/r/timesheets", label: "Timesheets", roles: OO }, { href: "/r/team", label: "Team", roles: ["owner"] }] },
   { label: "Materials", items: [{ href: "/r/find", label: "Find materials" }, { href: "/r/orders", label: "Orders" }, { href: "/r/deliveries", label: "Deliveries" }, { href: "/r/hire", label: "Hire", roles: ["owner"] }] },
-  { label: "Money", items: [{ href: "/r/money", label: "Money", roles: ["owner"] }, { href: "/r/profit", label: "Profit", roles: ["owner"] }, { href: "/r/spend", label: "Spend", roles: ["owner"] }] }, // money is the owner's only
+  { label: "Money", items: [{ href: "/r/money", label: "Money", roles: ["owner"] }, { href: "/r/profit", label: "Profit", roles: ["owner"] }, { href: "/r/spend", label: "Spend", roles: ["owner"] }, { href: "/r/money/watch", label: "🛡️ Money watch", roles: ["owner"] }] }, // money is the owner's only
   { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Messages", roles: ["owner"] } /* message bodies carry invoice amounts */] },
   { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
   { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },
@@ -37,7 +38,7 @@ const SUPPLIER_NAV: Group[] = [
   { label: "Deliveries", items: [{ href: "/s/deliveries", label: "Deliveries" }] },
   { label: "Stock", items: [{ href: "/s/stock", label: "Yard stock" }, { href: "/s/reorder", label: "Reorder", roles: ["manager"] }, { href: "/s/import", label: "Import", roles: ["manager"] }] },
   { label: "Manufacturers", items: [{ href: "/s/manufacturers", label: "Manufacturers", roles: ["manager", "counter", "yard"] }] },
-  { label: "Sales", items: [{ href: "/s/sales", label: "Sales", roles: ["manager"] }] },
+  { label: "Sales", items: [{ href: "/s/sales", label: "Sales", roles: ["manager"] }, { href: "/s/watch", label: "🛡️ Money watch", roles: ["manager"] }] },
 ];
 const ADMIN_NAV: Group[] = [
   { label: "Network", items: [{ href: "/admin", label: "Network" }] },
@@ -109,6 +110,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
       </footer>
       <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} role={user.role} busyHrefs={keep.map((t) => t.href)} />
       <HardAlert tasks={hard} userId={user.id} role={user.role} />
+      <GuideCoach who={user.id} />
       <Toast />
     </div>
   );

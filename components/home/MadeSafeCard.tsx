@@ -18,7 +18,7 @@ export function MadeSafeAnswer({ token }: { token: string }) {
   return (
     <div className="mt-3">
       {problem === null ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" data-guide="Is it sorted? Tap “All good” — or tell the roofer what's still wrong" data-guide-p="3">
           <button type="button" disabled={pending} onClick={() => send(true)} className="inline-flex min-h-12 items-center rounded-xl bg-brand px-5 font-bold text-white disabled:opacity-60">👍 All good, thanks</button>
           <button type="button" onClick={() => setProblem("")} className="inline-flex min-h-12 items-center rounded-xl border-2 border-red-400 px-4 font-semibold text-bad">There&apos;s still a problem</button>
         </div>

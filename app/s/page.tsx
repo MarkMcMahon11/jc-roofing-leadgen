@@ -17,6 +17,7 @@ import { ComingInCard } from "@/components/biz/track/ComingInCard";
 import { customerSitesLow } from "@/lib/biz/sitematerials";
 import { CustomerSitesCard } from "@/components/biz/CustomerSitesCard";
 import { DashHero } from "@/components/DashHero";
+import { MoneyWatchBanner } from "@/components/biz/MoneyWatchBanner";
 import { TeamTodayCard } from "@/components/biz/TeamTodayCard";
 import { ROLE_LABEL } from "@/lib/auth-labels";
 import { AlertTriangle, ClipboardList, Inbox, PackageX, PoundSterling, Truck } from "lucide-react";
@@ -154,6 +155,7 @@ export default async function SupplierHome() {
   return (
     <>
       {hello}
+        {user.role === "manager" && <MoneyWatchBanner db={db} org={org} now={now} />}
         {toSignOff.length > 0 && <Card title={`📦 Received on site — sign off as delivered (${toSignOff.length})`} className="mb-5"><OrderList hidePrices={!seesMoney(user.role)} rows={toSignOff} base="/s/orders" empty="" /></Card>}
         <TeamTodayCard db={db} supplierId={org.id} className="mb-5" />
       {outItems.length > 0 && (

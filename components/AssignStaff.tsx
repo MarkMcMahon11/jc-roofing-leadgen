@@ -29,7 +29,7 @@ export function AssignStaff({ orderId, pickerId, driverId, pickers, drivers, can
     </div>
   );
   return (
-    <div className="flex flex-wrap gap-3 rounded-xl border border-edge bg-card p-3" aria-label="Staff on this order">
+    <div className="flex flex-wrap gap-3 rounded-xl border border-edge bg-card p-3" aria-label="Staff on this order" {...(canAssign && (!pickerId || (delivery && !driverId)) ? { "data-guide": `Name who's ${!pickerId ? "picking" : "driving"} this order so they get it on their phone`, "data-guide-p": "1" } : {})}>
       {row("picker", "👷", "Picking", pickers, pickerId)}
       {delivery && row("driver", "🚚", "Driver", drivers, driverId)}
     </div>
