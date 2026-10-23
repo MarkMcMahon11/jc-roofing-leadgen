@@ -15,11 +15,11 @@ import { runAutomations } from "./biz/automate";
 
 export const SUPPLIER_ID = "healeys";
 
-type SupplierSpec = { id: string; name: string; short: string; town: string; color: string; code: string; volume: number; categories?: string[]; priceFactor: number };
+type SupplierSpec = { id: string; name: string; short: string; town: string; color: string; accent?: string; code: string; volume: number; categories?: string[]; priceFactor: number };
 const SUPPLIERS: SupplierSpec[] = [
-  { id: SUPPLIER_ID, name: "Healeys Roofing Supplies", short: "Healeys", town: "Dumfries", color: "#0f5c4d", code: "HR", volume: 1, priceFactor: 1 },
+  { id: SUPPLIER_ID, name: "Healeys Roofing Supplies", short: "Healeys", town: "Dumfries", color: "#1d4fa0", accent: "#d42027", code: "HR", volume: 1, priceFactor: 1 },
   { id: "nithside", name: "Nithside Roofing Supplies (demo)", short: "Nithside", town: "Dumfries", color: "#9a3412", code: "NR", volume: 0.7, priceFactor: 1.04, categories: ["Slates & tiles", "Ridge & verge", "Membranes & felt", "Leadwork", "Fixings", "Ventilation"] },
-  { id: "solwaybm", name: "Solway Builders Merchants (demo)", short: "Solway BM", town: "Annan", color: "#1e40af", code: "SB", volume: 0.6, priceFactor: 0.97, categories: ["Timber", "Rainwater & roofline", "Mortar & sundries", "Membranes & felt", "Fixings", "Slates & tiles"] },
+  { id: "solwaybm", name: "Solway Builders Merchants (demo)", short: "Solway BM", town: "Annan", color: "#0e7490", code: "SB", volume: 0.6, priceFactor: 0.97, categories: ["Timber", "Rainwater & roofline", "Mortar & sundries", "Membranes & felt", "Fixings", "Slates & tiles"] },
   { id: "gallowaytr", name: "Galloway Timber & Roofing (demo)", short: "Galloway T&R", town: "Castle Douglas", color: "#854d0e", code: "GT", volume: 0.5, priceFactor: 1.06, categories: ["Timber", "Slates & tiles", "Ridge & verge", "Flat roofing (GRP)", "Fixings", "Leadwork"] },
   { id: "annandale", name: "Annandale Building Supplies (demo)", short: "Annandale", town: "Lockerbie", color: "#6b21a8", code: "AB", volume: 0.4, priceFactor: 1.01, categories: ["Timber", "Rainwater & roofline", "Mortar & sundries", "Flat roofing (GRP)", "Ventilation", "Membranes & felt"] },
 ];
@@ -51,7 +51,7 @@ const ROOFER_COLORS = ["#b11017", "#1d4ed8", "#7c3aed", "#0e7490", "#be185d", "#
 
 const orgs: Org[] = [
   { id: "rooflink", kind: "platform", name: "RoofLink D&G", short: "RoofLink", town: "Dumfries", phone: "", color: "#17202b" },
-  ...SUPPLIERS.map((s): Org => ({ id: s.id, kind: "supplier", name: s.name, short: s.short, town: s.town, phone: "", color: s.color, code: s.code })),
+  ...SUPPLIERS.map((s): Org => ({ id: s.id, kind: "supplier", name: s.name, short: s.short, town: s.town, phone: "", color: s.color, ...(s.accent ? { accent: s.accent } : {}), code: s.code })),
   ...ROOFER_SPECS.map(([id, name, short, town, preferred], i): Org => ({ id, kind: "roofer", name, short, town, phone: "", color: ROOFER_COLORS[i % ROOFER_COLORS.length], preferred, trusted: [preferred] })),
 ];
 

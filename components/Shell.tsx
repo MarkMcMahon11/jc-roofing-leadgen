@@ -59,7 +59,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
   const { keep, hard } = org.kind === "platform" ? { keep: [], hard: [] } : shellTasksNow(db, user, org, places);
   const base = org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin";
   return (
-    <div className="has-rail min-h-dvh lg:pl-[88px]">
+    <div className="has-rail min-h-dvh lg:pl-[88px]" style={{ "--co": org.kind === "platform" ? undefined : org.color, "--co2": org.accent ?? org.color } as React.CSSProperties}>
       <header className="glass-bar sticky top-0 z-30 border-b border-white/15 text-white print:hidden" style={{ "--bar": org.color } as React.CSSProperties}>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link href={base} className="flex min-w-0 items-center gap-2.5">

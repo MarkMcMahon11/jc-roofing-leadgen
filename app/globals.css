@@ -351,3 +351,20 @@ main h1 { font-weight: 600; letter-spacing: -0.02em; }
 /* Frame never touches the window edge between 1024 and 1280 */
 @media (min-width: 1024px) { .app-frame { margin-left: 20px; margin-right: 20px; } }
 @media (min-width: 1280px) { .app-frame { margin-left: auto; margin-right: auto; } }
+
+/* ===== Company colours: each business's banner and active icon wear its own brand (falls back to RoofLink teal) ===== */
+.has-rail .hero {
+  background:
+    radial-gradient(460px 220px at 102% -10%, color-mix(in srgb, var(--co2, transparent) 62%, transparent), transparent 68%),
+    radial-gradient(600px 220px at 85% -40px, rgba(255, 255, 255, 0.16), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--co, var(--color-brand)) 78%, black), var(--co, var(--color-brand)) 55%, color-mix(in srgb, var(--co, var(--color-brand)) 72%, #0b1220));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 -4px 0 var(--co2, transparent) inset, 0 24px 48px -28px color-mix(in srgb, var(--co, var(--color-brand)) 80%, black);
+}
+/* the second colour (e.g. Healeys red) runs as a slim accent along the banner's foot */
+.has-rail .hero::after {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, transparent 0%, var(--co2, transparent) 30%, var(--co2, transparent) 70%, transparent 100%);
+  background-size: 28px 28px, 28px 28px, 100% 3px;
+  background-position: 0 0, 0 0, 0 100%;
+  background-repeat: repeat, repeat, no-repeat;
+}
+.has-rail .rail-on, .has-rail .rail-on:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.08)), var(--co, var(--color-brand)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 0 0 2px color-mix(in srgb, var(--co2, transparent) 70%, transparent), 0 8px 18px -8px color-mix(in srgb, var(--co, var(--color-brand)) 90%, black); }

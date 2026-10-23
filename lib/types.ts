@@ -9,6 +9,7 @@ export type Org = {
   preferred?: string; // roofer's usual supplier (pre-selected when ordering)
   trusted?: string[]; // roofer's trusted suppliers (account holders): ordered from first, shown first
   logo?: CompanyLogo; // the company's own logo, fitted by the logo assistant
+  accent?: string; // second brand colour (e.g. Healeys: blue with a touch of red)
 };
 /** A company logo after auto-fit: cleaned PNG (≤ 320 px), its shape, and the plate it needs to read on the header. */
 export type CompanyLogo = { src: string; aspect: number; plate: "none" | "light" | "dark"; scale: number; updatedAt: string; by: string };
