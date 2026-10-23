@@ -1,6 +1,7 @@
 "use client";
 // Homeowner: the roofers' quotes side by side. Best on each measure is highlighted, nothing is pre-chosen — the homeowner
 // taps "Choose this quote", confirms, and the chosen roofer is told; the others are told they weren't chosen.
+import { CompanyMark } from "@/components/CompanyMark";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, CalendarDays, Clock3, Phone, ShieldCheck } from "lucide-react";
@@ -29,7 +30,7 @@ export function QuoteCompare({ token, cards, waiting, chosen }: { token: string;
           return (
             <li key={c.rooferId} className={`flex flex-col rounded-2xl border p-4 ${won ? "border-brand ring-2 ring-brand/40" : lost ? "border-edge opacity-60" : c.tags.length ? "border-brand/50" : "border-edge"}`}>
               <div className="flex items-center gap-2.5">
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold text-white" style={{ background: c.color }}>{c.short.slice(0, 2).toUpperCase()}</span>
+                <CompanyMark org={c} height={40} />
                 <div className="min-w-0"><b className="block truncate">{c.name}</b><span className="inline-flex items-center gap-1 text-xs text-mute"><BadgeCheck size={13} aria-hidden className="text-good" />{c.jobsDone} jobs finished on RoofLink · {c.town}</span></div>
               </div>
               {c.tags.length > 0 && !chosen && <p className="mt-2 flex flex-wrap gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-brand-tint px-2 py-0.5 text-xs font-bold text-brand">{t}</span>)}</p>}

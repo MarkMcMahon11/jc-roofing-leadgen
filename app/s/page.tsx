@@ -156,6 +156,7 @@ export default async function SupplierHome() {
     <>
       {hello}
         {user.role === "manager" && <MoneyWatchBanner db={db} org={org} now={now} />}
+        {user.role === "manager" && !org.logo && <Link href="/s/brand" data-guide="Add your company logo — the assistant fits it to your header" data-guide-p="1" className="lift surface mb-5 flex items-center gap-3 p-4"><span aria-hidden className="text-2xl">✨</span><span className="min-w-0 flex-1"><b className="block">Add your company logo</b><span className="text-sm text-mute">Upload it once — the logo assistant cleans it up and fits it to your header.</span></span><span className="font-semibold text-brand">Add →</span></Link>}
         {toSignOff.length > 0 && <Card title={`📦 Received on site — sign off as delivered (${toSignOff.length})`} className="mb-5"><OrderList hidePrices={!seesMoney(user.role)} rows={toSignOff} base="/s/orders" empty="" /></Card>}
         <TeamTodayCard db={db} supplierId={org.id} className="mb-5" />
       {outItems.length > 0 && (

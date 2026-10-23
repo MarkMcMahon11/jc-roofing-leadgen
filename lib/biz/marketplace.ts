@@ -26,7 +26,7 @@ const ymd = (t: number) => LONDON.format(t);
 const hourUK = (t: number) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "numeric", hour12: false }).format(t));
 
 export type RooferMatch = {
-  rooferId: string; name: string; short: string; color: string; town: string;
+  rooferId: string; name: string; short: string; color: string; town: string; logo?: Org["logo"];
   miles: number | null; driveMins: number | null;
   jobsDone: number; guarantees: number; years: number; safetyKept: boolean;
   freeFrom: string; // first day with a free crew (YYYY-MM-DD)
@@ -76,7 +76,7 @@ export function matchRoofers(db: Db, town: string, kind: ServiceRequest["kind"],
     const m = miles;
     const score = kind === "emergency" ? waitDays * 100 + m : m * 2 + waitDays * 6 - Math.min(done.length, 40) * 0.5;
     out.push({
-      rooferId: r.id, name: r.name, short: r.short, color: r.color, town: r.town, miles, driveMins: miles == null ? null : Math.max(5, Math.round(miles * 1.9)),
+      rooferId: r.id, name: r.name, short: r.short, color: r.color, logo: r.logo, town: r.town, miles, driveMins: miles == null ? null : Math.max(5, Math.round(miles * 1.9)),
       jobsDone: done.length, guarantees: done.filter((j) => j.guarantee).length, years, safetyKept: done.filter((j) => j.rams?.signed.length).length >= Math.ceil(done.length / 2), // most finished jobs have signed RAMS
       freeFrom, freeLabel: dayLabel(freeFrom, now), score,
     });

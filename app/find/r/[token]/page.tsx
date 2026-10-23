@@ -1,3 +1,4 @@
+import { CompanyMark } from "@/components/CompanyMark";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -121,7 +122,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
             const Icon = o.status === "accepted" ? CheckCircle2 : o.status === "sent" ? Clock : o.status === "declined" ? XCircle : Circle;
             return (
               <li key={o.rooferId} className="flex flex-wrap items-start gap-3 py-3">
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold text-white" style={{ background: r?.color }}>{r?.short.slice(0, 2).toUpperCase()}</span>
+                {r && <CompanyMark org={r} height={40} />}
                 <div className="min-w-0 flex-1 basis-56">
                   <b className="block">{r?.name.replace(" (demo)", "")}</b>
                   {(() => { const ph = mine ? rooferPhases(db, req, o, live) : []; return ph.length ? <RooferLiveStatus phases={ph} serverNow={now} /> : (

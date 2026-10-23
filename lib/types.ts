@@ -8,7 +8,10 @@ export type Org = {
   code?: string; // supplier's order-number prefix, e.g. "HR" → HR-1042
   preferred?: string; // roofer's usual supplier (pre-selected when ordering)
   trusted?: string[]; // roofer's trusted suppliers (account holders): ordered from first, shown first
+  logo?: CompanyLogo; // the company's own logo, fitted by the logo assistant
 };
+/** A company logo after auto-fit: cleaned PNG (≤ 320 px), its shape, and the plate it needs to read on the header. */
+export type CompanyLogo = { src: string; aspect: number; plate: "none" | "light" | "dark"; scale: number; updatedAt: string; by: string };
 
 export type RooferRole = "owner" | "office" | "crew";
 export type SupplierRole = "manager" | "counter" | "yard" | "driver";

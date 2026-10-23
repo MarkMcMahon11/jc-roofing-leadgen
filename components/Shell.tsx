@@ -8,6 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { DemoSwitcher } from "./DemoSwitcher";
 import { ReminderPopup } from "./ReminderPopup";
 import { Toast } from "./Toast";
+import { CompanyMark } from "./CompanyMark";
 import { GuideCoach } from "./GuideCoach";
 import { KeepPlace } from "./KeepPlace";
 import { HardAlert } from "./HardAlert";
@@ -62,9 +63,9 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
       <header className="glass-bar sticky top-0 z-30 border-b border-white/15 text-white print:hidden" style={{ "--bar": org.color } as React.CSSProperties}>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link href={base} className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 text-sm font-bold ring-1 ring-white/25 shadow-inner">{org.short.slice(0, 2).toUpperCase()}</span>
+            <CompanyMark org={org} onColor />
             <span className="min-w-0">
-              <span className="block truncate text-[15px] font-semibold leading-tight">{org.name}</span>
+              <span className={`block truncate text-[15px] font-semibold leading-tight ${org.logo && org.logo.aspect >= 1.6 ? "max-sm:hidden" : ""}`}>{org.name}</span>{/* a wordmark logo already says the name on small phones */}
               <span className="block truncate text-xs text-white/90">{["owner", "office", "manager", "platform"].includes(user.role) ? ROLE_LABEL[user.role] : `${user.name} · ${ROLE_LABEL[user.role]}`}</span>
             </span>
           </Link>
@@ -107,6 +108,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
       <footer className="mx-auto flex max-w-6xl flex-wrap gap-x-4 px-4 pb-24 text-xs text-mute print:hidden">
         {org.kind === "roofer" && <Link href="/r/guide" className="inline-flex min-h-10 items-center underline">What&apos;s new</Link>}
         <Link href="/legal" className="inline-flex min-h-10 items-center underline">Legal &amp; privacy</Link>
+        {(user.role === "owner" || user.role === "manager") && <Link href={`${base}/brand`} className="inline-flex min-h-10 items-center underline">Company logo</Link>}
       </footer>
       <ReminderPopup items={remindersNow(db, user, org)} userId={user.id} role={user.role} busyHrefs={keep.map((t) => t.href)} />
       <HardAlert tasks={hard} userId={user.id} role={user.role} />

@@ -1,6 +1,6 @@
 // Comparing roofers' quotes on a homeowner's quote request: checking what a roofer sends, and the side-by-side view
 // (best value highlighted, never pre-chosen — the homeowner decides).
-import type { Db, Quote, RequestOffer, ServiceRequest } from "../types";
+import type { Db, Org, Quote, RequestOffer, ServiceRequest } from "../types";
 import { ymd } from "../format";
 
 export type QuoteInput = { price: number; vatIncluded: boolean; includes: string; startBy: string; days: number; guaranteeYears: number; validDays: number; note?: string };
@@ -35,7 +35,7 @@ export const exVat = (q: Pick<Quote, "price" | "vatIncluded">) => (q.vatIncluded
 export const quoteLive = (q: Quote, now: number) => q.validUntil >= ymd(now);
 
 export type QuoteCard = {
-  rooferId: string; name: string; short: string; color: string; phone: string; town: string;
+  rooferId: string; name: string; short: string; color: string; phone: string; town: string; logo?: Org["logo"];
   jobsDone: number; guarantees: number;
   quote: Quote; live: boolean; outcome?: RequestOffer["outcome"];
   tags: ("Lowest price" | "Soonest start" | "Longest guarantee" | "Quickest job")[];
@@ -48,7 +48,7 @@ export function compareQuotes(db: Db, req: ServiceRequest, now: number): { cards
   const cards: QuoteCard[] = req.offers.filter((o) => o.quote && o.status === "accepted").map((o) => {
     const r = db.orgs.find((x) => x.id === o.rooferId);
     return {
-      rooferId: o.rooferId, name: r?.name.replace(" (demo)", "") ?? "", short: r?.short ?? "", color: r?.color ?? "#64748b", phone: r?.phone ?? "", town: r?.town ?? "",
+      rooferId: o.rooferId, name: r?.name.replace(" (demo)", "") ?? "", short: r?.short ?? "", color: r?.color ?? "#64748b", logo: r?.logo, phone: r?.phone ?? "", town: r?.town ?? "",
       jobsDone: done.get(o.rooferId)?.n ?? 0, guarantees: done.get(o.rooferId)?.g ?? 0,
       quote: o.quote!, live: quoteLive(o.quote!, now), outcome: o.outcome, tags: [],
     };

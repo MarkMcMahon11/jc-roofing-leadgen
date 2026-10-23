@@ -1,5 +1,6 @@
 "use client";
 // Homeowner: emergency or quote → what and where → pick verified roofers (nearest, soonest free crew) → send.
+import { CompanyMark } from "@/components/CompanyMark";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, BadgeCheck, CalendarClock, ClipboardList, HardHat, MapPin, ShieldCheck, Timer } from "lucide-react";
@@ -111,7 +112,7 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
                   <li key={m.rooferId} className="rise" style={{ "--i": i } as React.CSSProperties}>
                     <label className={`lift flex cursor-pointer flex-wrap items-start gap-3 rounded-2xl border p-3.5 ${on ? "border-brand bg-brand-tint/70 ring-2 ring-brand/40" : recommended ? "border-brand/50 bg-brand-tint/25" : "border-edge bg-card"}`}>
                       <input type="checkbox" checked={on} onChange={() => toggle(m.rooferId)} className="mt-1 size-5 accent-[var(--color-brand)]" aria-label={`Choose ${m.name}`} />
-                      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold text-white" style={{ background: m.color }}>{m.short.slice(0, 2).toUpperCase()}</span>
+                      <CompanyMark org={m} height={40} />
                       <span className="min-w-0 flex-1 basis-52">
                         <span className="flex flex-wrap items-center gap-2"><b>{m.name.replace(" (demo)", "")}</b>{i === 0 ? <span className="rounded-full bg-good-tint px-2 py-0.5 text-xs font-bold text-good">Best match</span> : recommended ? <span className="rounded-full bg-brand-tint px-2 py-0.5 text-xs font-bold text-brand">Recommended</span> : null}
                           {on && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white">✓ Chosen</span>}</span>
