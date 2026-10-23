@@ -3,7 +3,7 @@ import { Bell, LogOut } from "lucide-react";
 import { signInAs, signOut } from "@/lib/actions";
 import { demoMode } from "@/lib/session";
 import { ROLE_LABEL, type Me } from "@/lib/auth";
-import { NavLinks } from "./NavLinks";
+import { NavLinks, SideRail } from "./NavLinks";
 import { ThemeToggle } from "./ThemeToggle";
 import { DemoSwitcher } from "./DemoSwitcher";
 import { ReminderPopup } from "./ReminderPopup";
@@ -59,7 +59,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
   const { keep, hard } = org.kind === "platform" ? { keep: [], hard: [] } : shellTasksNow(db, user, org, places);
   const base = org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin";
   return (
-    <div className="min-h-dvh">
+    <div className="has-rail min-h-dvh lg:pl-[88px]">
       <header className="glass-bar sticky top-0 z-30 border-b border-white/15 text-white print:hidden" style={{ "--bar": org.color } as React.CSSProperties}>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link href={base} className="flex min-w-0 items-center gap-2.5">
@@ -104,7 +104,8 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
           </div>
         </div>
       )}
-      <main className="mx-auto max-w-6xl px-4 pb-8 pt-5">{children}</main>
+      <SideRail groups={groups} base={base} />
+      <main className="app-frame mx-auto max-w-6xl px-4 pb-8 pt-5">{children}</main>
       <footer className="mx-auto flex max-w-6xl flex-wrap gap-x-4 px-4 pb-24 text-xs text-mute print:hidden">
         {org.kind === "roofer" && <Link href="/r/guide" className="inline-flex min-h-10 items-center underline">What&apos;s new</Link>}
         <Link href="/legal" className="inline-flex min-h-10 items-center underline">Legal &amp; privacy</Link>

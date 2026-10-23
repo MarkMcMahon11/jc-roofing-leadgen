@@ -1,3 +1,4 @@
+import { QuickActions } from "@/components/QuickActions";
 import Link from "next/link";
 import { clock } from "@/lib/format";
 import { requireMe } from "@/lib/auth";
@@ -79,6 +80,8 @@ export default async function RooferHome() {
     return (
       <>
         {top}
+      <QuickActions kind="roofer" role={user.role} />
+        <QuickActions kind="roofer" role={user.role} />
         {user.workerId && (
           <Card title={`My jobs (${myJobs.length})`} className="mb-5">
             {myJobs.length ? (
@@ -118,6 +121,7 @@ export default async function RooferHome() {
   return (
     <>
       {top}
+      <QuickActions kind="roofer" role={user.role} />
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
       {user.role === "owner" && <MoneyWatchBanner db={db} org={org} now={now} />}
       {user.role === "owner" && !org.logo && <Link href="/r/brand" data-guide="Add your company logo — the assistant fits it to your header" data-guide-p="1" className="lift surface mb-5 flex items-center gap-3 p-4"><span aria-hidden className="text-2xl">✨</span><span className="min-w-0 flex-1"><b className="block">Add your company logo</b><span className="text-sm text-mute">Upload it once — the logo assistant cleans it up and fits it to your header and to what homeowners see.</span></span><span className="font-semibold text-brand">Add →</span></Link>}

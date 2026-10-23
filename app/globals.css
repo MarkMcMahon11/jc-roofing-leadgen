@@ -301,3 +301,53 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   .lift:hover, .lift:active { transform: none; }
 }
 @media print { .liquid-backdrop, .hero::before, .surface::after { display: none; } .surface { background: #fff; box-shadow: none; } }
+
+/* ===================== Glass frame layout (from the reference: floating icon rail, framed glass, outlined cards) ===================== */
+/* Floating side rail: a tall glass pill of round icon buttons; the current section is a filled brand circle */
+.side-rail {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.32));
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 20px 40px -20px rgba(15, 23, 42, 0.35);
+  -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+}
+.dark .side-rail { background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)); border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1) inset, 0 24px 48px -20px rgba(0, 0, 0, 0.8); }
+.rail-btn { color: var(--color-ink); transition: background-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease; }
+.rail-btn:hover { background: color-mix(in srgb, var(--color-brand) 12%, transparent); transform: scale(1.06); }
+.rail-btn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.rail-on, .rail-on:hover { color: #fff; background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.08)), var(--color-brand); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 8px 18px -8px color-mix(in srgb, var(--color-brand) 90%, black); }
+.rail-tip { background: var(--color-ink); color: var(--color-page); }
+
+/* The page sits in one big glass frame with a thin light edge (laptops and up) */
+@media (min-width: 1024px) {
+  .app-frame {
+    margin-top: 20px; margin-bottom: 28px; padding: 28px 28px 32px; border-radius: 32px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22));
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 40px 80px -40px rgba(15, 23, 42, 0.35);
+  }
+  .dark .app-frame { background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015)); border-color: rgba(255, 255, 255, 0.13); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 50px 90px -40px rgba(0, 0, 0, 0.9); }
+}
+
+/* Outlined glass cards (inside the frame): thin light edge, see-through fill, quiet shadow */
+.dark .surface { background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025)); border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 18px 40px -28px rgba(0, 0, 0, 0.8); }
+.surface { border-radius: 22px; }
+
+/* Big, light page titles; section titles sit above cards */
+main h1 { font-weight: 600; letter-spacing: -0.02em; }
+@media (min-width: 1024px) { main h1.text-2xl { font-size: 2rem; line-height: 2.4rem; } }
+.surface > header h2 { font-size: 1.0625rem; font-weight: 600; }
+
+/* Round outlined icon (stat strip and quick actions) */
+.ring-icon { display: grid; place-items: center; border-radius: 9999px; border: 1.5px solid color-mix(in srgb, var(--color-ink) 22%, transparent); background: color-mix(in srgb, var(--color-card) 40%, transparent); }
+.dark .ring-icon { border-color: rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.04); }
+
+/* Pill buttons and filters */
+:is(button, a):is(.bg-brand, .border-edge):not(.rounded-xl):not(.rounded-2xl):not(.rounded-3xl) { border-radius: 9999px; } /* buttons only — big link cards keep their corners */
+
+/* Rail: scrolls / tightens on short screens; the guide chip moves right of it */
+.side-rail { max-height: calc(100dvh - 2rem); overflow-y: auto; scrollbar-width: none; }
+@media (max-height: 760px) { .side-rail { gap: 0.25rem; } .side-rail .rail-btn { width: 2.5rem; height: 2.5rem; } }
+@media (min-width: 1024px) { .has-rail .guide-coach { left: 104px !important; } }
+/* Frame never touches the window edge between 1024 and 1280 */
+@media (min-width: 1024px) { .app-frame { margin-left: 20px; margin-right: 20px; } }
+@media (min-width: 1280px) { .app-frame { margin-left: auto; margin-right: auto; } }

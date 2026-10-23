@@ -1,3 +1,4 @@
+import { QuickActions } from "@/components/QuickActions";
 import { seesMoney } from "@/lib/biz/common";
 import Link from "next/link";
 import { clock } from "@/lib/format";
@@ -65,6 +66,7 @@ export default async function SupplierHome() {
     return (
       <>
         {hello}
+        <QuickActions kind="supplier" role={user.role} />
         {toSignOff.length > 0 && <Card title={`📦 Received on site — sign off as delivered (${toSignOff.length})`} className="mb-5"><OrderList hidePrices={!seesMoney(user.role)} rows={toSignOff} base="/s/orders" empty="" /></Card>}
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Stat label="To pick" value={toPick.length} tone={toPick.length ? "warn" : "good"} />
@@ -85,6 +87,7 @@ export default async function SupplierHome() {
     return (
       <>
         {hello}
+        <QuickActions kind="supplier" role={user.role} />
         <div className="mb-5 grid grid-cols-2 gap-3">
           <Stat label="To load" value={loads.length} tone={loads.length ? "warn" : undefined} />
           <Stat label="On the van" value={outNow.length} />
@@ -116,6 +119,7 @@ export default async function SupplierHome() {
     return (
       <>
         {hello}
+        <QuickActions kind="supplier" role={user.role} />
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label="New — accept" value={fresh.length} tone={late ? "bad" : fresh.length ? "warn" : "good"} sub={late ? `${late} waiting over ${ACCEPT_ALERT_MIN} min` : undefined} />
           <Stat label="Due today" value={dueToday.length} />
@@ -155,6 +159,7 @@ export default async function SupplierHome() {
   return (
     <>
       {hello}
+        <QuickActions kind="supplier" role={user.role} />
         {user.role === "manager" && <MoneyWatchBanner db={db} org={org} now={now} />}
         {user.role === "manager" && !org.logo && <Link href="/s/brand" data-guide="Add your company logo — the assistant fits it to your header" data-guide-p="1" className="lift surface mb-5 flex items-center gap-3 p-4"><span aria-hidden className="text-2xl">✨</span><span className="min-w-0 flex-1"><b className="block">Add your company logo</b><span className="text-sm text-mute">Upload it once — the logo assistant cleans it up and fits it to your header.</span></span><span className="font-semibold text-brand">Add →</span></Link>}
         {toSignOff.length > 0 && <Card title={`📦 Received on site — sign off as delivered (${toSignOff.length})`} className="mb-5"><OrderList hidePrices={!seesMoney(user.role)} rows={toSignOff} base="/s/orders" empty="" /></Card>}

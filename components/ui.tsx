@@ -1,6 +1,24 @@
 import Link from "next/link";
 import type { OrderStatus } from "@/lib/types";
 import { STATUS_LABEL } from "@/lib/engine";
+import { Activity, AlertTriangle, Boxes, CalendarDays, ClipboardList, Contact, Hammer, PackageCheck, PoundSterling, Truck, Users } from "lucide-react";
+
+/** A fitting icon for a stat from its label, so every tile gets the round outlined icon. */
+function iconFor(label: string) {
+  const l = label.toLowerCase();
+  const I = /owed|paid|£|spend|sale|money|invoice|value|cost|profit|vat|price|margin|cis/.test(l) ? PoundSterling
+    : /problem|overdue|late|missing|fix|urgent|out of stock|expired/.test(l) ? AlertTriangle
+    : /deliver|van|road|arriv|lorr|on the way/.test(l) ? Truck
+    : /pick|ready|load/.test(l) ? PackageCheck
+    : /order|enquir|request|quote/.test(l) ? ClipboardList
+    : /due|today|week|day|month|schedule/.test(l) ? CalendarDays
+    : /stock|item|low|reorder|bay/.test(l) ? Boxes
+    : /job|site|roof/.test(l) ? Hammer
+    : /crew|hour|labour|worker|team|staff|clock/.test(l) ? Users
+    : /customer|homeowner|repeat/.test(l) ? Contact
+    : Activity;
+  return <I size={20} strokeWidth={1.8} />;
+}
 
 export function Card({ title, action, children, className = "" }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
@@ -41,13 +59,15 @@ export function Stat({ label, value, sub, tone, href, icon, i = 0 }: { label: st
   const bar = tone === "bad" ? "bg-bad" : tone === "warn" ? "bg-amber-500" : tone === "good" ? "bg-good" : "bg-brand";
   const body = (
     <div className={`surface rise relative h-full overflow-hidden p-4 ${href ? "lift" : ""}`} style={{ "--i": i } as React.CSSProperties}>
-      <span aria-hidden className={`absolute inset-x-0 top-0 h-[3px] ${bar} opacity-80`} />
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">
-        {icon && <span aria-hidden className={`grid size-6 place-items-center rounded-md bg-brand-tint ${color === "text-ink" ? "text-brand" : color}`}>{icon}</span>}
-        <span className="min-w-0 leading-tight">{label}</span>
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-[3px] ${bar} opacity-70`} />
+      <div className="flex items-center gap-3">
+        <span aria-hidden className={`ring-icon size-9 shrink-0 sm:size-12 ${color === "text-ink" ? "text-brand" : color} [&_svg]:size-4 sm:[&_svg]:size-5`}>{icon ?? iconFor(label)}</span>
+        <div className="min-w-0">
+          <div className="text-[12px] font-medium leading-tight text-mute">{label}</div>
+          <div className={`mt-0.5 truncate text-[1.35rem] font-semibold leading-tight tracking-tight tabular sm:text-[1.65rem] ${color}`}>{value}</div>
+        </div>
       </div>
-      <div className={`mt-2 truncate text-3xl font-bold tracking-tight tabular ${color}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-mute">{sub}</div>}
+      {sub && <div className="mt-2 text-xs text-mute">{sub}</div>}
     </div>
   );
   return href ? <Link href={href} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-brand">{body}</Link> : body;
