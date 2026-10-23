@@ -110,7 +110,7 @@ export default async function RooferHome() {
         )}
         <div className="mb-5 grid grid-cols-2 gap-3">
           <Stat label="Arriving today / tomorrow" value={arriving.length} />
-          <Stat label="Needs you" value={action.length} tone={action.length ? "warn" : "good"} />
+          <Stat label="Orders to check" value={action.length} tone={action.length ? "warn" : "good"} />
         </div>
         <Card title="Check in or approve"><OrderList hidePrices={!seesMoney(user.role)} rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>
         <Card title="Coming to site" className="mt-5"><OrderList hidePrices={!seesMoney(user.role)} rows={arriving} base="/r/orders" showRoofer={false} empty="Nothing due today or tomorrow." /></Card>
@@ -143,12 +143,12 @@ export default async function RooferHome() {
       )}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Open orders" value={open.length} href="/r/orders" />
-        <Stat label="Needs you" value={action.length} tone={action.length ? "warn" : "good"} sub="approve swaps, check deliveries" />
+        <Stat label="Orders to check" value={action.length} tone={action.length ? "warn" : "good"} sub="approve swaps, check deliveries" />
         <Stat label="Problems open" value={problems.length} tone={problems.length ? "bad" : "good"} />
         {seesMoney(user.role) ? <Stat label="Spend, 30 days" value={gbp(month.total)} sub={`${month.orders} orders · ${new Set(mine.map((o) => o.supplierId)).size} suppliers`} href="/r/spend" /> : <Stat label="Orders, 30 days" value={month.orders} sub={`${new Set(mine.map((o) => o.supplierId)).size} suppliers`} href="/r/orders" />}
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Needs you"><OrderList hidePrices={!seesMoney(user.role)} rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>
+        <Card title="Orders to check"><OrderList hidePrices={!seesMoney(user.role)} rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>
         <Card title="Arriving today and tomorrow"><OrderList hidePrices={!seesMoney(user.role)} rows={arriving} base="/r/orders" showRoofer={false} empty="Nothing due." /></Card>
         {problems.length > 0 && <Card title="Problems with the supplier"><OrderList hidePrices={!seesMoney(user.role)} rows={problems} base="/r/orders" showRoofer={false} /></Card>}
         <Card title="All open orders" action={<Link href="/r/orders" className={btnGhost}>All orders</Link>}><OrderList hidePrices={!seesMoney(user.role)} rows={open} base="/r/orders" showRoofer={false} empty="No open orders." /></Card>

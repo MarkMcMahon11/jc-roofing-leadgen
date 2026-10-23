@@ -30,28 +30,37 @@ const LEVEL = {
   info: { rail: "bg-slate-400", chip: "bg-slate-100 text-slate-700", label: "FYI" },
 } as const;
 
-/** The "needs attention" list on every dashboard: most urgent first, each row opens the place to fix it. */
+/** The "Needs you" box on every dashboard: one compact row (counts + the most urgent item), closed by default so it
+ *  never takes over the page. Tap it and the full list opens right underneath — most urgent first, each row opens the
+ *  place to fix it. Hard late alerts still pop up separately, so nothing urgent is hidden by closing this. */
 export function Alerts({ alerts }: { alerts: Alert[] }) {
   if (!alerts.length) return null;
   const order = { warning: 0, action: 1, info: 2 } as const;
   const sorted = [...alerts].sort((a, b) => order[a.level] - order[b.level]);
   const count = (l: Alert["level"]) => alerts.filter((a) => a.level === l).length;
+  const top = sorted[0];
   return (
-    <section className="surface mb-5 min-w-0">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge/70 px-4 py-3">
-        <h2 className="text-[15px] font-semibold tracking-tight">Needs attention</h2>
-        <span className="tabular text-sm text-mute">{alerts.length}</span>
-        <span className="ml-auto flex flex-wrap gap-1.5">
-          {(["warning", "action", "info"] as const).filter((l) => count(l)).map((l) => (
-            <span key={l} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${LEVEL[l].chip}`}>{count(l)} {LEVEL[l].label.toLowerCase()}</span>
-          ))}
+    <details className="needs-you surface group/ny mb-5 min-w-0">
+      <summary data-guide="Everything waiting on you — tap to open the list" className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-xl ${LEVEL[top.level].chip}`}><Bell size={17} strokeWidth={2.2} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <b className="text-[15px] tracking-tight">Needs you</b>
+            <span className="tabular text-sm text-mute">{alerts.length}</span>
+            {(["warning", "action", "info"] as const).filter((l) => count(l)).map((l) => (
+              <span key={l} className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${LEVEL[l].chip}`}>{count(l)} {LEVEL[l].label.toLowerCase()}</span>
+            ))}
+          </span>
+          <span className="mt-0.5 block truncate text-sm text-mute group-open/ny:hidden">Most urgent: {clean(top.text)}</span>
         </span>
-      </header>
-      <ul className="divide-y divide-edge/60 py-1">
-        {sorted.slice(0, 12).map((a, i) => {
+        <span className="shrink-0 text-sm font-semibold text-brand"><span className="group-open/ny:hidden">Open</span><span className="hidden group-open/ny:inline">Close</span></span>
+        <ChevronRight aria-hidden size={18} className="shrink-0 text-mute transition-transform group-open/ny:rotate-90" />
+      </summary>
+      <ul className="max-h-[60vh] divide-y divide-edge/60 overflow-y-auto overscroll-contain border-t border-edge/70 py-1">
+        {sorted.map((a, i) => {
           const Icon = iconFor(a);
           return (
-            <li key={i} className="rise" style={{ "--i": i } as React.CSSProperties}>
+            <li key={i}>
               <Link href={a.href} className="group relative flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-brand-tint/50 focus-visible:bg-brand-tint/50 focus-visible:outline-none">
                 <span aria-hidden className={`absolute inset-y-2 left-0 w-[3px] rounded-r-full ${LEVEL[a.level].rail}`} />
                 <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-lg ${LEVEL[a.level].chip}`}><Icon size={16} strokeWidth={2.2} /></span>
@@ -63,7 +72,6 @@ export function Alerts({ alerts }: { alerts: Alert[] }) {
           );
         })}
       </ul>
-      {sorted.length > 12 && <p className="px-4 pb-3 text-xs text-mute">+{sorted.length - 12} more</p>}
-    </section>
+    </details>
   );
 }

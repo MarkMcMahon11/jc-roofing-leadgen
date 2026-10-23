@@ -187,7 +187,7 @@ export default async function SupplierHome() {
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
-          <Card title="Needs attention">
+          <Card title="Orders to check">
             <OrderList hidePrices={!seesMoney(user.role)} rows={rows((o) => orderRow(db, o, now).flags.length > 0 && o.status !== "cancelled" && !(o.status === "delivered" && o.receipt?.allGood))} base="/s/orders" empty="Nothing needs you right now." />
           </Card>
           <Card title="Due today and tomorrow" action={<Link href="/s/orders" className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Order board →</Link>}>
