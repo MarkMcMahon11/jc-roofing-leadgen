@@ -1,3 +1,5 @@
+import { LiquidBackdrop } from "@/components/LiquidBackdrop";
+import { GlassFX } from "@/components/GlassFX";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -41,6 +43,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-dvh antialiased">
+        <LiquidBackdrop />
+        <GlassFX />
         {children}
         <ThemeToggle floating />
         <LegalGate who={who} />

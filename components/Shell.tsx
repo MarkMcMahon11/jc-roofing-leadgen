@@ -65,7 +65,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 text-sm font-bold ring-1 ring-white/25 shadow-inner">{org.short.slice(0, 2).toUpperCase()}</span>
             <span className="min-w-0">
               <span className="block truncate text-[15px] font-semibold leading-tight">{org.name}</span>
-              <span className="block truncate text-xs text-white/80">{["owner", "office", "manager", "platform"].includes(user.role) ? ROLE_LABEL[user.role] : `${user.name} · ${ROLE_LABEL[user.role]}`}</span>
+              <span className="block truncate text-xs text-white/90">{["owner", "office", "manager", "platform"].includes(user.role) ? ROLE_LABEL[user.role] : `${user.name} · ${ROLE_LABEL[user.role]}`}</span>
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-1">

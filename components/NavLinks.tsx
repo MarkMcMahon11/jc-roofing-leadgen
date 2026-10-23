@@ -18,7 +18,7 @@ export function NavLinks({ groups, base }: { groups: NavGroup[]; base: string })
   const hit = (h: string) => (h === base ? path === h : path === h || path.startsWith(h + "/"));
   const best = all.filter(hit).sort((a, b) => b.length - a.length)[0];
   const group = groups.find((g) => g.href === best || g.subs.some((s) => s.href === best));
-  const tab = (on: boolean) => `block border-b-2 px-3 py-2.5 text-sm font-medium ${on ? "border-white text-white" : "border-transparent text-white/75 hover:text-white"}`;
+  const tab = (on: boolean) => `block border-b-2 px-3 py-2.5 text-sm font-medium ${on ? "border-white text-white" : "border-transparent text-white/90 hover:text-white"}`;
   return (
     <>
       <nav ref={nav} aria-label="Main" className="mx-auto max-w-6xl overflow-x-auto px-2 [mask-image:linear-gradient(to_right,black_85%,transparent)] lg:[mask-image:none]">
