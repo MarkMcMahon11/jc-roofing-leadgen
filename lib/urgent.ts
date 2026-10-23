@@ -162,15 +162,33 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
     if (office && o.channel !== "app" && o.status === "submitted")
       out.push({ key: `phone|${o.id}`, href, label, next: "Check the phone order is right", dueAt: Date.parse(o.createdAt) + 60 * MIN, late: `${o.id} was logged from a phone call over an hour ago — check it's right before it's picked` });
   }
+  // Your own shift: clock out by 7pm (or after 10 hours), or — if it was an earlier day — say when you finished
+  if (user.workerId) {
+    for (const t of db.timesheets) {
+      if (t.rooferId !== org.id || t.workerId !== user.workerId || t.clockOut || t.ask) continue;
+      const j = db.jobs.find((x) => x.id === t.jobId);
+      out.push({ key: `clockout|${t.id}`, href: "/r/hours", label: `Your shift · ${j?.ref ?? "job"} since ${hhmm(Date.parse(t.clockIn))}`, next: "Clock out when you finish",
+        dueAt: Math.min(ukAt(t.date, "19:00"), Date.parse(t.clockIn) + 10 * 60 * MIN), late: `You're still clocked in on ${j?.ref ?? "a job"} since ${hhmm(Date.parse(t.clockIn))} (${t.date}) — clock out, or say when you finished so your hours count` });
+    }
+  }
   return out;
 }
 
 /** Tasks as of now: drops enquiries that have lapsed. */
 export function liveTasks(db: Db, user: User, org: Org, now: number) {
   const reqs = new Map(db.serviceRequests.map((r) => [r.id, r]));
-  return tasksFor(db, user, org).filter((t) => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(now);
+  const shifts = new Map(db.timesheets.map((t) => [t.id, t]));
+  return tasksFor(db, user, org).map((t) => {
+    // a shift from an earlier day can't be clocked out any more: they say when they finished instead
+    const s = t.key.startsWith("clockout|") ? shifts.get(t.key.slice(9)) : undefined;
+    if (!s || s.date >= today) return t;
+    const day = new Date(`${s.date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    return { ...t, next: `Say when you finished on ${day}`, late: `You never clocked out on ${day} — say when you finished so those hours count` };
+  }).filter((t) => {
     if (t.key.startsWith("arrive|")) return now - (t.dueAt! - 30 * MIN) < 24 * 60 * MIN || !!t.escalation && now - (t.dueAt! - 90 * MIN) < 24 * 60 * MIN; // a visit over a day ago is stale
     if (t.key.startsWith("quote|")) { const q = reqs.get(t.key.slice(6)); return !!q && !q.chosenAt && now - Date.parse(q.createdAt) < 30 * 86_400_000; } // homeowner never chose: drop it after a month
+    if (t.key.startsWith("clockout|")) return now - (t.dueAt ?? now) < 14 * 86_400_000; // forgotten over 2 weeks ago: the office sorts it
     if (!t.key.startsWith("enq|")) return true;
     const r = reqs.get(t.key.slice(4));
     return !!r && awaitingAnswer(r, now);

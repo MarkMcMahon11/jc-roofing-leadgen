@@ -249,11 +249,11 @@ export function cisMonth(db: Db, rooferId: string, month: string): { rows: CisRo
   const period = cisPeriod(month);
   const rows: CisRow[] = [];
   for (const w of db.workers.filter((x) => x.rooferId === rooferId && x.kind === "subcontractor")) {
-    const ms = db.timesheets.filter((t) => t.workerId === w.id && t.rooferId === rooferId && t.clockOut && t.date >= period.from && t.date <= period.to)
-      .reduce((s, t) => s + Math.max(0, Date.parse(t.clockOut!) - Date.parse(t.clockIn)), 0);
+    const ts = db.timesheets.filter((t) => t.workerId === w.id && t.rooferId === rooferId && t.clockOut && t.date >= period.from && t.date <= period.to);
+    const ms = ts.reduce((s, t) => s + Math.max(0, Date.parse(t.clockOut!) - Date.parse(t.clockIn)), 0);
     if (!ms) continue;
     const hours = r2(ms / 3_600_000);
-    const gross = r2((hours / 8) * w.dayRate);
+    const gross = r2(ts.reduce((s, t) => s + (Math.max(0, Date.parse(t.clockOut!) - Date.parse(t.clockIn)) / 3_600_000 / 8) * (t.rate ?? w.dayRate), 0)); // each shift at the rate it was worked
     const status = w.cis?.status ?? "net30"; // no verification on file → higher rate
     const deduction = cisDeduction(gross, status);
     rows.push({ worker: w, hours, days: r2(hours / 8), gross, rate: CIS_RATE[status], deduction, net: r2(gross - deduction) });

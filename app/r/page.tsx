@@ -25,6 +25,8 @@ import { SitesLowCard } from "@/components/biz/SitesLowCard";
 import { MoneyWatchBanner } from "@/components/biz/MoneyWatchBanner";
 import { DashHero } from "@/components/DashHero";
 import { ROLE_LABEL } from "@/lib/auth-labels";
+import { MyShift } from "@/components/biz/time/MyShift";
+import { hoursWatch, myShiftProps } from "@/lib/biz/hours";
 
 export default async function RooferHome() {
   const { db, org, user } = await requireMe("roofer");
@@ -42,7 +44,8 @@ export default async function RooferHome() {
   try { weather = await weatherAlerts(db, org.id, now); } catch { /* forecast unavailable: skip */ }
   const OWNER_ONLY = /^\/r\/(team|hire|money|profit|timesheets|customers|outbox)/;
   const MONEY_PAGES = /^\/r\/(money|profit|spend|hire|timesheets|team)/;
-  const alerts: Alert[] = [...weather, ...safetyAlerts(db, org.id, now), ...(seesMoney(user.role) ? [...moneyAlerts(db, org.id, now), ...profitAlerts(db, org.id, now)] : [])].filter((a) => (mgr || !OWNER_ONLY.test(a.href)) && (seesMoney(user.role) || !MONEY_PAGES.test(a.href)));
+  const alerts: Alert[] = [...weather, ...safetyAlerts(db, org.id, now), ...(seesMoney(user.role) ? [...moneyAlerts(db, org.id, now), ...profitAlerts(db, org.id, now)] : [])].filter((a) => (mgr || !OWNER_ONLY.test(a.href)) && (seesMoney(user.role) || !MONEY_PAGES.test(a.href)))
+    .concat(canManage(user.role) ? hoursWatch(db, org.id, now).filter((f) => f.level !== "info").map((f) => ({ text: f.text, href: `/r/hours?w=${f.workerId}`, level: f.level })) : []);
   const jobs = jobsOf(db, org.id);
   const onSite = jobs.filter((j) => j.status === "in_progress");
   const weekAhead = jobs.filter((j) => j.status === "booked" && j.startDate && j.startDate <= ymd(now + 7 * DAY));
@@ -80,17 +83,8 @@ export default async function RooferHome() {
     return (
       <>
         {top}
-      <QuickActions kind="roofer" role={user.role} />
+        {user.workerId && <MyShift compact {...myShiftProps(db, org.id, user.workerId, now)} />}
         <QuickActions kind="roofer" role={user.role} />
-        {user.workerId && (
-          <Card title={`My jobs (${myJobs.length})`} className="mb-5">
-            {myJobs.length ? (
-              <ul className="-mx-4 divide-y divide-edge">
-                {myJobs.map((j) => <li key={j.id}><Link href={`/r/jobs/${j.id}`} className="flex min-h-11 flex-wrap items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50"><b>{j.ref}</b>{j.title}<span className="text-mute">· {j.address} · {j.startDate ?? "date tbc"}</span></Link></li>)}
-              </ul>
-            ) : <p className="text-sm text-mute">You&apos;re not on any jobs yet. You&apos;ll get a WhatsApp and a notice here when you are.</p>}
-          </Card>
-        )}
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
         <Alerts alerts={alerts} />
         <SitesLowCard sites={lowSites} canApprove={false} showPrices={false} />
@@ -114,6 +108,15 @@ export default async function RooferHome() {
         </div>
         <Card title="Check in or approve"><OrderList hidePrices={!seesMoney(user.role)} rows={action} base="/r/orders" showRoofer={false} empty="Nothing waiting on you." /></Card>
         <Card title="Coming to site" className="mt-5"><OrderList hidePrices={!seesMoney(user.role)} rows={arriving} base="/r/orders" showRoofer={false} empty="Nothing due today or tomorrow." /></Card>
+        {user.workerId && (
+          <Card title={`My jobs (${myJobs.length})`} className="mt-5">
+            {myJobs.length ? (
+              <ul className="-mx-4 divide-y divide-edge">
+                {myJobs.map((j) => <li key={j.id}><Link href={`/r/jobs/${j.id}`} className="flex min-h-11 flex-wrap items-center gap-2 px-4 py-2 text-sm hover:bg-slate-50"><b>{j.ref}</b>{j.title}<span className="text-mute">· {j.address} · {j.startDate ?? "date tbc"}</span></Link></li>)}
+              </ul>
+            ) : <p className="text-sm text-mute">You&apos;re not on any jobs yet. You&apos;ll get a WhatsApp and a notice here when you are.</p>}
+          </Card>
+        )}
       </>
     );
   }

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { promises as fs } from "fs";
 import path from "path";
 import os from "os";
+import { topUpDemoShifts } from "./biz/demo-shifts";
 import { ensureStaff } from "./biz/staff";
 
 /** Brand colours of the real companies on the network. */
@@ -42,6 +43,8 @@ function withDefaults(d: Db): Db {
   const sol = d.orgs?.find((o) => o.id === "solwaybm"); if (sol && sol.color === "#1e40af") sol.color = "#0e7490"; // keep demo colours distinct from Healeys
   // Demo only, once: named supplier teams and who's on the orders already moving. Real companies add their own staff.
   if (demoMode() && !d.staffNamed) { ensureStaff(d); d.staffNamed = true; }
+  // Demo only: keep sample hours up to yesterday so the hours pages show a real working week (repeatable, ids fixed)
+  if (demoMode()) topUpDemoShifts(d, Date.now());
   return d;
 }
 

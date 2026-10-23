@@ -25,11 +25,18 @@ export const missingClockOut = (t: Timesheet, now: number) => !t.clockOut && t.d
 export const openShift = (db: Db, workerId: string, now: number) =>
   db.timesheets.find((t) => t.workerId === workerId && !t.clockOut && t.date === ymd(now));
 
-/** £ cost of a shift: hours / 8 × the worker's day rate. */
+/** £ day rate for a shift: the rate when it was worked, else the worker's current rate. */
+export const shiftRate = (db: Db, t: Timesheet) => t.rate ?? db.workers.find((x) => x.id === t.workerId)?.dayRate ?? 0;
+
+/** £ cost of a shift: hours / 8 × the day rate it was worked at. */
 export function shiftCost(db: Db, t: Timesheet, now: number): number {
-  const w = db.workers.find((x) => x.id === t.workerId);
-  return w ? (shiftHours(t, now) / 8) * w.dayRate : 0;
+  return (shiftHours(t, now) / 8) * shiftRate(db, t);
 }
+
+/** Does a time range overlap another shift of the same worker (so hours are never paid twice)? */
+export const overlaps = (db: Db, t: Pick<Timesheet, "id" | "workerId" | "rooferId">, a: string, b: string, now: number) =>
+  db.timesheets.some((x) => x.id !== t.id && x.workerId === t.workerId && x.rooferId === t.rooferId &&
+    Date.parse(x.clockIn) < Date.parse(b) && Date.parse(x.clockOut ?? new Date(Math.min(now, Date.parse(x.clockIn) + MAX_SHIFT_HOURS * 3_600_000)).toISOString()) > Date.parse(a));
 
 /** Jobs the crew can clock on to: booked or on site, today's first. */
 export function clockableJobs(db: Db, rooferId: string, now: number): (Job & { today: boolean })[] {

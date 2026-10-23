@@ -5,6 +5,10 @@ import { addDays, missingClockOut, mondayOf, shiftCost, shiftHours, ukHm } from 
 import { clock, dateOnly, gbp, ymd } from "@/lib/format";
 import { Badge, Card, Empty, Stat, Table, btnGhost } from "@/components/ui";
 import { FixShift } from "@/components/biz/time/FixShift";
+import { ActButton } from "@/components/ActButton";
+import { approveAsk } from "@/lib/biz/clock-actions";
+import { hoursWatch, WEEK_LIMIT } from "@/lib/biz/hours";
+import { btnPrimary } from "@/components/ui";
 
 const h1 = (h: number) => (h ? h.toFixed(1) : "–");
 
@@ -29,6 +33,9 @@ export default async function Timesheets({ searchParams }: { searchParams: Promi
   const totalHours = rows.reduce((s, r) => s + r.hours, 0);
   const totalCost = rows.reduce((s, r) => s + r.cost, 0);
   const jobRef = (id: string) => db.jobs.find((j) => j.id === id)?.ref ?? "Job";
+  const watch = hoursWatch(db, org.id, now).filter((f) => !f.key.startsWith("forgot|") && !f.key.startsWith("ask|")); // those two are in "Fix missing clock-outs"
+  const onNow = mine.filter((t) => !t.clockOut && t.date === today);
+  const TONE = { warning: "red", action: "amber", info: "gray" } as const;
   const dayHead = (d: string) => dateOnly(d).split(" ").slice(0, 2).join(" ");
 
   return (
@@ -49,14 +56,25 @@ export default async function Timesheets({ searchParams }: { searchParams: Promi
         <Stat label="Missing clock-outs" value={broken.length} tone={broken.length ? "bad" : "good"} sub={broken.length ? "fix below" : "all good"} />
       </div>
 
+      <Card title="⏱️ Hours assistant" action={<span className="text-sm text-mute">{onNow.length} on the clock now</span>}>
+        <p className="mb-2 text-sm text-mute">Checks every clock-in for you: forgotten clock-outs, late finishes, long shifts, over {WEEK_LIMIT} hours a week, no day off, too little rest, and crew on the wrong job or not clocked in. Tap a name to see their hours{cash ? " and pay" : ""} — the same page they see.</p>
+        {onNow.length > 0 && <p className="mb-2 text-sm"><b>On the clock:</b> {onNow.map((t, i) => <span key={t.id}>{i ? ", " : ""}<Link href={`/r/hours?w=${t.workerId}`} className="font-medium text-brand underline-offset-2 hover:underline">{workerName(db, t.workerId)}</Link> <span className="text-mute">({jobRef(t.jobId)}, since {ukHm(t.clockIn)}{t.self ? "" : ", by the office"})</span></span>)}</p>}
+        {watch.length ? (
+          <ul className="-mx-4 divide-y divide-edge">
+            {watch.map((f) => <li key={f.key}><Link href={`/r/hours?w=${f.workerId}`} className="flex min-h-11 items-center gap-2 px-4 py-2 text-sm hover:bg-brand-tint/40"><Badge tone={TONE[f.level]}>{f.level === "warning" ? "Check" : f.level === "action" ? "To do" : "FYI"}</Badge><span className="min-w-0 flex-1">{f.text}</span></Link></li>)}
+          </ul>
+        ) : <p className="text-sm text-good">All hours look right — nothing to check.</p>}
+      </Card>
+
       {broken.length > 0 && (
         <Card title={`Fix missing clock-outs (${broken.length})`}>
-          <p className="mb-3 text-sm text-mute">These shifts were never clocked out, so they count as 0 hours until fixed.</p>
+          <p className="mb-3 text-sm text-mute">These shifts were never clocked out, so they count as 0 hours until fixed. Workers can send their own finish time from their phone — approve it with one tap.</p>
           <ul className="divide-y divide-edge">
             {broken.slice(0, 30).map((t) => (
               <li key={t.id} className="space-y-1.5 py-3">
-                <p className="text-sm"><b>{workerName(db, t.workerId)}</b> · {dateOnly(t.date)} · {jobRef(t.jobId)}</p>
-                <FixShift id={t.id} inHm={ukHm(t.clockIn)} outHm="" />
+                <p className="text-sm"><b>{workerName(db, t.workerId)}</b> · {dateOnly(t.date)} · {jobRef(t.jobId)}{t.ask && <> · <Badge tone="amber">says they finished at {ukHm(t.ask.out)}</Badge></>}{t.ask?.note && <span className="text-mute"> “{t.ask.note}”</span>}</p>
+                {t.ask && <ActButton action={approveAsk.bind(null, t.id)} className={btnPrimary}>Approve {ukHm(t.ask.out)}</ActButton>}
+                <FixShift id={t.id} inHm={ukHm(t.clockIn)} outHm={t.ask ? ukHm(t.ask.out) : ""} />
               </li>
             ))}
           </ul>
@@ -68,7 +86,7 @@ export default async function Timesheets({ searchParams }: { searchParams: Promi
           <Table head={["Worker", ...days.map(dayHead), "Hours", ...(cash ? ["Cost"] : [])]}>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="px-4 py-2 font-medium">{workerName(db, r.id)} {r.missing && <Badge tone="red">fix</Badge>}</td>
+                <td className="px-4 py-2 font-medium"><Link href={`/r/hours?w=${r.id}`} className="text-brand hover:underline">{workerName(db, r.id)}</Link> {r.missing && <Badge tone="red">fix</Badge>}</td>
                 {r.perDay.map((x, i) => <td key={i} className="px-4 py-2 text-right tabular">{h1(x)}</td>)}
                 <td className="px-4 py-2 text-right font-semibold tabular">{r.hours.toFixed(1)}</td>
                 {cash && <td className="px-4 py-2 text-right tabular">{gbp(r.cost)}</td>}

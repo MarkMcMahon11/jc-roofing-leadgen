@@ -7,6 +7,8 @@ import { clock, ymd } from "@/lib/format";
 import { Badge, Card, Empty, btnPrimary } from "@/components/ui";
 import { ActButton } from "@/components/ActButton";
 import { ClockIn } from "@/components/biz/time/ClockIn";
+import { MyShift } from "@/components/biz/time/MyShift";
+import { myShiftProps } from "@/lib/biz/hours";
 
 const hrs = (h: number) => `${Math.floor(h)}h ${String(Math.round((h % 1) * 60)).padStart(2, "0")}m`;
 
@@ -26,10 +28,15 @@ export default async function ClockPage() {
     <div className="mx-auto max-w-xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Clock in</h1>
-        {canManage(user.role) && <Link href="/r/timesheets" className="inline-flex min-h-10 items-center text-sm font-medium text-brand">Timesheets →</Link>}
+        <div className="flex gap-3">
+          {user.workerId && <Link href="/r/hours" className="inline-flex min-h-10 items-center text-sm font-medium text-brand">My hours & pay →</Link>}
+          {canManage(user.role) && <Link href="/r/timesheets" className="inline-flex min-h-10 items-center text-sm font-medium text-brand">Timesheets →</Link>}
+        </div>
       </div>
 
-      <Card title="Start a shift">
+      {user.workerId && <MyShift {...myShiftProps(db, org.id, user.workerId, now)} />}
+
+      <Card title={user.workerId ? "Clock in someone without the app" : "Start a shift"}>
         {jobs.length && workers.length ? (
           <ClockIn
             jobs={jobs.map((j) => ({ id: j.id, label: `${j.today ? "" : "(not started) "}${j.ref} · ${j.title} · ${customerOf(db, j)?.name ?? j.town}` }))}

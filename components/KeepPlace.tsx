@@ -53,7 +53,7 @@ export function KeepPlace({ tasks, userId }: { tasks: Task[]; userId: string }) 
   if (here) {
     return (
       <div className="border-t border-amber-300 text-sm print:hidden" style={{ background: "#fef3c7", color: "#78350f" }} role="status">
-        <p className="mx-auto max-w-6xl px-4 py-1.5"><b>📌 You&apos;re on this until it&apos;s done:</b> {here.map((t) => t.next).join(" · ")}.<span className="hidden sm:inline"> If you get called away, the app keeps your place and brings you back here.</span></p>
+        <p className="mx-auto max-w-6xl px-4 py-1.5"><b>📌 You&apos;re on this until it&apos;s done:</b> {[...new Set(here.map((t) => t.next))].join(" · ")}.<span className="hidden sm:inline"> If you get called away, the app keeps your place and brings you back here.</span></p>
       </div>
     );
   }
@@ -69,7 +69,7 @@ export function KeepPlace({ tasks, userId }: { tasks: Task[]; userId: string }) 
     <div className="border-t-2 border-amber-400 text-sm print:hidden" style={{ background: "#fde047", color: "#7f1d1d" }} role="alert">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-1.5">
       <span className="font-bold">📌 Unfinished:</span>
-      <span className="min-w-0 basis-full truncate font-semibold sm:basis-auto sm:flex-1 sm:whitespace-normal">{t[0].label} — {t.map((x) => x.next).join(" · ")}{waiting.length > 1 ? ` (+${waiting.length - 1} more)` : ""}</span>
+      <span className="min-w-0 basis-full truncate font-semibold sm:basis-auto sm:flex-1 sm:whitespace-normal">{t[0].label} — {[...new Set(t.map((x) => x.next))].join(" · ")}{waiting.length > 1 ? ` (+${waiting.length - 1} more)` : ""}</span>
       <Link href={h} className="inline-flex min-h-10 items-center rounded-lg px-4 font-bold text-white" style={{ background: "#7f1d1d" }}>Continue →</Link>
       <button type="button" onClick={hide} className="inline-flex min-h-10 items-center rounded-lg px-2 font-semibold underline" title="Hide for 10 minutes">Later (10 min)</button>
       </div>

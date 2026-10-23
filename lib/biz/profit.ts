@@ -3,7 +3,7 @@
 import type { Db, Job, Order } from "../types";
 import { effectiveLines } from "../engine";
 import { materialsCost } from "./common";
-import { missingClockOut, shiftHours } from "./clock";
+import { missingClockOut, shiftHours, shiftRate } from "./clock";
 import { ymd } from "../format";
 
 const DAY = 86_400_000;
@@ -50,11 +50,10 @@ export function labourByWorker(db: Db, job: Job, now: number) {
   const m = new Map<string, { workerId: string; hours: number; cost: number }>();
   for (const t of db.timesheets) {
     if (t.jobId !== job.id || t.rooferId !== job.rooferId) continue;
-    const w = db.workers.find((x) => x.id === t.workerId);
     const h = shiftHours(t, now);
     const r = m.get(t.workerId) ?? { workerId: t.workerId, hours: 0, cost: 0 };
     r.hours += h;
-    r.cost += w ? (h / 8) * w.dayRate : 0;
+    r.cost += (h / 8) * shiftRate(db, t);
     m.set(t.workerId, r);
   }
   return [...m.values()];

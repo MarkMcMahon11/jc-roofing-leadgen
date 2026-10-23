@@ -128,6 +128,7 @@ export type Db = {
   rev: number;
   seededAt: string;
   staffNamed?: boolean; // demo only: supplier teams named and in-flight orders given a picker/driver (done once)
+  shiftsFilledTo?: string; // demo only: sample hours filled up to this date (so a shift the office removes stays removed)
   orgs: Org[];
   users: User[];
   products: Product[];
@@ -224,6 +225,13 @@ export type Timesheet = {
   id: string; rooferId: string; workerId: string; jobId: string; date: string;
   clockIn: string; clockOut?: string; // ISO
   where?: { lat: number; lng: number; accuracy?: number }; // captured on clock-in when the phone allows it
+  outWhere?: { lat: number; lng: number; accuracy?: number }; // captured on clock-out when the phone allows it
+  self?: boolean; // clocked in by the worker on their own phone (not by the office)
+  rate?: number; // £ day rate when the shift was worked (a later pay rise doesn't change past pay)
+  // Forgot to clock out: the worker says when they finished; the owner / office approves it (hours = pay)
+  ask?: { out: string; note?: string; at: string; by: string };
+  // Every change made after the fact — the worker sees who changed their hours, when, and from what
+  changes?: { at: string; by: string; what: string }[];
 };
 
 export type Invoice = {
