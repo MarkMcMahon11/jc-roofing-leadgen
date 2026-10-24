@@ -1,18 +1,19 @@
 "use client";
-// The photo behind the app, in the Priscilla FIIT "Gym 3D" style: suppliers and the system owner work in front of a
-// builders' merchant yard, roofers in front of a roof. Glass panels float over it (styles in globals.css, "Scene").
+// The photo behind the app, in the Priscilla FIIT "Gym 3D" style: suppliers work in front of a lit dormer on a metal
+// roof ("yard"), the system owner in front of a metal roof under a storm sky, roofers in front of a roofer on the
+// rafters. Glass panels float over it (styles in globals.css, "Scene").
 // The camera glides to a different spot of the photo for each section, the photo leans with the mouse (or the
 // phone's tilt where no permission is needed) and drifts a little as you scroll. Homeowners and the start page keep
 // the soft liquid backdrop. Everything stands still for anyone who prefers less motion, and while the tab is hidden.
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-export type Scene = "yard" | "roof";
+export type Scene = "yard" | "roof" | "owner";
 export const sceneFor = (path: string): Scene | null =>
-  /^\/(s|admin)(\/|$)/.test(path) ? "yard" : /^\/r(\/|$)/.test(path) ? "roof" : null;
+  /^\/admin(\/|$)/.test(path) ? "owner" : /^\/s(\/|$)/.test(path) ? "yard" : /^\/r(\/|$)/.test(path) ? "roof" : null;
 
 /** Runs before first paint (layout <head>), so the right look shows straight away. Keep in step with sceneFor. */
-export const SCENE_SCRIPT = `(function(){try{var p=location.pathname;var s=/^\\/(s|admin)(\\/|$)/.test(p)?"yard":/^\\/r(\\/|$)/.test(p)?"roof":"";if(s)document.documentElement.setAttribute("data-scene",s);}catch(e){}})();`;
+export const SCENE_SCRIPT = `(function(){try{var p=location.pathname;var s=/^\\/admin(\\/|$)/.test(p)?"owner":/^\\/s(\\/|$)/.test(p)?"yard":/^\\/r(\\/|$)/.test(p)?"roof":"";if(s)document.documentElement.setAttribute("data-scene",s);}catch(e){}})();`;
 
 const CAMS: Record<string, string> = {
   "": "home", orders: "orders", deliveries: "deliveries", stock: "stock", reorder: "stock", sales: "money", money: "money",
