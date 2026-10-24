@@ -376,7 +376,8 @@ main h1 { font-weight: 600; letter-spacing: -0.02em; }
 :root[data-scene] .liquid-backdrop { display: none; }
 :root[data-scene] body { background: var(--s-base); }
 :root[data-scene="yard"] { --s-img: url(/bg/yard.jpg); --s-pos: 58% 40%; }
-:root[data-scene="roof"] { --s-img: url(/bg/roof.jpg); --s-pos: 42% 30%; }
+:root[data-scene="roof"] { --s-img: url(/bg/roof-tall.jpg); --s-pos: 50% 45%; } /* phones: the photo as taken */
+@media (min-aspect-ratio: 1/1) { :root[data-scene="roof"] { --s-img: url(/bg/roof-wide.jpg); --s-pos: 62% 50%; } } /* laptops: sky extended, roofer right of centre */
 :root[data-scene] {
   --s-base: #dfe4e8;
   --s-haze: linear-gradient(180deg, rgba(238, 241, 244, 0.84) 0%, rgba(238, 241, 244, 0.5) 26%, rgba(238, 241, 244, 0.32) 58%, rgba(238, 241, 244, 0.62) 100%);
@@ -388,6 +389,10 @@ main h1 { font-weight: 600; letter-spacing: -0.02em; }
   --s-panel-sh: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 -12px 22px -16px rgba(15, 23, 42, 0.16) inset, 0 2px 6px rgba(15, 23, 42, 0.05), 0 26px 50px -26px rgba(15, 23, 42, 0.45);
   --s-halo: rgba(238, 241, 244, 0.95);
   --s-glow: 32%; /* how strongly tiles glow: softer by day */
+}
+:root[data-scene="roof"]:not(.dark) { /* a deep blue sky: lighter haze so its colour shows, still pale enough for dark text */
+  --s-base: #b8cbe0;
+  --s-haze: linear-gradient(180deg, rgba(238, 241, 244, 0.72) 0%, rgba(238, 241, 244, 0.38) 26%, rgba(238, 241, 244, 0.2) 58%, rgba(238, 241, 244, 0.5) 100%);
 }
 .dark:root[data-scene] {
   --s-base: #0b1016;
