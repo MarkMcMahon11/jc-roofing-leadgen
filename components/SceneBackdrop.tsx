@@ -1,6 +1,6 @@
 "use client";
-// The photo behind the app, in the Priscilla FIIT "Gym 3D" style: suppliers work in front of a lit dormer on a metal
-// roof ("yard"), the system owner in front of a metal roof under a storm sky, roofers in front of a roofer on the
+// The photo behind the app, in the Priscilla FIIT "Gym 3D" style: suppliers work in front of a metal roof under a storm
+// sky ("yard"), the system owner in front of a lit dormer on a metal roof, roofers in front of a roofer on the
 // rafters. Glass panels float over it (styles in globals.css, "Scene").
 // The camera glides to a different spot of the photo for each section, the photo leans with the mouse (or the
 // phone's tilt where no permission is needed) and drifts a little as you scroll. Homeowners and the start page keep

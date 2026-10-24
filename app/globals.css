@@ -369,15 +369,15 @@ main h1 { font-weight: 600; letter-spacing: -0.02em; }
 .has-rail .rail-on, .has-rail .rail-on:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.08)), var(--co, var(--color-brand)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 0 0 2px color-mix(in srgb, var(--co2, transparent) 70%, transparent), 0 8px 18px -8px color-mix(in srgb, var(--co, var(--color-brand)) 90%, black); }
 
 /* ===================== Scene (Priscilla FIIT "Gym 3D" style): a real photo behind see-through glass =====================
-   Suppliers: a lit dormer on a metal roof. System owner: a metal roof under a storm sky. Roofers: a roofer on the
+   Suppliers: a metal roof under a storm sky. System owner: a lit dormer on a metal roof. Roofers: a roofer on the
    rafters. (components/SceneBackdrop.tsx sets
    <html data-scene>.) Same palette: the photo is only light and depth; company colours tint its light pools.
    Text always sits on tinted glass, or gets a soft halo where it sits straight on the photo, so it reads in both modes. */
 .scene { position: fixed; top: 0; left: 0; right: 0; height: 100lvh; z-index: -1; overflow: hidden; pointer-events: none; }
 :root[data-scene] .liquid-backdrop { display: none; }
 :root[data-scene] body { background: var(--s-base); }
-:root[data-scene="yard"] { --s-img: url(/bg/supplier.jpg); --s-pos: 50% 36%; } /* suppliers: the lit dormer on a metal roof */
-:root[data-scene="owner"] { --s-img: url(/bg/owner.jpg); --s-pos: 55% 40%; } /* system owner: metal roof under a storm sky */
+:root[data-scene="yard"] { --s-img: url(/bg/storm-roof.jpg); --s-pos: 55% 40%; } /* suppliers: metal roof under a storm sky */
+:root[data-scene="owner"] { --s-img: url(/bg/lit-dormer.jpg); --s-pos: 50% 36%; } /* system owner: the lit dormer on a metal roof */
 :root[data-scene="roof"] { --s-img: url(/bg/roof-tall.jpg); --s-pos: 50% 45%; } /* phones: the photo as taken */
 @media (min-aspect-ratio: 1/1) { :root[data-scene="roof"] { --s-img: url(/bg/roof-wide.jpg); --s-pos: 62% 50%; } } /* laptops: sky extended, roofer right of centre */
 :root[data-scene] {
