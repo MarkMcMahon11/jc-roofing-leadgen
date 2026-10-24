@@ -468,3 +468,35 @@ main h1 { font-weight: 600; letter-spacing: -0.02em; }
   :root[data-scene] main > * { animation: none !important; }
   :root[data-scene] .lift:hover { transform: none; }
 }
+
+/* Homeowner front page: the live map pops up once a roofer has accepted */
+.map-pop { animation: map-pop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both; transform-origin: 50% 0; }
+@keyframes map-pop { from { opacity: 0; transform: translateY(-10px) scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .map-pop { animation: none; } }
+
+/* Gold light running round a glass box (homeowner front page: Emergency / A quote) */
+@property --gold-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.gold-glow { position: relative; isolation: isolate; border: 1px solid rgba(255, 255, 255, 0.22); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 14px 30px -18px rgba(0, 0, 0, 0.6); transition: background-color 0.2s, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.gold-glow:hover { transform: translateY(-2px); }
+.gold-glow:active { transform: scale(0.985); }
+.gold-glow:focus-visible { outline: 2px solid #f5d27a; outline-offset: 3px; }
+.gold-glow::before, .gold-glow::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; padding: 2px;
+  background: conic-gradient(from var(--gold-a), rgba(212, 160, 23, 0.18) 0deg, rgba(212, 160, 23, 0.18) 150deg, rgba(212, 160, 23, 0.95) 220deg, #fff6d0 268deg, #f5d27a 290deg, rgba(212, 160, 23, 0.85) 320deg, rgba(212, 160, 23, 0.18) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: gold-run 3.6s linear infinite; }
+.gold-glow::after { inset: -7px; padding: 7px; filter: blur(9px); opacity: 0.95; z-index: -1; } /* the soft reflection around the edge */
+.gold-glow-2::before, .gold-glow-2::after { animation-delay: -1.8s; } /* the two boxes' lights never line up */
+.gold-on::before { padding: 2.5px; } .gold-on::after { opacity: 1; filter: blur(12px); }
+@keyframes gold-run { to { --gold-a: 360deg; } }
+.rl-paused .gold-glow::before, .rl-paused .gold-glow::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .gold-glow::before, .gold-glow::after { animation: none; --gold-a: 270deg; } }
+
+/* Homeowner request: an immersive full-screen flow in the request's own colour; each step slides in */
+.flow-pane { animation: flow-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.flow-quote { background: radial-gradient(900px 420px at 80% -10%, rgba(255, 255, 255, 0.14), transparent 70%), linear-gradient(160deg, #0b4439, #0f5c4d 45%, #0a2f28); }
+.flow-emergency { background: radial-gradient(900px 420px at 80% -10%, rgba(255, 255, 255, 0.12), transparent 70%), linear-gradient(160deg, #7f1d1d, #b42318 45%, #450a0a); }
+.flow-step { animation: flow-step 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes flow-in { from { opacity: 0; transform: scale(1.03); } }
+@keyframes flow-step { from { opacity: 0; transform: perspective(1100px) translate3d(26px, 0, -60px) rotateY(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .flow-pane, .flow-step { animation: none; } }

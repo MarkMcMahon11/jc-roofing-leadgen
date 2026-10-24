@@ -1,9 +1,9 @@
 "use client";
 // Homeowner: emergency or quote → what and where → pick verified roofers (nearest, soonest free crew) → send.
 import { CompanyMark } from "@/components/CompanyMark";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, BadgeCheck, CalendarClock, ClipboardList, HardHat, MapPin, ShieldCheck, Timer } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BadgeCheck, CalendarClock, ClipboardList, HardHat, MapPin, ShieldCheck, Timer } from "lucide-react";
 import type { RooferMatch } from "@/lib/biz/marketplace";
 import { findRoofers, submitRequest } from "@/lib/biz/marketplace-actions";
 import { MAX_REQUEST_PHOTOS } from "@/lib/biz/marketplace";
@@ -13,7 +13,8 @@ type JobOpt = { type: string; label: string; hint: string };
 type Me = { name: string; phone: string; email: string; address: string; town: string } | null;
 const field = "min-h-11 w-full rounded-xl border border-edge bg-card px-3 text-base focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
 
-export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: JobOpt[]; me: Me }) {
+/** `hero` is the green banner's text and chips: step 1 (emergency or quote) sits on the banner itself. */
+export function FindFlow({ towns, jobTypes, me, hero }: { towns: string[]; jobTypes: JobOpt[]; me: Me; hero?: React.ReactNode }) {
   const router = useRouter();
   const [kind, setKind] = useState<"emergency" | "quote" | null>(null);
   const [jobType, setJobType] = useState("");
@@ -29,6 +30,27 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
   const max = 3;
+  // The request is an immersive full-screen flow: choosing Emergency / A quote opens step 2 straight away, one step at a
+  // time (job & place → roofers → your details), with the phone's back button going back a step.
+  const [stage, setStage] = useState<1 | 2 | 3 | 4>(1);
+  const pane = useRef<HTMLDivElement>(null);
+  const go = (n: 1 | 2 | 3 | 4) => {
+    if (n > stage) history.pushState({ rlStep: n }, "");
+    setStage(n);
+  };
+  useEffect(() => {
+    const back = (e: PopStateEvent) => setStage((e.state?.rlStep as 1 | 2 | 3 | 4) ?? 1);
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, []);
+  useEffect(() => {
+    pane.current?.scrollTo({ top: 0 });
+    if (stage === 1) return;
+    const was = document.body.style.overflow;
+    document.body.style.overflow = "hidden"; // the page behind stays still
+    return () => { document.body.style.overflow = was; };
+  }, [stage]);
+  const backStep = () => (stage > 1 ? history.back() : undefined);
 
   const search = () => start(async () => {
     setErr("");
@@ -36,7 +58,7 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
     const m = await findRoofers(town, kind);
     setMatches(m);
     setPicked([]); // the homeowner chooses; the best matches are only highlighted
-    setTimeout(() => document.getElementById("roofers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    go(3);
   });
   const send = () => start(async () => {
     setErr("");
@@ -56,23 +78,39 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
 
   return (
     <div className="space-y-5">
-      {/* Step 1 */}
-      <section className="surface rise p-4 sm:p-5">
-        <h2 className="text-lg font-bold tracking-tight">1. What do you need?</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      {/* Step 1, on the green banner: two glass boxes with a gold light running round their edges */}
+      <section className="hero rise px-5 py-6 sm:px-8 sm:py-8">
+        {hero}
+        <h2 className="relative z-[1] mt-6 text-lg font-bold tracking-tight text-white">1. What do you need?</h2>
+        <div className="relative z-[1] mt-3 grid gap-3 sm:grid-cols-2">
           {([["emergency", "Emergency", "Leak, storm damage or something unsafe — the nearest roofer with a free crew comes out first.", AlertTriangle], ["quote", "A quote", "Book a survey with up to 3 verified local roofers and compare their quotes.", ClipboardList]] as const).map(([k, title, text, Icon]) => (
-            <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k} aria-label={`${title}: ${text}`}
-              className={`lift flex items-start gap-3 rounded-2xl border p-4 text-left ${kind === k ? (k === "emergency" ? "border-red-400 bg-bad-tint/60 ring-2 ring-red-300/60" : "border-brand bg-brand-tint ring-2 ring-brand/30") : "border-edge bg-card"}`}>
-              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${k === "emergency" ? "bg-bad-tint text-bad" : "bg-brand-tint text-brand"}`}><Icon size={20} aria-hidden /></span>
-              <span><b className="block text-base">{title}</b><span className="text-sm text-mute">{text}</span></span>
+            <button key={k} type="button" onClick={() => { setKind(k); go(2); }} aria-pressed={kind === k} aria-label={`${title}: ${text}`}
+              className={`gold-glow ${k === "quote" ? "gold-glow-2" : ""} flex items-start gap-3 rounded-2xl p-4 text-left text-white ${kind === k ? (k === "emergency" ? "gold-on bg-red-600/45" : "gold-on bg-white/20") : "bg-black/25 hover:bg-black/35"}`}>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${k === "emergency" ? "bg-red-500/90 text-white" : "bg-white/90 text-brand"}`}><Icon size={20} aria-hidden /></span>
+              <span><b className="block text-base">{title}</b><span className="text-sm text-white/85">{text}</span></span>
             </button>
           ))}
         </div>
       </section>
 
-      {/* Step 2 */}
-      <section className="surface rise p-4 sm:p-5" style={{ "--i": 1 } as React.CSSProperties}>
-        <h2 className="text-lg font-bold tracking-tight">2. The job and where it is</h2>
+      {stage > 1 && kind && (
+      <div ref={pane} className={`flow-pane fixed inset-0 z-[52] overflow-y-auto overscroll-contain ${kind === "emergency" ? "flow-emergency" : "flow-quote"}`} role="dialog" aria-modal="true" aria-label={kind === "emergency" ? "Emergency request" : "Quote request"}>
+        <div className="sticky top-0 z-10 border-b border-white/15 bg-black/20 backdrop-blur-md">
+          <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 text-white">
+            <button type="button" onClick={backStep} className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 hover:bg-white/25" aria-label="Back"><ArrowLeft size={20} aria-hidden /></button>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">{kind === "emergency" ? "Emergency request" : "Quote request"} · step {stage - 1} of 3</p>
+              <p className="truncate text-base font-bold">{stage === 2 ? "The job and where it is" : stage === 3 ? "Choose your roofers" : "Your details"}</p>
+            </div>
+          </div>
+          <div className="mx-auto flex max-w-3xl gap-1.5 px-4 pb-3" aria-hidden>
+            {[2, 3, 4].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${n <= stage ? "bg-[#f5d27a]" : "bg-white/20"}`} />)}
+          </div>
+        </div>
+        <div key={stage} className="flow-step mx-auto max-w-3xl space-y-5 px-4 pb-28 pt-5">
+      {stage === 2 && (
+      <section className="surface p-4 sm:p-5">
+        <h2 className="sr-only">The job and where it is</h2>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {jobTypes.map((j) => (
             <button key={j.type} type="button" onClick={() => setJobType(j.type)} aria-pressed={jobType === j.type}
@@ -95,13 +133,14 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
         <button type="button" data-guide={!kind ? "Start with step 1: is it an emergency or a quote?" : !jobType ? "Pick the type of job" : !town ? "Choose your town" : "Tap “Show verified roofers near me”"} data-guide-p="2" disabled={pending} onClick={search} className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-white disabled:opacity-60 sm:w-auto">
           <MapPin size={18} aria-hidden />{pending && !matches ? "Finding roofers…" : "Show verified roofers near me"}
         </button>
-        {err && !matches && <p className="mt-2 text-sm font-semibold text-bad">{err}</p>}
+        {err && <p className="mt-2 text-sm font-semibold text-bad">{err}</p>}
       </section>
+      )}
 
       {/* Step 3 */}
-      {matches && (
-        <section id="roofers" className="surface rise scroll-mt-24 p-4 sm:p-5">
-          <h2 className="text-lg font-bold tracking-tight">3. Choose your roofers</h2>
+      {stage === 3 && matches && (
+        <section id="roofers" className="surface p-4 sm:p-5">
+          <h2 className="sr-only">Choose your roofers</h2>
           <p className="mt-1 text-sm text-mute">{kind === "emergency" ? "Sorted by who can get a crew to you soonest. The first to accept comes out; the others are told it's taken." : "Sorted by distance, availability and track record. Pick up to 3 — each books a free survey and quotes."}</p>
           {matches.length ? (
             <ul className="mt-3 space-y-2.5">
@@ -134,13 +173,14 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
             </ul>
           ) : <p className="mt-3 text-sm text-mute">No verified roofers cover {town} yet. Try a nearby town.</p>}
           <p className={`mt-2 text-sm ${picked.length ? "text-mute" : "font-semibold text-brand"}`}>{picked.length ? `${picked.length} of up to ${max} chosen.` : `Tap the roofers you'd like — up to ${max}. The highlighted ones are our best matches.`}</p>
+          {matches.length > 0 && <button type="button" disabled={!picked.length} onClick={() => go(4)} className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-4 text-base font-semibold text-white disabled:opacity-60 sm:w-auto">{picked.length ? "Next: your details →" : "Choose at least one roofer"}</button>}
         </section>
       )}
 
       {/* Step 4 */}
-      {matches && matches.length > 0 && (
-        <section className="surface rise p-4 sm:p-5">
-          <h2 className="text-lg font-bold tracking-tight">4. Your details</h2>
+      {stage === 4 && matches && matches.length > 0 && (
+        <section className="surface p-4 sm:p-5">
+          <h2 className="sr-only">Your details</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <label className="text-sm font-semibold">Name<input value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} autoComplete="name" className={`${field} mt-1`} /></label>
             <label className="text-sm font-semibold">Phone<input value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} type="tel" autoComplete="tel" className={`${field} mt-1`} /></label>
@@ -157,6 +197,9 @@ export function FindFlow({ towns, jobTypes, me }: { towns: string[]; jobTypes: J
           </button>
           <p className="mt-2 text-xs text-mute">Free for you. Your details only go to the roofers you chose.</p>
         </section>
+      )}
+        </div>
+      </div>
       )}
     </div>
   );

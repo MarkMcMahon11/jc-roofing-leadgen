@@ -10,7 +10,7 @@ import { Factory, ShieldCheck, Truck } from "lucide-react";
 import { findMe } from "@/lib/biz/homeowner";
 import { HomeShell } from "@/components/HomeShell";
 import { DeleteMe, ProfileForm } from "@/components/home/ProfileForm";
-import { homeLive, projectSteps, rooferPhases } from "@/lib/biz/hometrack";
+import { hasRoofer, homeLive, projectSteps, rooferPhases } from "@/lib/biz/hometrack";
 import { RooferLiveStatus } from "@/components/home/RooferLiveStatus";
 import { ProjectBar } from "@/components/home/ProjectBar";
 import { HomeTracker } from "@/components/home/HomeTracker";
@@ -55,7 +55,7 @@ export default async function Me() {
           <li><Link href="/find" className="hero-chip inline-flex min-h-11 items-center rounded-full px-4">+ New request</Link></li>
         </ul>
       </section>
-      {live && (
+      {hasRoofer(live) && (
         <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 1 } as React.CSSProperties}>
           <h2 className="flex items-center gap-2 text-lg font-bold"><span className="live-dot" aria-hidden />Live — who&apos;s on the way</h2>
           <p className="mb-3 mt-0.5 text-sm text-mute">Your roofing crew and material deliveries heading to your home. Updates by itself.</p>

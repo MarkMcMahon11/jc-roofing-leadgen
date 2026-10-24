@@ -10,7 +10,7 @@ import { CHOICE_GROUPS, groupsForJob } from "@/lib/biz/homechoices";
 import { findMe } from "@/lib/biz/homeowner";
 import { HomeShell } from "@/components/HomeShell";
 import { AutoRefresh, CancelRequest } from "@/components/home/RequestControls";
-import { homeLive, projectSteps, rooferPhases } from "@/lib/biz/hometrack";
+import { hasRoofer, homeLive, projectSteps, rooferPhases } from "@/lib/biz/hometrack";
 import { RooferLiveStatus } from "@/components/home/RooferLiveStatus";
 import { ProjectBar } from "@/components/home/ProjectBar";
 import { HomeTracker } from "@/components/home/HomeTracker";
@@ -97,7 +97,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
           <div className="mt-2"><QuoteCompare token={req.token} cards={cmp.cards} waiting={cmp.waiting} chosen={!!chosenBy} /></div>
         </section>
       )}
-      {live && (
+      {hasRoofer(live) && (
         <section className="surface rise mb-5 p-4 sm:p-5">
           <h2 className="flex items-center gap-2 text-lg font-bold"><span className="live-dot" aria-hidden />Live map</h2>
           <p className="mb-3 mt-0.5 text-sm text-mute">{req.kind === "emergency" ? "Your roofer's crew on the way to you — " : ""}crew visits and material deliveries for this job.</p>

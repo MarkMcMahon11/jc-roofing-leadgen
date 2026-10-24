@@ -104,7 +104,7 @@ export function HomeTracker({ live, serverNow }: { live: HomeLive; serverNow: nu
   }, []);
 
   // Routes and fitting the view when the data changes
-  const dataKey = `${crews.map((c) => c.id).join(",")}|${vans.map((d) => d.id + d.status).join(",")}`;
+  const dataKey = `${crews.map((c) => c.id).join(",")}|${vans.map((d) => d.id + d.status).join(",")}|${live.booked.map((b) => b.id).join(",")}`;
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
@@ -113,7 +113,7 @@ export function HomeTracker({ live, serverNow }: { live: HomeLive; serverNow: nu
       ...vans.filter((d) => d.status === "dispatched").map((d) => ({ type: "Feature" as const, properties: { color: d.supplier.color }, geometry: { type: "LineString" as const, coordinates: d.route } })),
     ];
     (map.getSource("routes") as GeoJSONSource).setData({ type: "FeatureCollection", features });
-    const pts = [live.home, ...features.flatMap((f) => f.geometry.coordinates)];
+    const pts = [live.home, ...features.flatMap((f) => f.geometry.coordinates), ...live.booked.map((b) => b.from)];
     if (pts.length > 1) {
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
       map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 50, maxZoom: 12, duration: 0 });
@@ -129,6 +129,7 @@ export function HomeTracker({ live, serverNow }: { live: HomeLive; serverNow: nu
     {
       const want = new Map<string, { pos: [number, number]; icon: string; color: string; title: string }>();
       for (const c of crews) { const w = crewWhere(c, now); if (w.stage < 2) want.set(`c${c.id}`, { pos: w.pos, icon: "🛠️", color: c.color, title: `${c.roofer} crew — ${w.label}` }); }
+      for (const b of live.booked) if (!crews.some((c) => c.id === b.id)) want.set(`b${b.id}`, { pos: b.from, icon: "🏢", color: b.color, title: `${b.roofer} — at their base in ${b.fromTown}` });
       for (const d of vans) { const w = whereIs(d, now); if (w.pos && d.status === "dispatched") want.set(`d${d.id}`, { pos: w.pos, icon: "🚚", color: d.supplier.color, title: `Materials from ${d.supplier.name} — ${w.label}` }); }
       for (const [k, m] of marks.current) if (!want.has(k)) { m.remove(); marks.current.delete(k); }
       for (const [k, v] of want) {
@@ -160,12 +161,19 @@ export function HomeTracker({ live, serverNow }: { live: HomeLive; serverNow: nu
     return runFx(map, () => fxTrips.current, () => marks.current);
   }, [ready]);
 
-  const nothing = !crews.length && !vans.length;
+  const nothing = !crews.length && !vans.length && !live.booked.length;
+  const whenUK = (t: number) => new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
   return (
     <div>
       <div ref={box} className="h-64 w-full overflow-hidden rounded-2xl ring-1 ring-edge sm:h-80 max-sm:[&_.maplibregl-ctrl-attrib]:text-[9px] max-sm:[&_.maplibregl-ctrl-attrib]:!p-0.5" role="img" aria-label="Map of your home, the roofing crew and material deliveries" />
       {nothing && <p className="mt-2 text-sm text-mute">Nothing on the road to you right now. When a crew is coming out or materials are on the way, you&apos;ll see them move here.</p>}
       <ul className="mt-3 space-y-3">
+        {live.booked.filter((b) => !crews.some((c) => c.id === b.id)).map((b) => (
+          <li key={`b${b.id}`} className="rounded-2xl border border-edge p-3">
+            <p className="flex flex-wrap items-center gap-2 text-sm"><span aria-hidden className="grid size-7 place-items-center rounded-lg text-white" style={{ background: b.color }}>🏢</span><b>{b.roofer}</b><span className="rounded-full bg-good-tint px-2 py-0.5 text-xs font-bold text-good">Accepted</span>{b.phone && <a href={`tel:${b.phone.replace(/\s/g, "")}`} className="ml-auto inline-flex min-h-10 items-center font-semibold text-brand">📞 Call</a>}</p>
+            <p className="mt-1 text-sm text-mute">{b.reason}{b.when ? ` · ${whenUK(b.when)}` : ""} · based in {b.fromTown}. On the day you&apos;ll see the crew set off and move towards your home here.</p>
+          </li>
+        ))}
         {crews.map((c) => (
           <li key={c.id} className="rounded-2xl border border-edge p-3">
             <p className="mb-2 flex flex-wrap items-center gap-2 text-sm"><span aria-hidden className="grid size-7 place-items-center rounded-lg text-white" style={{ background: c.color }}>🛠️</span><b>{c.roofer}</b><span className="text-mute">{c.reason}</span>{c.phone && <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="ml-auto inline-flex min-h-10 items-center font-semibold text-brand">📞 Call</a>}</p>

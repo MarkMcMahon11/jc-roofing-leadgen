@@ -17,7 +17,11 @@ export type CrewTrip = {
   route: [number, number][]; miles: number; minutes: number;
   arriveAt: number; arrivedAt?: number; // planned arrival; actual = first crew clock-in on the job that day
 };
-export type HomeLive = { home: [number, number]; crews: CrewTrip[]; deliveries: TrackedDelivery[] };
+/** A roofer who has accepted the homeowner's request but isn't on the road yet: shown at their base on the map. */
+export type BookedRoofer = { id: string; roofer: string; color: string; phone: string; from: [number, number]; fromTown: string; reason: string; when?: number };
+export type HomeLive = { home: [number, number]; crews: CrewTrip[]; deliveries: TrackedDelivery[]; booked: BookedRoofer[] };
+/** Is there anything to track yet? Only once a roofer has accepted (before that the map stays hidden). */
+export const hasRoofer = (live: HomeLive | null | undefined): live is HomeLive => !!live && (live.crews.length + live.booked.length + live.deliveries.length > 0);
 
 const HOUR = 3_600_000;
 
@@ -70,9 +74,10 @@ export async function homeLive(db: Db, homeownerId: string, now: number, onlyReq
   const home: [number, number] = [homeP.lng, homeP.lat];
   const today = ymd(now);
   const crews: CrewTrip[] = [];
+  const booked: BookedRoofer[] = [];
   const jobs: Job[] = [];
   for (const r of reqs) {
-    for (const o of r.offers.filter((x) => x.status === "accepted" && x.jobId)) {
+    for (const o of r.offers.filter((x) => x.status === "accepted" && x.jobId && x.outcome !== "not_chosen")) { // a quote the homeowner turned down drops off
       const job = db.jobs.find((j) => j.id === o.jobId);
       if (!job || job.status === "cancelled") continue;
       jobs.push(job);
@@ -82,9 +87,13 @@ export async function homeLive(db: Db, homeownerId: string, now: number, onlyReq
       let arriveAt: number | undefined, reason = "";
       if (o.visitAt && ymd(Date.parse(o.visitAt)) === today) { arriveAt = Date.parse(o.visitAt); reason = r.kind === "emergency" ? "Emergency call-out" : "Survey visit"; }
       else if (job.startDate === today && job.status === "booked") { arriveAt = ukAt(today, "08:00"); reason = "Work starts today"; }
-      if (arriveAt == null) continue;
+      const from0 = placeOf(roofer.town, roofer.id);
+      const later = o.visitAt && Date.parse(o.visitAt) > now ? Date.parse(o.visitAt) : job.startDate && job.startDate > today ? ukAt(job.startDate, "08:00") : undefined;
+      const atBase: BookedRoofer = { id: job.id, roofer: roofer.name.replace(" (demo)", ""), color: roofer.color, phone: roofer.phone ?? "", from: [from0.lng, from0.lat], fromTown: roofer.town,
+        reason: r.kind === "emergency" ? "Emergency call-out" : o.visitAt && !job.startDate ? "Survey visit" : job.status === "in_progress" ? "Work in progress" : "Roof work", when: later };
+      if (arriveAt == null) { booked.push(atBase); continue; }
       const clockIn = [...db.timesheets.filter((t) => t.jobId === job.id && t.date === today).map((t) => Date.parse(t.clockIn)), ...(job.callout?.arrivedAt ? [Date.parse(job.callout.arrivedAt)] : [])].sort()[0];
-      if (!clockIn && now > arriveAt + 6 * HOUR) continue; // stale
+      if (!clockIn && now > arriveAt + 6 * HOUR) { booked.push(atBase); continue; } // stale trip: show them at base
       const from = placeOf(roofer.town, roofer.id);
       const rt = await route([from.lng, from.lat], home);
       crews.push({ id: job.id, roofer: roofer.name.replace(" (demo)", ""), color: roofer.color, phone: roofer.phone ?? "", reason, from: [from.lng, from.lat], fromTown: roofer.town, home, route: rt.coords, miles: rt.miles, minutes: rt.minutes, arriveAt, arrivedAt: clockIn });
@@ -94,7 +103,7 @@ export async function homeLive(db: Db, homeownerId: string, now: number, onlyReq
   const orderIds = new Set(db.orders.filter((o) => o.jobId && jobIds.has(o.jobId) && o.fulfilment === "delivery").map((o) => o.id));
   const deliveries = (orderIds.size ? await trackedDeliveries(db, { orderIds }, now) : [])
     .map((d) => ({ ...d, driver: undefined, receivedBy: undefined, site: home, route: d.route.length ? [...d.route.slice(0, -1), home] : d.route })); // end the line at the home pin (staff names stay private)
-  return { home, crews, deliveries };
+  return { home, crews, deliveries, booked };
 }
 
 export type HomeEvent = { key: string; at: number; until?: number; icon: string; title: string; text: string; href: string }; // until: stop popping up after this (news that would be out of date)
