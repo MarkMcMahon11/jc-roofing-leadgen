@@ -1,5 +1,6 @@
 import { LiquidBackdrop } from "@/components/LiquidBackdrop";
 import { GlassFX } from "@/components/GlassFX";
+import { SceneBackdrop, SCENE_SCRIPT } from "@/components/SceneBackdrop";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -40,10 +41,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en-GB" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + SCENE_SCRIPT }} />
       </head>
       <body className="min-h-dvh antialiased">
         <LiquidBackdrop />
+        <SceneBackdrop />
         <GlassFX />
         {children}
         <ThemeToggle floating />

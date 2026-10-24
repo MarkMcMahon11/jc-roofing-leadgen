@@ -58,7 +58,7 @@ export function Stat({ label, value, sub, tone, href, icon, i = 0 }: { label: st
   const color = tone === "bad" ? "text-bad" : tone === "warn" ? "text-warn" : tone === "good" ? "text-good" : "text-ink";
   const bar = tone === "bad" ? "bg-bad" : tone === "warn" ? "bg-amber-500" : tone === "good" ? "bg-good" : "bg-brand";
   const body = (
-    <div className={`surface rise relative h-full overflow-hidden p-4 ${href ? "lift" : ""}`} style={{ "--i": i } as React.CSSProperties}>
+    <div className={`surface stat-tile rise relative h-full overflow-hidden p-4 ${href ? "lift" : ""}`} style={{ "--i": i, "--tile-glow": tone === "bad" ? "var(--color-bad)" : tone === "warn" ? "#f59e0b" : tone === "good" ? "var(--color-good)" : "var(--co, var(--color-brand))" } as React.CSSProperties}>
       <span aria-hidden className={`absolute inset-x-0 top-0 h-[3px] ${bar} opacity-70`} />
       <div className="flex items-center gap-3">
         <span aria-hidden className={`ring-icon size-9 shrink-0 sm:size-12 ${color === "text-ink" ? "text-brand" : color} [&_svg]:size-4 sm:[&_svg]:size-5`}>{icon ?? iconFor(label)}</span>

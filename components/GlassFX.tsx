@@ -22,6 +22,10 @@ export function GlassFX() {
       if (el && r) {
         el.style.setProperty("--mx", `${x - r.left}px`);
         el.style.setProperty("--my", `${y - r.top}px`);
+        // tilt toward the pointer, gently: bigger cards tilt less (used by the scene look)
+        const k = Math.min(1, 220 / Math.max(r.width, r.height));
+        el.style.setProperty("--rx", `${(((y - r.top) / r.height - 0.5) * -6 * k).toFixed(2)}deg`);
+        el.style.setProperty("--ry", `${(((x - r.left) / r.width - 0.5) * 6 * k).toFixed(2)}deg`);
         el.classList.add("glow-on");
       }
       last = el;

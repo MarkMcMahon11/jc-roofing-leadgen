@@ -244,7 +244,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .lift { position: relative; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.25s ease; }
 .lift:hover { transform: translateY(-3px) scale(1.005); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 26px 50px -24px color-mix(in srgb, var(--color-brand) 45%, rgba(15, 23, 42, 0.5)); }
 .lift:active { transform: translateY(-1px) scale(0.995); transition-duration: 0.08s; }
-.dark .dark .dark 
 .lift::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
   background: radial-gradient(240px circle at var(--mx) var(--my), color-mix(in srgb, var(--color-brand) 12%, transparent), transparent 65%);
@@ -368,3 +367,97 @@ main h1 { font-weight: 600; letter-spacing: -0.02em; }
   background-repeat: repeat, repeat, no-repeat;
 }
 .has-rail .rail-on, .has-rail .rail-on:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.08)), var(--co, var(--color-brand)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 0 0 2px color-mix(in srgb, var(--co2, transparent) 70%, transparent), 0 8px 18px -8px color-mix(in srgb, var(--co, var(--color-brand)) 90%, black); }
+
+/* ===================== Scene (Priscilla FIIT "Gym 3D" style): a real photo behind see-through glass =====================
+   Suppliers and the system owner: a builders' merchant yard. Roofers: a roof. (components/SceneBackdrop.tsx sets
+   <html data-scene>.) Same palette: the photo is only light and depth; company colours tint its light pools.
+   Text always sits on tinted glass, or gets a soft halo where it sits straight on the photo, so it reads in both modes. */
+.scene { position: fixed; top: 0; left: 0; right: 0; height: 100lvh; z-index: -1; overflow: hidden; pointer-events: none; }
+:root[data-scene] .liquid-backdrop { display: none; }
+:root[data-scene] body { background: var(--s-base); }
+:root[data-scene="yard"] { --s-img: url(/bg/yard.jpg); --s-pos: 58% 40%; }
+:root[data-scene="roof"] { --s-img: url(/bg/roof.jpg); --s-pos: 42% 30%; }
+:root[data-scene] {
+  --s-base: #dfe4e8;
+  --s-haze: linear-gradient(180deg, rgba(238, 241, 244, 0.84) 0%, rgba(238, 241, 244, 0.5) 26%, rgba(238, 241, 244, 0.32) 58%, rgba(238, 241, 244, 0.62) 100%);
+  --s-pool: color-mix(in srgb, var(--co, var(--color-brand)) 26%, transparent);
+  --s-pool-2: color-mix(in srgb, var(--co2, #38bdf8) 16%, transparent);
+  --s-panel: linear-gradient(160deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.5));
+  --s-edge: rgba(255, 255, 255, 0.85);
+  --s-blur: blur(20px) saturate(1.5);
+  --s-panel-sh: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 -12px 22px -16px rgba(15, 23, 42, 0.16) inset, 0 2px 6px rgba(15, 23, 42, 0.05), 0 26px 50px -26px rgba(15, 23, 42, 0.45);
+  --s-halo: rgba(238, 241, 244, 0.95);
+  --s-glow: 32%; /* how strongly tiles glow: softer by day */
+}
+.dark:root[data-scene] {
+  --s-base: #0b1016;
+  --s-haze: linear-gradient(180deg, rgba(9, 13, 19, 0.94) 0%, rgba(9, 13, 19, 0.7) 8%, rgba(9, 13, 19, 0.5) 32%, rgba(9, 13, 19, 0.46) 62%, rgba(9, 13, 19, 0.82) 100%);
+  --s-pool: color-mix(in srgb, var(--co, var(--color-brand)) 30%, transparent);
+  --s-pool-2: color-mix(in srgb, var(--co2, #0d9488) 20%, transparent);
+  --s-panel: linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025)), linear-gradient(rgba(14, 19, 26, 0.66), rgba(14, 19, 26, 0.66));
+  --s-edge: rgba(255, 255, 255, 0.14);
+  --s-panel-sh: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 -14px 24px -18px rgba(0, 0, 0, 0.5) inset, 0 30px 60px -26px rgba(0, 0, 0, 0.85);
+  --s-halo: rgba(9, 13, 19, 0.92);
+  --s-glow: 55%;
+}
+/* The camera: each section looks at a different part of the photo and glides there when you move */
+.scene-cam { position: absolute; inset: -9%; transition: transform 1.3s cubic-bezier(0.6, 0.04, 0.2, 1); will-change: transform; }
+.scene-img { position: absolute; inset: 0; will-change: transform;
+  background: radial-gradient(42% 30% at 12% 80%, var(--s-pool), transparent 70%), radial-gradient(34% 26% at 90% 22%, var(--s-pool-2), transparent 70%), var(--s-img) var(--s-pos) / cover no-repeat; }
+.scene-haze { position: absolute; inset: 0; background: var(--s-haze); }
+@supports (animation-timeline: scroll()) {
+  .scene-img { animation: s-parallax linear both; animation-timeline: scroll(root); animation-range: 0px 1800px; }
+}
+@keyframes s-parallax { to { translate: 0 -40px; scale: 1.06; } }
+.scene[data-cam="orders"] .scene-cam { transform: translate3d(4.5%, 0.5%, 0) scale(1.1); }
+.scene[data-cam="deliveries"] .scene-cam { transform: translate3d(-4.5%, 0.5%, 0) scale(1.1); }
+.scene[data-cam="stock"] .scene-cam { transform: translate3d(0, 2.5%, 0) scale(1.2); }
+.scene[data-cam="money"] .scene-cam { transform: translate3d(3%, -1.5%, 0) scale(1.04); }
+.scene[data-cam="jobs"] .scene-cam { transform: translate3d(-3%, 2%, 0) scale(1.14); }
+.scene[data-cam="crew"] .scene-cam { transform: translate3d(2.5%, 3%, 0) scale(1.18); }
+.scene[data-cam="other"] .scene-cam { transform: translate3d(-2%, -1%, 0) scale(1.05); }
+.rl-paused .scene-img { animation-play-state: paused; }
+
+:root[data-scene] {
+  /* The big page frame is clear glass (no blur of its own, so cards don't blur twice) */
+  & .app-frame { background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)); border-color: rgba(255, 255, 255, 0.6); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 40px 80px -40px rgba(15, 23, 42, 0.3); }
+  &.dark .app-frame { background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01)); border-color: rgba(255, 255, 255, 0.12); }
+  /* Frosted glass panels: the photo blurred behind, a light edge and a bright top highlight */
+  & .surface { background: var(--s-panel); border-color: var(--s-edge); box-shadow: var(--s-panel-sh); }
+  /* the blur lives on a layer behind the panel (not the panel itself), so pop-ups inside a card still cover the screen;
+     clickable cards share that layer with their pointer glow */
+  & .surface::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 1; background: none; -webkit-backdrop-filter: var(--s-blur); backdrop-filter: var(--s-blur); }
+  & .surface.lift.glow-on::before { background: radial-gradient(240px circle at var(--mx) var(--my), color-mix(in srgb, var(--co, var(--color-brand)) 14%, transparent), transparent 65%); }
+  & .surface .surface { background: color-mix(in srgb, var(--color-card) 46%, transparent); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset; }
+  & .surface .surface::before { -webkit-backdrop-filter: none; backdrop-filter: none; } /* one blur layer only */
+  &.dark .surface .surface { background: rgba(255, 255, 255, 0.04); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset; }
+  /* Stat tiles: edged and haloed in their own colour (company colour, or red / amber / green by meaning) */
+  & .stat-tile { border-color: color-mix(in srgb, var(--tile-glow) 42%, var(--s-edge));
+    box-shadow: var(--s-panel-sh), inset 0 0 16px -8px color-mix(in srgb, var(--tile-glow) var(--s-glow), transparent), 0 0 22px -6px color-mix(in srgb, var(--tile-glow) var(--s-glow), transparent); }
+  & .stat-tile .ring-icon { border-color: color-mix(in srgb, var(--tile-glow) 55%, transparent); box-shadow: 0 0 14px -4px color-mix(in srgb, var(--tile-glow) var(--s-glow), transparent); }
+  /* Floating rail, header and pop-up cards stay a touch denser so they read over any part of the photo */
+  & .side-rail { background: var(--s-panel); border-color: var(--s-edge); }
+  /* Headings and small text straight on the photo get a soft halo in the photo's own light */
+  & main > :is(h1, p, div > h1, div > p, div > div > h1, div > div > p):not(.surface *) { text-shadow: 0 0 2px var(--s-halo), 0 0 8px var(--s-halo), 0 0 18px var(--s-halo); }
+  /* Pages assemble out of the depth of the scene (transform only, so the glass stays frosted while it moves) */
+  & main > :not([role="dialog"], [role="alertdialog"], [aria-modal="true"]) { animation: s-enter 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  & main > :nth-child(2) { animation-delay: 0.05s; } & main > :nth-child(3) { animation-delay: 0.1s; }
+  & main > :nth-child(4) { animation-delay: 0.15s; } & main > :nth-child(n + 5) { animation-delay: 0.2s; }
+}
+@keyframes s-enter { from { transform: perspective(1100px) translate3d(0, 30px, -100px) rotateX(8deg); } }
+/* Glass under a mouse: clickable panels light their edge in the company colour and tilt toward the pointer (GlassFX) */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-scene] .lift:hover { border-color: color-mix(in srgb, var(--co, var(--color-brand)) 55%, var(--s-edge));
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
+    box-shadow: var(--s-panel-sh), 0 0 30px -8px color-mix(in srgb, var(--co, var(--color-brand)) 55%, transparent);
+    transition: transform 0.12s linear, border-color 0.35s, box-shadow 0.35s; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-scene] .surface { background: var(--color-card); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-cam { transition: none; }
+  .scene-img { animation: none !important; transform: none !important; }
+  :root[data-scene] main > * { animation: none !important; }
+  :root[data-scene] .lift:hover { transform: none; }
+}
