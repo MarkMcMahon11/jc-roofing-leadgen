@@ -22,17 +22,6 @@ export default async function Find() {
   const live = me ? await homeLive(db, me.id, now) : null;
   return (
     <HomeShell active="find">
-      {/* Once a roofer accepts a request, the live map pops up first thing on the front page */}
-      {hasRoofer(live) && (
-        <section className="surface map-pop mb-5 p-4 sm:p-5" aria-live="polite">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-bold"><span className="live-dot" aria-hidden />Your roofer — live</h2>
-            <Link href="/me" className="ml-auto inline-flex min-h-10 items-center text-sm font-semibold text-brand">My requests →</Link>
-          </div>
-          <p className="-mt-2 mb-3 text-sm text-mute">Your roofer has accepted. Follow their crew and your materials here — it updates by itself.</p>
-          <HomeTracker live={live} serverNow={now} />
-        </section>
-      )}
       <FindFlow towns={TOWN_NAMES} jobTypes={JOB_TYPES} me={me ? { name: me.name, phone: me.phone, email: me.email, address: me.address, town: me.town } : null} hero={<>
         <div className="relative z-[1] max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">Dumfries &amp; Galloway</p>
@@ -45,6 +34,17 @@ export default async function Find() {
           <li className="hero-chip rounded-full px-3 py-1.5">Free for homeowners</li>
         </ul>
       </>} />
+      {/* Once a roofer accepts a request, the live map appears at the bottom of the front page */}
+      {hasRoofer(live) && (
+        <section className="surface map-pop mt-5 p-4 sm:p-5" aria-live="polite">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-bold"><span className="live-dot" aria-hidden />Your roofer — live</h2>
+            <Link href="/me" className="ml-auto inline-flex min-h-10 items-center text-sm font-semibold text-brand">My requests →</Link>
+          </div>
+          <p className="-mt-2 mb-3 text-sm text-mute">Your roofer has accepted. Follow their crew and your materials here — it updates by itself.</p>
+          <HomeTracker live={live} serverNow={now} />
+        </section>
+      )}
     </HomeShell>
   );
 }
