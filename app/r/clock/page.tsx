@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireMe } from "@/lib/auth";
 import { canManage, customerOf, workerName } from "@/lib/biz/common";
 import { clockableJobs, shiftHours, ukHm } from "@/lib/biz/clock";
@@ -14,6 +15,7 @@ const hrs = (h: number) => `${Math.floor(h)}h ${String(Math.round((h % 1) * 60))
 
 export default async function ClockPage() {
   const { db, org, user } = await requireMe("roofer");
+  if (user.role === "owner") redirect("/r/timesheets"); // owners don't clock in: they see everyone's hours and pay
   const now = clock();
   const today = ymd(now);
   const jobs = clockableJobs(db, org.id, now);

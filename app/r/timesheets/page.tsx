@@ -7,7 +7,7 @@ import { Badge, Card, Empty, Stat, Table, btnGhost } from "@/components/ui";
 import { FixShift } from "@/components/biz/time/FixShift";
 import { ActButton } from "@/components/ActButton";
 import { approveAsk } from "@/lib/biz/clock-actions";
-import { hoursWatch, WEEK_LIMIT } from "@/lib/biz/hours";
+import { hoursWatch, myHours, WEEK_LIMIT } from "@/lib/biz/hours";
 import { btnPrimary } from "@/components/ui";
 
 const h1 = (h: number) => (h ? h.toFixed(1) : "–");
@@ -36,17 +36,21 @@ export default async function Timesheets({ searchParams }: { searchParams: Promi
   const watch = hoursWatch(db, org.id, now).filter((f) => !f.key.startsWith("forgot|") && !f.key.startsWith("ask|")); // those two are in "Fix missing clock-outs"
   const onNow = mine.filter((t) => !t.clockOut && t.date === today);
   const TONE = { warning: "red", action: "amber", info: "gray" } as const;
+  // Every active employee's hours (and, for the owner, their pay) at a glance: this week, this month, tax year
+  const people = db.workers.filter((x) => x.rooferId === org.id && x.active).map((x) => myHours(db, org.id, x.id, now)!).filter(Boolean).sort((a, b) => b.week.hours - a.week.hours || a.worker.name.localeCompare(b.worker.name));
+  const sum = (k: "week" | "month" | "taxYear", f: "hours" | "pay") => people.reduce((t, p) => t + p[k][f], 0);
+  const hm = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`; };
   const dayHead = (d: string) => dateOnly(d).split(" ").slice(0, 2).join(" ");
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Timesheets</h1>
+        <h1 className="text-2xl font-bold">{cash ? "Hours & pay" : "Timesheets"}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/r/timesheets?w=${addDays(w, -7)}`} className={btnGhost} aria-label="Previous week">←</Link>
           <span className="text-sm font-medium">Week of {dateOnly(w)}</span>
           {w < mondayOf(today) && <Link href={`/r/timesheets?w=${addDays(w, 7)}`} className={btnGhost} aria-label="Next week">→</Link>}
-          <Link href="/r/clock" className={btnGhost}>Clock in</Link>
+          {user.role !== "owner" && <Link href="/r/clock" className={btnGhost}>Clock in</Link>}
         </div>
       </div>
 
@@ -55,6 +59,31 @@ export default async function Timesheets({ searchParams }: { searchParams: Promi
         {cash ? <Stat label="Labour cost" value={gbp(totalCost)} sub="hours ÷ 8 × day rate" /> : <Stat label="Crew this week" value={rows.length} sub="with hours logged" />}
         <Stat label="Missing clock-outs" value={broken.length} tone={broken.length ? "bad" : "good"} sub={broken.length ? "fix below" : "all good"} />
       </div>
+
+      <Card title={cash ? "Every employee: hours and pay" : "Every employee: hours"} action={<span className="text-sm text-mute">{people.filter((p) => p.open).length} on the clock now</span>}>
+        <div className="-mx-4 overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="text-left text-xs uppercase tracking-wide text-mute">
+              <tr><th className="px-4 py-2 font-semibold">Employee</th><th className="px-4 py-2 text-right font-semibold">This week</th><th className="px-4 py-2 text-right font-semibold">This month</th><th className="px-4 py-2 text-right font-semibold">Tax year (from 6 Apr)</th></tr>
+            </thead>
+            <tbody className="divide-y divide-edge">
+              {people.map((p) => (
+                <tr key={p.worker.id}>
+                  <td className="px-4 py-2.5"><Link href={`/r/hours?w=${p.worker.id}`} className="font-semibold text-brand hover:underline">{p.worker.name}</Link>
+                    <span className="block text-xs text-mute">{p.worker.trade} · {p.worker.kind === "subcontractor" ? "subcontractor" : "employee"}{p.open ? <> · <span className="font-semibold text-good">on the clock since {ukHm(p.open.clockIn)}</span></> : ""}{p.forgotten.length ? <> · <span className="font-semibold text-bad">{p.forgotten.length} to fix</span></> : ""}</span></td>
+                  {(["week", "month", "taxYear"] as const).map((k) => (
+                    <td key={k} className="px-4 py-2.5 text-right tabular"><b>{cash ? gbp(p[k].pay) : hm(p[k].hours)}</b><span className="block text-xs text-mute">{cash ? `${hm(p[k].hours)} · ` : ""}{p[k].days} day{p[k].days === 1 ? "" : "s"}</span></td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="border-t-2 border-edge font-semibold">
+              <tr><td className="px-4 py-2.5">Total ({people.length})</td>{(["week", "month", "taxYear"] as const).map((k) => <td key={k} className="px-4 py-2.5 text-right tabular">{cash ? gbp(sum(k, "pay")) : hm(sum(k, "hours"))}<span className="block text-xs font-normal text-mute">{cash ? hm(sum(k, "hours")) : ""}</span></td>)}</tr>
+            </tfoot>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-mute">{cash ? "Pay is hours ÷ 8 × each person's day rate at the time, before tax, NI or CIS. " : ""}Tap a name to see every shift, exactly as they see it.</p>
+      </Card>
 
       <Card title="⏱️ Hours assistant" action={<span className="text-sm text-mute">{onNow.length} on the clock now</span>}>
         <p className="mb-2 text-sm text-mute">Checks every clock-in for you: forgotten clock-outs, late finishes, long shifts, over {WEEK_LIMIT} hours a week, no day off, too little rest, and crew on the wrong job or not clocked in. Tap a name to see their hours{cash ? " and pay" : ""} — the same page they see.</p>

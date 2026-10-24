@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CalendarDays, Clock, Download, PoundSterling, TrendingUp } from "lucide-react";
 import { requireMe } from "@/lib/auth";
 import { canManage, seesMoney } from "@/lib/biz/common";
@@ -23,6 +24,7 @@ export default async function MyHoursPage({ searchParams }: { searchParams: Prom
   const today = ymd(now);
   const wq = (await searchParams).w;
   // The owner / office can open any worker's page (same view the worker sees); everyone else only their own.
+  if (user.role === "owner" && typeof wq !== "string") redirect("/r/timesheets"); // the owner opens a worker's page from Hours & pay
   const other = typeof wq === "string" && canManage(user.role) && wq !== user.workerId ? db.workers.find((w) => w.id === wq && w.rooferId === org.id) : undefined;
   const workerId = other?.id ?? user.workerId;
   const h = workerId ? myHours(db, org.id, workerId, now) : null;

@@ -128,7 +128,6 @@ export type Db = {
   rev: number;
   seededAt: string;
   staffNamed?: boolean; // demo only: supplier teams named and in-flight orders given a picker/driver (done once)
-  shiftsFilledTo?: string; // demo only: sample hours filled up to this date (so a shift the office removes stays removed)
   orgs: Org[];
   users: User[];
   products: Product[];
