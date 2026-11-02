@@ -31,7 +31,7 @@ export function QuoteCompare({ token, cards, waiting, chosen }: { token: string;
             <li key={c.rooferId} className={`flex flex-col rounded-2xl border p-4 ${won ? "border-brand ring-2 ring-brand/40" : lost ? "border-edge opacity-60" : c.tags.length ? "border-brand/50" : "border-edge"}`}>
               <div className="flex items-center gap-2.5">
                 <CompanyMark org={c} height={40} />
-                <div className="min-w-0"><b className="block truncate">{c.name}</b><span className="inline-flex items-center gap-1 text-xs text-mute"><BadgeCheck size={13} aria-hidden className="text-good" />{c.jobsDone} jobs finished on RoofLink · {c.town}</span></div>
+                <div className="min-w-0"><b className="block truncate">{c.name}</b><span className="inline-flex items-center gap-1 text-xs text-mute"><BadgeCheck size={13} aria-hidden className="text-good" />{c.jobsDone} jobs finished on the network · {c.town}</span></div>
               </div>
               {c.tags.length > 0 && !chosen && <p className="mt-2 flex flex-wrap gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-brand-tint px-2 py-0.5 text-xs font-bold text-brand">{t}</span>)}</p>}
               <p className="mt-3 text-3xl font-bold tracking-tight tabular">{gbp(c.quote.price)}<span className="ml-1 text-sm font-semibold text-mute">{c.quote.vatIncluded ? "inc VAT" : "no VAT"}</span></p>

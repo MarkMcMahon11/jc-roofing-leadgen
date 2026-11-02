@@ -10,7 +10,7 @@ import { HomeShell } from "@/components/HomeShell";
 import { MaterialChooser } from "@/components/home/MaterialChooser";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Choose your materials — RoofLink D&G", robots: { index: false } };
+export const metadata: Metadata = { title: "Choose your materials — D&G Roof Network", robots: { index: false } };
 
 /** The homeowner chooses the materials for their roof from what local suppliers sell. */
 export default async function ChooseMaterials({ params }: { params: Promise<{ token: string }> }) {

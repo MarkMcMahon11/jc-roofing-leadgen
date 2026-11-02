@@ -42,7 +42,7 @@ export default async function Enquiries() {
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold tracking-tight">Enquiries</h1>
-      <p className="mb-4 max-w-3xl text-sm text-mute">Homeowners who found you on <b>Find a verified roofer</b>. You&apos;re listed because of your finished work on RoofLink — no lead fees. Accept to book a survey or send a crew; the customer and a quote job are created for you.</p>
+      <p className="mb-4 max-w-3xl text-sm text-mute">Homeowners who found you on <b>Find a verified roofer</b>. You&apos;re listed because of your finished work on the D&amp;G Roof Network — no lead fees. Accept to book a survey or send a crew; the customer and a quote job are created for you.</p>
       <Card title={`Waiting for your answer (${open.length})`} className="mb-5">
         {open.length ? (
           <ul className="-mx-4 divide-y divide-edge/60">

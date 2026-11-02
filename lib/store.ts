@@ -40,6 +40,7 @@ function withDefaults(d: Db): Db {
   for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
   // Real companies' brand colours (Healeys: blue with a touch of red) — fixes data saved with the old colours
   for (const o of d.orgs ?? []) { const b = BRANDS[o.id]; if (b && (o.color !== b.color || o.accent !== b.accent)) Object.assign(o, b); }
+  const plat = d.orgs?.find((o) => o.id === "rooflink"); if (plat && plat.name !== "D&G Roof Network") Object.assign(plat, { name: "D&G Roof Network", short: "D&G Roof Network" }); // renamed 2026-11-02
   const sol = d.orgs?.find((o) => o.id === "solwaybm"); if (sol && sol.color === "#1e40af") sol.color = "#0e7490"; // keep demo colours distinct from Healeys
   // Demo only, once: named supplier teams and who's on the orders already moving. Real companies add their own staff.
   if (demoMode() && !d.staffNamed) { ensureStaff(d); d.staffNamed = true; }

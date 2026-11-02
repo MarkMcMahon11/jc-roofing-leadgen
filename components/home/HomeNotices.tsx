@@ -45,7 +45,7 @@ export function HomeNotices({ events, homeownerId }: { events: HomeEvent[]; home
       const ctx = audio.current;
       if (ctx && ctx.state === "running") [0, 0.18].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = i ? 784 : 523; g.gain.setValueAtTime(0.08, ctx.currentTime + d); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d + 0.35); o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.36); });
       if (document.visibilityState === "hidden" && "Notification" in window && Notification.permission === "granted")
-        for (const e of ring.slice(0, 3)) try { new Notification(`RoofLink — ${e.title}`, { body: e.text, tag: e.key }); } catch { /* not allowed */ }
+        for (const e of ring.slice(0, 3)) try { new Notification(`D&G Roof Network — ${e.title}`, { body: e.text, tag: e.key }); } catch { /* not allowed */ }
     };
     check();
     const i = setInterval(check, 15_000);

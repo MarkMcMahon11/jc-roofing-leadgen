@@ -12,7 +12,7 @@ import { latestAcceptance } from "@/lib/biz/legal";
 import { LEGAL_VERSION, requiredDone } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "RoofLink D&G — roofers and suppliers on one system",
+  title: "D&G Roof Network — roofers and suppliers on one system",
   description: "Orders, picking, deliveries and yard stock for Dumfries & Galloway roofing companies and their suppliers.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f5c4d" };

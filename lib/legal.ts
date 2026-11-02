@@ -3,7 +3,7 @@
 // Bumping LEGAL_VERSION makes everyone see the "Your privacy & our agreement" pop-up again.
 import type { Role } from "./types";
 
-export const APP_NAME = "RoofLink D&G";
+export const APP_NAME = "D&G Roof Network";
 export const LEGAL_VERSION = "2026-10-11";
 /** Where this device remembers its acceptance: { version, at, consents }. */
 export const LEGAL_STORAGE_KEY = "rooflink-legal-accepted";
@@ -37,11 +37,11 @@ export const WHY = [
   "To run the service your company signed up for: orders, picking, deliveries, stock, jobs, timesheets and invoices (contract / legitimate interests).",
   "To keep people safe and meet legal duties: site safety records, RAMS sign-off, waste transfer notes, accounting records (legal obligation).",
   "To show the roofer and the yard where a delivery or crew is, only when location is shared (legitimate interests, with your agreement).",
-  "Product news and tips from RoofLink, only if you tick the box (consent, which you can withdraw at any time).",
+  "Product news and tips from D&G Roof Network, only if you tick the box (consent, which you can withdraw at any time).",
 ];
 
 export const WHERE_STORED = "In the UK: the database is hosted by Supabase in London and the app runs on Vercel's London region (lhr1). Some sub-processors below are outside the UK; where they are, we rely on UK adequacy regulations or the UK International Data Transfer Addendum.";
-export const RETENTION = "We keep company records for as long as your company uses RoofLink, plus 6 years for accounting and safety records. Location points are kept with the delivery or timesheet they belong to. Ask us to delete anything you think we no longer need.";
+export const RETENTION = "We keep company records for as long as your company uses D&G Roof Network, plus 6 years for accounting and safety records. Location points are kept with the delivery or timesheet they belong to. Ask us to delete anything you think we no longer need.";
 export const NEVER_SOLD = "We never sell your data and never use it for advertising.";
 
 export type Subprocessor = { name: string; purpose: string; location: string };
@@ -65,7 +65,7 @@ export const RIGHTS = [
 ];
 
 export const TERMS = [
-  "Use RoofLink only for your company's work and keep your sign-in to yourself.",
+  "Use D&G Roof Network only for your company's work and keep your sign-in to yourself.",
   "Enter information that is accurate; your company is responsible for what its people enter.",
   "Don't try to access another company's data or disrupt the service.",
   "The service is provided as described; we fix problems as quickly as we can but can't guarantee it is never interrupted.",
@@ -73,7 +73,7 @@ export const TERMS = [
 ];
 
 export const SA_DPA_POINTS = [
-  "Your company is the controller of its customers' and staff data; RoofLink processes it only on your instructions (Article 28 UK GDPR).",
+  "Your company is the controller of its customers' and staff data; D&G Roof Network processes it only on your instructions (Article 28 UK GDPR).",
   "We keep it confidential, secure and in the UK where possible, and only use the sub-processors listed below.",
   "We tell you without undue delay about any personal data breach.",
   "We help you answer requests from people exercising their rights.",
@@ -89,7 +89,7 @@ export const CONSENTS: Consent[] = [
   { id: "privacy", label: "I've read the privacy notice.", required: true },
   { id: "sa_dpa", label: "On behalf of {company}, I accept the Service Agreement and Data Processing Agreement (version {version}).", required: true, roles: COMPANY_ROLES },
   { id: "location", label: "I understand my location is only shared when I clock in or tap “Share my location” during deliveries.", required: true, roles: LOCATION_ROLES },
-  { id: "news", label: "Product news and tips from RoofLink (optional).", required: false },
+  { id: "news", label: "Product news and tips from D&G Roof Network (optional).", required: false },
 ];
 
 export type Saved = { version: string; at: string; consents: Record<string, boolean> };

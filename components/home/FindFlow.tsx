@@ -161,7 +161,7 @@ export function FindFlow({ towns, jobTypes, me, hero }: { towns: string[]; jobTy
                           <span className={`inline-flex items-center gap-1 font-semibold ${m.freeLabel === "Today" || m.freeLabel === "Tomorrow" ? "text-good" : ""}`}><CalendarClock size={14} aria-hidden />Free crew: {m.freeLabel}</span>
                         </span>
                         <span className="mt-1.5 flex flex-wrap gap-1.5 text-xs font-semibold">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-tint px-2 py-0.5 text-brand"><BadgeCheck size={13} aria-hidden />{m.jobsDone} jobs finished on RoofLink</span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-tint px-2 py-0.5 text-brand"><BadgeCheck size={13} aria-hidden />{m.jobsDone} jobs finished on the network</span>
                           {m.guarantees > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-brand-tint px-2 py-0.5 text-brand"><ShieldCheck size={13} aria-hidden />{m.guarantees} guarantees issued</span>}
                           {m.safetyKept && <span className="inline-flex items-center gap-1 rounded-full bg-brand-tint px-2 py-0.5 text-brand"><HardHat size={13} aria-hidden />Safety records kept</span>}
                         </span>

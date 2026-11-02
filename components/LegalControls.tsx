@@ -78,23 +78,23 @@ export function YourData({ who }: { who: LegalWho }) {
       if (!r.ok) { setMsg(r.error); return; }
       server = r.data;
     }
-    const blob = new Blob([JSON.stringify({ app: "RoofLink D&G", onThisDevice: { legalAcceptance: saved }, ...(server ? { heldOnServer: server } : {}) }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "D&G Roof Network", onThisDevice: { legalAcceptance: saved }, ...(server ? { heldOnServer: server } : {}) }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "rooflink-my-data.json";
+    a.download = "dg-roof-network-my-data.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   const del = () => start(async () => {
-    if (!window.confirm("Send a request to delete your personal data? Your company's owner and RoofLink will be told.")) return;
+    if (!window.confirm("Send a request to delete your personal data? Your company's owner and D&G Roof Network will be told.")) return;
     const r = await requestDeletion(note);
-    setMsg(r.ok ? "Request recorded. Your company's owner and RoofLink have been told; we'll confirm by email or phone." : r.error);
+    setMsg(r.ok ? "Request recorded. Your company's owner and D&G Roof Network have been told; we'll confirm by email or phone." : r.error);
   });
   return (
     <div className="space-y-3">
       <div>
         <button type="button" className={btnGhost} disabled={pending} onClick={download}>Download my data</button>
-        <p className="mt-1 text-xs text-mute">A JSON file of what RoofLink holds about you{who ? "" : " on this device (sign in to include your account)"}.</p>
+        <p className="mt-1 text-xs text-mute">A JSON file of what D&amp;G Roof Network holds about you{who ? "" : " on this device (sign in to include your account)"}.</p>
       </div>
       {who ? (
         <div>

@@ -12,7 +12,7 @@ export default async function Home() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
       <div className="mb-8">
-        <p className="text-sm font-semibold uppercase tracking-wider text-brand">RoofLink D&amp;G · demo</p>
+        <p className="text-sm font-semibold uppercase tracking-wider text-brand">D&amp;G Roof Network · demo</p>
         <h1 className="mt-1 text-3xl font-bold leading-tight sm:text-4xl">Roofers and suppliers on one system</h1>
         <p className="mt-3 max-w-2xl text-[15px] text-mute">
           Roofing companies order materials straight into their supplier&apos;s system. The yard picks against a checklist, the roofer approves any swap,
@@ -26,7 +26,7 @@ export default async function Home() {
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">Homeowners</p>
             <p className="mt-1 text-2xl font-bold tracking-tight">Find a verified roofer near you</p>
-            <p className="mt-1 text-sm text-white/85">Emergency or quote — the nearest roofers with a free crew, proven by real work on RoofLink.</p>
+            <p className="mt-1 text-sm text-white/85">Emergency or quote — the nearest roofers with a free crew, proven by real work on the D&amp;G Roof Network.</p>
           </div>
           <span className="hero-chip inline-flex min-h-11 items-center rounded-full px-4 font-semibold group-hover:brightness-125">Open the homeowner view →</span>
         </div>

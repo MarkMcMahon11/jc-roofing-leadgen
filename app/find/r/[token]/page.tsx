@@ -22,7 +22,7 @@ import { AddMorePhotos } from "@/components/home/PhotoPicker";
 import { MAX_REQUEST_PHOTOS } from "@/lib/biz/marketplace";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Your roofing request — RoofLink D&G", robots: { index: false } };
+export const metadata: Metadata = { title: "Your roofing request — D&G Roof Network", robots: { index: false } };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 
@@ -152,7 +152,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
               ) : <p className="mt-1 text-sm text-mute">Pick the slates, ridge, underlay and more from what local suppliers stock — or leave it to your roofer.</p>}
             </div>
             {req.materialsOrderedAt
-              ? <p className="text-sm font-semibold text-good">✓ Ordered by your roofer — see Job history in My RoofLink</p>
+              ? <p className="text-sm font-semibold text-good">✓ Ordered by your roofer — see Job history in My roof</p>
               : <Link href={`/find/r/${token}/materials`} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">{req.materialChoices?.length ? "Change materials" : "Choose your materials"}</Link>}
           </div>
         </section>
@@ -166,7 +166,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
       </section>
       <div className="flex flex-wrap gap-2">
         {mine && (status === "open" || (req.kind === "quote" && status === "accepted" && !req.chosenAt)) && <CancelRequest token={req.token} />}
-        <Link href="/me" className="inline-flex min-h-11 items-center rounded-xl border border-edge px-4 font-semibold">My RoofLink</Link>
+        <Link href="/me" className="inline-flex min-h-11 items-center rounded-xl border border-edge px-4 font-semibold">My roof</Link>
         {(status === "expired" || status === "cancelled") && <Link href="/find" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">Search again</Link>}
       </div>
       <p className="mt-3 text-xs text-mute">Keep this page&apos;s link — it&apos;s private to you.</p>

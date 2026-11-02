@@ -25,11 +25,11 @@ export async function HomeShell({ children, active }: { children: React.ReactNod
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-2.5">
           <Link href="/find" className="mr-auto flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><ShieldCheck size={18} aria-hidden /></span>
-            <span className="leading-tight"><b className="block">RoofLink</b><span className="text-xs text-white/75">Verified roofers in Dumfries &amp; Galloway</span></span>
+            <span className="leading-tight"><b className="block">D&amp;G Roof Network</b><span className="text-xs text-white/75">Verified roofers in Dumfries &amp; Galloway</span></span>
           </Link>
           <nav className="flex items-center gap-1" aria-label="Homeowner">
             {tab("/find", "Find a roofer", active === "find")}
-            {tab("/me", "My RoofLink", active === "me")}
+            {tab("/me", "My roof", active === "me")}
           </nav>
           <ThemeToggle />
         </div>
@@ -44,7 +44,7 @@ export async function HomeShell({ children, active }: { children: React.ReactNod
       {me && <HomeNotices events={events} homeownerId={me.id} />}
       <GuideCoach bottom="bottom-4" who={me?.id} />
       <footer className="mx-auto max-w-5xl px-4 pb-24 text-xs text-mute">
-        <Link href="/legal" className="inline-flex min-h-10 items-center underline">Privacy protected · Legal &amp; privacy</Link> · Roofers are listed for their record of finished work on RoofLink — never because they paid.
+        <Link href="/legal" className="inline-flex min-h-10 items-center underline">Privacy protected · Legal &amp; privacy</Link> · Roofers are listed for their record of finished work on the D&amp;G Roof Network — never because they paid.
       </footer>
     </div>
   );

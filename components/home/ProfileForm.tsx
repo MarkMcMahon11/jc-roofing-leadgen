@@ -35,7 +35,7 @@ export function DeleteMe() {
   if (!sure) return <button type="button" onClick={() => setSure(true)} className="inline-flex min-h-11 items-center rounded-xl border border-red-300 px-4 font-semibold text-bad">Delete my details</button>;
   return (
     <span className="inline-flex flex-wrap items-center gap-2 text-sm">
-      Delete your profile and personal details from RoofLink? Open requests are cancelled.
+      Delete your profile and personal details from D&amp;G Roof Network? Open requests are cancelled.
       <button type="button" disabled={pending} onClick={() => start(async () => { await deleteMyData(); router.push("/find"); router.refresh(); })} className="inline-flex min-h-11 items-center rounded-xl bg-red-600 px-4 font-semibold text-white">Yes, delete</button>
       <button type="button" onClick={() => setSure(false)} className="inline-flex min-h-11 items-center px-2 font-semibold text-mute">Keep</button>
     </span>

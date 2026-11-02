@@ -50,7 +50,7 @@ const ROOFER_SPECS: [string, string, string, string, string, number][] = [
 const ROOFER_COLORS = ["#b11017", "#1d4ed8", "#7c3aed", "#0e7490", "#be185d", "#4d7c0f", "#c2410c", "#0369a1", "#a21caf", "#15803d", "#b45309", "#4338ca", "#9f1239", "#047857", "#7e22ce", "#1e3a8a", "#92400e", "#0f766e", "#86198f", "#3f6212"];
 
 const orgs: Org[] = [
-  { id: "rooflink", kind: "platform", name: "RoofLink D&G", short: "RoofLink", town: "Dumfries", phone: "", color: "#17202b" },
+  { id: "rooflink", kind: "platform", name: "D&G Roof Network", short: "D&G Roof Network", town: "Dumfries", phone: "", color: "#17202b" },
   ...SUPPLIERS.map((s): Org => ({ id: s.id, kind: "supplier", name: s.name, short: s.short, town: s.town, phone: "", color: s.color, ...(s.accent ? { accent: s.accent } : {}), code: s.code })),
   ...ROOFER_SPECS.map(([id, name, short, town, preferred], i): Org => ({ id, kind: "roofer", name, short, town, phone: "", color: ROOFER_COLORS[i % ROOFER_COLORS.length], preferred, trusted: [preferred] })),
 ];

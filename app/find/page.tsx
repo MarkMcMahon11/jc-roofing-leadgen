@@ -11,7 +11,7 @@ import { clock } from "@/lib/format";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Find a verified roofer — RoofLink D&G" };
+export const metadata: Metadata = { title: "Find a verified roofer — D&G Roof Network" };
 
 export default async function Find() {
   const db = await getDb();
@@ -26,11 +26,11 @@ export default async function Find() {
         <div className="relative z-[1] max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">Dumfries &amp; Galloway</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">A verified roofer, near you, soon</h1>
-          <p className="mt-2 text-white/85">Every roofer here is proven by real work on RoofLink — finished jobs, guarantees and safety records — not by paying for a listing. Tell us what&apos;s wrong and we&apos;ll show who&apos;s nearest with a free crew.</p>
+          <p className="mt-2 text-white/85">Every roofer here is proven by real work on the D&amp;G Roof Network — finished jobs, guarantees and safety records — not by paying for a listing. Tell us what&apos;s wrong and we&apos;ll show who&apos;s nearest with a free crew.</p>
         </div>
         <ul className="relative z-[1] mt-4 flex flex-wrap gap-2 text-sm font-semibold">
           <li className="hero-chip rounded-full px-3 py-1.5">{verified} verified local roofers</li>
-          <li className="hero-chip rounded-full px-3 py-1.5">{done.toLocaleString("en-GB")} jobs finished on RoofLink</li>
+          <li className="hero-chip rounded-full px-3 py-1.5">{done.toLocaleString("en-GB")} jobs finished on the network</li>
           <li className="hero-chip rounded-full px-3 py-1.5">Free for homeowners</li>
         </ul>
       </>} />

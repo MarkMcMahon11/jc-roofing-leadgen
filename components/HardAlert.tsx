@@ -91,7 +91,7 @@ export function HardAlert({ tasks, userId, role }: { tasks: Task[]; userId: stri
     const flash = setInterval(() => { on = !on; document.title = on ? `⚠ ${late.length} late — act now` : title; }, 1000);
     const again = setInterval(beep, 20_000);
     if (document.visibilityState === "hidden" && "Notification" in window && Notification.permission === "granted") {
-      for (const t of late) if (!notified.current.has(t.key)) { notified.current.add(t.key); try { new Notification("RoofLink — running late", { body: t.late, tag: t.key }); } catch { /* not allowed here */ } }
+      for (const t of late) if (!notified.current.has(t.key)) { notified.current.add(t.key); try { new Notification("D&G Roof Network — running late", { body: t.late, tag: t.key }); } catch { /* not allowed here */ } }
     }
     return () => { clearInterval(flash); clearInterval(again); document.title = title; };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the set of late items changes

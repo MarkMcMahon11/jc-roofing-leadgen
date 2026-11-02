@@ -14,7 +14,7 @@ import {
 } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Legal & privacy — RoofLink D&G" };
+export const metadata: Metadata = { title: "Legal & privacy — D&G Roof Network" };
 
 const SECTIONS = [
   ["privacy", "Privacy notice"],
@@ -146,7 +146,7 @@ export default async function LegalPage() {
       </Card>
 
       <p className="text-xs text-mute">Last updated: {LEGAL_VERSION}. Draft wording — final legal text to be confirmed before go-live.</p>
-      {!me && <p className="text-sm"><Link href="/" className="font-semibold text-brand underline">← Back to RoofLink</Link></p>}
+      {!me && <p className="text-sm"><Link href="/" className="font-semibold text-brand underline">← Back to D&amp;G Roof Network</Link></p>}
     </div>
   );
 

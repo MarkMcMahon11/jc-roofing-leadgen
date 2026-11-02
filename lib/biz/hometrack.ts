@@ -141,7 +141,7 @@ export function homeEvents(db: Db, homeownerId: string, live: HomeLive | null): 
       const co = job.callout;
       if (co?.arrivedAt) out.push({ key: `arrived|${job.id}`, at: Date.parse(co.arrivedAt), icon: "👷", title: `${who}'s crew has arrived`, text: `They got to you at ${clockUK(Date.parse(co.arrivedAt))} and are working on it now.`, href });
       if (co?.madeSafeAt && !co.homeownerIssue) out.push({ key: `safe|${job.id}|${co.madeSafeAt}`, at: Date.parse(co.madeSafeAt), icon: "✅", title: co.followUp ? "Your roof has been made safe" : "Your roof has been made safe — job done", text: `${co.note ?? ""}${co.followUp ? " A permanent repair is still needed — they'll send you a quote." : ""} Tap View to confirm it's sorted.`, href });
-      if (job.status === "complete" && job.completedAt && !co) out.push({ key: `done|${job.id}`, at: Date.parse(job.completedAt), icon: "🎉", title: "Job finished", text: `${who} has finished the work${job.guarantee ? ` — your ${job.guarantee.years}-year guarantee is in My RoofLink` : ""}.`, href: "/me" });
+      if (job.status === "complete" && job.completedAt && !co) out.push({ key: `done|${job.id}`, at: Date.parse(job.completedAt), icon: "🎉", title: "Job finished", text: `${who} has finished the work${job.guarantee ? ` — your ${job.guarantee.years}-year guarantee is in My roof` : ""}.`, href: "/me" });
     }
   }
   for (const c of live?.crews ?? []) {
