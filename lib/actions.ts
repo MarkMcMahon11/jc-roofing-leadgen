@@ -5,7 +5,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { resetDb, getDb } from "./store";
+import { resetDb, getDb, getDbFor } from "./store";
+import { DEMO_COOKIE, isDemoId } from "./demo";
 import { savePhoto } from "./photos";
 import { SESSION_COOKIE, demoMode, signSession, verifySession } from "./session";
 import { allocate, canMove, dispatchMovements, lineTotal, roundUpTo, stockRows, STATUS_LABEL } from "./engine";
@@ -46,6 +47,48 @@ export async function openCompany(orgId: string) {
   const u = org && db.users.find((x) => x.orgId === org.id && x.role === role);
   if (!u) redirect("/");
   return signInAs(u.id);
+}
+
+const DEMO_COOKIE_OPTS = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/" };
+
+/**
+ * Demo: switch this browser between Demo 1 (Healeys, JC Roofing and a customer) and Demo 2 (the whole network).
+ * `stay`: from a dashboard, keep the same company's side open when it is in the other demo too (Healeys, JC Roofing,
+ * the system owner); otherwise go to the main page.
+ */
+export async function switchDemo(demo: string, stay: boolean) {
+  if (!demoMode() || !isDemoId(demo)) redirect("/");
+  const jar = await cookies();
+  jar.set(DEMO_COOKIE, demo, { ...DEMO_COOKIE_OPTS, maxAge: 30 * 86400 });
+  if (stay === true) {
+    const uid = await verifySession(jar.get(SESSION_COOKIE)?.value);
+    const db = await getDbFor(demo);
+    const u = uid ? db.users.find((x) => x.id === uid) : undefined;
+    const org = u && db.orgs.find((o) => o.id === u.orgId);
+    if (org) redirect(org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin");
+  }
+  redirect("/");
+}
+
+/**
+ * Demo: see the customer's side. This browser becomes the demo's sample homeowner (Demo 1: JC Roofing's customer).
+ * Only the seeded sample (id "h_1") — never a homeowner who typed in their own details on the open demo.
+ */
+export async function openCustomer() {
+  if (!demoMode()) redirect("/");
+  const db = await getDb();
+  const h = db.homeowners.find((x) => x.id === "h_1");
+  if (!h) redirect("/find");
+  (await cookies()).set("rl_home", h.key, { ...DEMO_COOKIE_OPTS, maxAge: 365 * 86400 });
+  redirect("/me");
+}
+
+/** Demo main page: start the demo you're looking at again from fresh sample data (the other demo is untouched). */
+export async function restartDemo(): Promise<Result> {
+  if (!demoMode()) return fail("Reset is only available in the demo.");
+  await resetDb();
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 export async function signOut() {
