@@ -5,7 +5,7 @@ import { currentDemo, DEMO_IDS, DEMO_LABEL, type DemoId } from "@/lib/demo";
 import { demoMode } from "@/lib/session";
 import { ActButton } from "@/components/ActButton";
 import { DemoTab } from "@/components/DemoTab";
-import { btnGhost } from "@/components/ui";
+import { btn } from "@/components/ui";
 import type { Db } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function Home() {
     <main className="mx-auto max-w-5xl px-4 py-8">
       <p className="text-sm font-semibold uppercase tracking-wider text-brand">D&amp;G Roof Network · demo</p>
       {open && (
-        <div role="group" aria-label="Choose a demo" className="mt-3 mb-7 grid grid-cols-2 gap-1 rounded-2xl border border-edge bg-card p-1 shadow-sm sm:max-w-xl">
+        <div role="group" aria-label="Choose a demo" className="clear-glass mt-3 mb-7 grid grid-cols-2 gap-1 rounded-2xl p-1 sm:max-w-xl">
           {DEMO_IDS.map((d) => (
             <form key={d} action={switchDemo.bind(null, d, false)}>
               <DemoTab name={DEMO_LABEL[d].name} blurb={DEMO_LABEL[d].blurb} on={demo === d} />
@@ -38,7 +38,7 @@ export default async function Home() {
 function RestartButton({ demo }: { demo: DemoId }) {
   const name = DEMO_LABEL[demo].name;
   return (
-    <ActButton action={restartDemo} className={btnGhost} confirm={`Start ${name} again with fresh sample data? Anything changed in ${name} is thrown away (the other demo is not touched).`}>
+    <ActButton action={restartDemo} className={`${btn} clear-glass clear-glass-hover text-ink`} confirm={`Start ${name} again with fresh sample data? Anything changed in ${name} is thrown away (the other demo is not touched).`}>
       Start {name} again
     </ActButton>
   );
@@ -72,7 +72,7 @@ function DemoOne({ db }: { db: Db }) {
       </p>
       <ol className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(([who, what], i) => (
-          <li key={i} className="min-w-0 rounded-xl border border-edge bg-card px-4 py-3">
+          <li key={i} className="clear-glass min-w-0 rounded-xl px-4 py-3">
             <span className="text-xs font-semibold uppercase tracking-wide text-brand">{i + 1} · {who}</span>
             <span className="mt-1 block text-sm">{what}</span>
           </li>
@@ -81,11 +81,12 @@ function DemoOne({ db }: { db: Db }) {
       <div className="mt-5 grid gap-5 md:grid-cols-3">
         {cards.map((c) => (
           <form key={c.key} action={c.action} className="min-w-0">
-            <button className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-edge bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-              <span className="block w-full px-5 py-5 text-white" style={{ background: c.color }}>
-                <span className="block text-xs font-semibold uppercase tracking-wider text-white/80">{c.role}</span>
+            <button className="clear-glass clear-glass-hover group flex h-full w-full flex-col overflow-hidden rounded-2xl text-left text-ink">
+              <span aria-hidden className="block h-1 w-full" style={{ background: c.color }} />{/* the company's colour: a thin strip on clear glass */}
+              <span className="block w-full border-b border-edge/60 px-5 py-5">
+                <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-mute"><span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />{c.role}</span>
                 <span className="mt-1 block text-xl font-bold leading-tight">{c.name}</span>
-                <span className="block truncate text-sm text-white/80">{c.place}</span>
+                <span className="block truncate text-sm text-mute">{c.place}</span>
               </span>
               <span className="flex w-full flex-1 flex-col px-5 py-4">
                 <span className="block flex-1 text-sm text-mute">{c.text}</span>
@@ -115,20 +116,22 @@ function DemoTwo({ db }: { db: Db }) {
         </p>
         <p className="mt-3 text-sm text-mute">Open a company to see its dashboard. Everything is sample data.</p>
       </div>
-      <Link href="/find" className="hero rise group mb-5 block px-5 py-5 sm:px-7">
-        <div className="relative z-[1] flex flex-wrap items-center gap-4">
+      <Link href="/find" className="clear-glass clear-glass-hover group mb-5 block overflow-hidden rounded-[20px] text-ink">
+        <span aria-hidden className="block h-1 w-full bg-[color:var(--color-brand)]" />
+        <div className="flex flex-wrap items-center gap-4 px-5 py-5 sm:px-7">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">Homeowners</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-mute">Homeowners</p>
             <p className="mt-1 text-2xl font-bold tracking-tight">Find a verified roofer near you</p>
-            <p className="mt-1 text-sm text-white/85">Emergency or quote — the nearest roofers with a free crew, proven by real work on the D&amp;G Roof Network.</p>
+            <p className="mt-1 text-sm text-mute">Emergency or quote — the nearest roofers with a free crew, proven by real work on the D&amp;G Roof Network.</p>
           </div>
-          <span className="hero-chip inline-flex min-h-11 items-center rounded-full px-4 font-semibold group-hover:brightness-125">Open the homeowner view →</span>
+          <span className="clear-glass inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-brand">Open the homeowner view →</span>
         </div>
       </Link>
       <div className="grid gap-5 md:grid-cols-2">
-        <Link href="/demo/suppliers" className="group block overflow-hidden rounded-2xl border border-edge bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-          <div className="bg-brand px-5 py-6 text-white">
-            <div className="text-sm uppercase tracking-wide text-white/80">Suppliers</div>
+        <Link href="/demo/suppliers" className="clear-glass clear-glass-hover group block overflow-hidden rounded-2xl text-ink">
+          <span aria-hidden className="block h-1 w-full bg-[color:var(--color-brand)]" />
+          <div className="border-b border-edge/60 px-5 py-6">
+            <div className="text-sm uppercase tracking-wide text-mute">Suppliers</div>
             <div className="mt-1 text-4xl font-bold">{suppliers.length}</div>
           </div>
           <div className="px-5 py-4">
@@ -136,21 +139,22 @@ function DemoTwo({ db }: { db: Db }) {
             <p className="mt-3 font-semibold text-brand group-hover:underline">See suppliers →</p>
           </div>
         </Link>
-        <Link href="/demo/roofers" className="group block overflow-hidden rounded-2xl border border-edge bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-          <div className="bg-roof px-5 py-6 text-white">
-            <div className="text-sm uppercase tracking-wide text-white/80">Roofing companies</div>
+        <Link href="/demo/roofers" className="clear-glass clear-glass-hover group block overflow-hidden rounded-2xl text-ink">
+          <span aria-hidden className="block h-1 w-full bg-[color:var(--color-roof)]" />
+          <div className="border-b border-edge/60 px-5 py-6">
+            <div className="text-sm uppercase tracking-wide text-mute">Roofing companies</div>
             <div className="mt-1 text-4xl font-bold">{roofers.length}</div>
           </div>
           <div className="px-5 py-4">
             <p className="text-sm text-mute">Roofers: find materials across every supplier, order for each job, track deliveries, check them in, see spend.</p>
-            <p className="mt-3 font-semibold text-roof group-hover:underline">See roofing companies →</p>
+            <p className="mt-3 font-semibold text-roof group-hover:underline dark:text-[#f87171]">See roofing companies →</p>
           </div>
         </Link>
       </div>
       {platform && (
         <form action={openCompany.bind(null, platform.id)} className="mt-5">
-          <button className="flex w-full items-center justify-between gap-3 rounded-2xl px-5 py-4 text-left text-white shadow-sm hover:opacity-95" style={{ background: platform.color }}>
-            <span><span className="block text-xs uppercase tracking-wide text-white/70">System owner</span><span className="block font-semibold">{platform.name} — every company, every order, all sales and activity</span></span>
+          <button className="clear-glass clear-glass-hover flex w-full items-center justify-between gap-3 rounded-2xl px-5 py-4 text-left text-ink">
+            <span><span className="block text-xs uppercase tracking-wide text-mute">System owner</span><span className="block font-semibold">{platform.name} — every company, every order, all sales and activity</span></span>
             <span className="shrink-0 font-semibold">Open →</span>
           </button>
         </form>
