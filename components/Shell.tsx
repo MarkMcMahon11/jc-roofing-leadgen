@@ -69,7 +69,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
             <CompanyMark org={org} onColor />
             <span className="min-w-0">
               <span className={`block truncate text-[15px] font-semibold leading-tight ${org.logo && org.logo.aspect >= 1.6 ? "max-sm:hidden" : ""}`}>{org.name}</span>{/* a wordmark logo already says the name on small phones */}
-              <span className="block truncate text-xs text-white/90">{["owner", "office", "manager", "platform"].includes(user.role) ? ROLE_LABEL[user.role] : `${user.name} · ${ROLE_LABEL[user.role]}`}</span>
+              <span className="block truncate text-xs text-white/90">{["owner", "office", "platform"].includes(user.role) ? ROLE_LABEL[user.role] : `${user.name} · ${ROLE_LABEL[user.role]}`}{/* roofer owner/office accounts have no personal name; supplier managers do (Healeys: Chris) */}</span>
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-1">
@@ -99,7 +99,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
                 View as:
                 {db.users.filter((u) => u.orgId === org.id).map((u) => (
                   <form key={u.id} action={signInAs.bind(null, u.id)}>
-                    <button className={`min-h-10 rounded-full px-3 font-medium ${u.id === user.id ? "bg-amber-900 text-white dark:bg-amber-300 dark:text-amber-900" : "bg-white ring-1 ring-amber-300 hover:bg-amber-100"}`} aria-pressed={u.id === user.id}>{["owner", "office", "manager"].includes(u.role) ? ROLE_LABEL[u.role] : `${u.name.split(" ")[0]} · ${ROLE_LABEL[u.role]}`}</button>
+                    <button className={`min-h-10 rounded-full px-3 font-medium ${u.id === user.id ? "bg-amber-900 text-white dark:bg-amber-300 dark:text-amber-900" : "bg-white ring-1 ring-amber-300 hover:bg-amber-100"}`} aria-pressed={u.id === user.id}>{["owner", "office"].includes(u.role) ? ROLE_LABEL[u.role] : `${u.name.split(" ")[0]} · ${ROLE_LABEL[u.role]}`}</button>
                   </form>
                 ))}
               </span>
