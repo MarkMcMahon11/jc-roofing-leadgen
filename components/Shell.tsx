@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Bell, LogOut } from "lucide-react";
 import { signInAs, signOut } from "@/lib/actions";
 import { demoMode } from "@/lib/session";
+import { currentDemo } from "@/lib/demo";
 import { ROLE_LABEL, type Me } from "@/lib/auth";
 import { NavLinks, SideRail } from "./NavLinks";
 import { ThemeToggle } from "./ThemeToggle";
@@ -59,6 +60,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
   const places = ((await cookies()).get(`rl_place_${user.id}`)?.value ?? "").split(",").filter((h) => h.startsWith("/")).slice(0, 6);
   const { keep, hard } = org.kind === "platform" ? { keep: [], hard: [] } : shellTasksNow(db, user, org, places);
   const base = org.kind === "roofer" ? "/r" : org.kind === "supplier" ? "/s" : "/admin";
+  const demo = demoMode() ? await currentDemo() : null;
   return (
     <div className="has-rail min-h-dvh lg:pl-[88px]" style={{ "--co": org.kind === "platform" ? undefined : org.color, "--co2": org.accent ?? org.color } as React.CSSProperties}>
       <header className="glass-bar sticky top-0 z-30 border-b border-white/15 text-white print:hidden" style={{ "--bar": org.color } as React.CSSProperties}>
@@ -90,7 +92,7 @@ export async function Shell({ me, children }: { me: Me; children: React.ReactNod
         <div className="border-b border-amber-200 bg-amber-50 text-xs text-amber-900 print:hidden">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
             <DemoSwitcher current={org.id} />
-            {org.kind !== "platform" && <Link href={org.kind === "supplier" ? "/demo/suppliers" : "/demo/roofers"} className="inline-flex min-h-10 items-center font-semibold underline">← All {org.kind === "supplier" ? "suppliers" : "roofing companies"}</Link>}
+            {org.kind !== "platform" && demo !== "1" /* Demo 1 has one of each */ && <Link href={org.kind === "supplier" ? "/demo/suppliers" : "/demo/roofers"} className="inline-flex min-h-10 items-center font-semibold underline">← All {org.kind === "supplier" ? "suppliers" : "roofing companies"}</Link>}
             <span className="font-medium">Demo · sample data</span>
             {db.users.filter((u) => u.orgId === org.id).length > 1 && (
               <span className="flex flex-wrap items-center gap-1">

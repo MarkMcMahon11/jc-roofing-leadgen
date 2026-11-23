@@ -500,3 +500,34 @@ main h1 { font-weight: 600; letter-spacing: -0.02em; }
 @keyframes flow-in { from { opacity: 0; transform: scale(1.03); } }
 @keyframes flow-step { from { opacity: 0; transform: perspective(1100px) translate3d(26px, 0, -60px) rotateY(-4deg); } }
 @media (prefers-reduced-motion: reduce) { .flow-pane, .flow-step { animation: none; } }
+
+/* ===================== Main page: clear glass boxes ===================== */
+/* 98% see-through: a 2% fill, a hairline edge and a light-catching top-left rim so each box still reads.
+   No blur, so the background shows through clearly. Used on the main (demo) page only. */
+.clear-glass {
+  position: relative; isolation: isolate;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(23, 32, 43, 0.16);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 14px 34px -26px rgba(15, 23, 42, 0.35);
+}
+.dark .clear-glass {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.10) inset, 0 18px 40px -28px rgba(0, 0, 0, 0.8);
+}
+.clear-glass::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.35));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0.5;
+}
+.dark .clear-glass::after { background: linear-gradient(140deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.12)); opacity: 0.9; }
+/* Clickable clear glass: lifts and its edge lights up; the fill stays 98% clear */
+.clear-glass-hover { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease; }
+.clear-glass-hover:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-brand) 60%, transparent); }
+.dark .clear-glass-hover:hover { border-color: rgba(94, 234, 212, 0.45); }
+.clear-glass-hover:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+/* The chosen demo: same clear glass, brighter brand edge */
+.clear-glass-on { border-color: color-mix(in srgb, var(--color-brand) 75%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-brand) 50%, transparent), 0 1px 0 rgba(255, 255, 255, 0.5) inset; }
+.dark .clear-glass-on { border-color: rgba(94, 234, 212, 0.6); box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.3), 0 1px 0 rgba(255, 255, 255, 0.12) inset; }
+@media (prefers-reduced-motion: reduce) { .clear-glass-hover, .clear-glass-hover:hover { transition: none; transform: none; } }
+@media print { .clear-glass { box-shadow: none; } .clear-glass::after { display: none; } }
