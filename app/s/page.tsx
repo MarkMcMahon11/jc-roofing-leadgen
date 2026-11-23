@@ -163,7 +163,7 @@ export default async function SupplierHome() {
         {user.role === "manager" && <MoneyWatchBanner db={db} org={org} now={now} />}
         {user.role === "manager" && !org.logo && <Link href="/s/brand" data-guide="Add your company logo — the assistant fits it to your header" data-guide-p="1" className="lift surface mb-5 flex items-center gap-3 p-4"><span aria-hidden className="text-2xl">✨</span><span className="min-w-0 flex-1"><b className="block">Add your company logo</b><span className="text-sm text-mute">Upload it once — the logo assistant cleans it up and fits it to your header.</span></span><span className="font-semibold text-brand">Add →</span></Link>}
         {toSignOff.length > 0 && <Card title={`📦 Received on site — sign off as delivered (${toSignOff.length})`} className="mb-5"><OrderList hidePrices={!seesMoney(user.role)} rows={toSignOff} base="/s/orders" empty="" /></Card>}
-        <TeamTodayCard db={db} supplierId={org.id} className="mb-5" />
+        <TeamTodayCard db={db} supplierId={org.id} className="mb-5" canEdit={user.role === "manager"} />
       {outItems.length > 0 && (
         <div className="surface rise mb-5 border-red-300/60 p-4" style={{ boxShadow: "0 0 0 1px color-mix(in srgb, var(--color-bad) 25%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--color-bad) 55%, transparent)" }}>
           <div className="flex flex-wrap items-start gap-2">
