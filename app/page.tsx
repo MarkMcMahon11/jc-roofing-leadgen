@@ -82,11 +82,11 @@ function DemoOne({ db }: { db: Db }) {
         {cards.map((c) => (
           <form key={c.key} action={c.action} className="min-w-0">
             <button className="clear-glass clear-glass-hover group flex h-full w-full flex-col overflow-hidden rounded-2xl text-left text-ink">
-              <span aria-hidden className="block h-1 w-full" style={{ background: c.color }} />{/* the company's colour: a thin strip on clear glass */}
-              <span className="block w-full border-b border-edge/60 px-5 py-5">
-                <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-mute"><span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />{c.role}</span>
+              {/* the card top keeps the company's solid colour; the rest of the card is clear glass */}
+              <span className="block w-full px-5 py-5 text-white" style={{ background: c.color }}>
+                <span className="block text-xs font-semibold uppercase tracking-wider text-white/80">{c.role}</span>
                 <span className="mt-1 block text-xl font-bold leading-tight">{c.name}</span>
-                <span className="block truncate text-sm text-mute">{c.place}</span>
+                <span className="block truncate text-sm text-white/80">{c.place}</span>
               </span>
               <span className="flex w-full flex-1 flex-col px-5 py-4">
                 <span className="block flex-1 text-sm text-mute">{c.text}</span>
@@ -129,9 +129,8 @@ function DemoTwo({ db }: { db: Db }) {
       </Link>
       <div className="grid gap-5 md:grid-cols-2">
         <Link href="/demo/suppliers" className="clear-glass clear-glass-hover group block overflow-hidden rounded-2xl text-ink">
-          <span aria-hidden className="block h-1 w-full bg-[color:var(--color-brand)]" />
-          <div className="border-b border-edge/60 px-5 py-6">
-            <div className="text-sm uppercase tracking-wide text-mute">Suppliers</div>
+          <div className="bg-brand px-5 py-6 text-white">
+            <div className="text-sm uppercase tracking-wide text-white/80">Suppliers</div>
             <div className="mt-1 text-4xl font-bold">{suppliers.length}</div>
           </div>
           <div className="px-5 py-4">
@@ -140,9 +139,8 @@ function DemoTwo({ db }: { db: Db }) {
           </div>
         </Link>
         <Link href="/demo/roofers" className="clear-glass clear-glass-hover group block overflow-hidden rounded-2xl text-ink">
-          <span aria-hidden className="block h-1 w-full bg-[color:var(--color-roof)]" />
-          <div className="border-b border-edge/60 px-5 py-6">
-            <div className="text-sm uppercase tracking-wide text-mute">Roofing companies</div>
+          <div className="bg-roof px-5 py-6 text-white">
+            <div className="text-sm uppercase tracking-wide text-white/80">Roofing companies</div>
             <div className="mt-1 text-4xl font-bold">{roofers.length}</div>
           </div>
           <div className="px-5 py-4">
