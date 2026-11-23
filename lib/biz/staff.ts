@@ -111,6 +111,16 @@ export function applyRealTeams(db: Db) {
   }
 }
 
+/** Has this person any work on record (named on an order, did something on one, moved stock, ordered stock, checked money)?
+ *  Then they stay on the team, so the history keeps their name. */
+export function hasHistory(db: Db, id: string) {
+  return db.orders.some((o) => o.placedBy === id || o.pickerId === id || o.driverId === id || o.track?.by === id || o.events.some((e) => e.by === id) || o.lines.some((l) => l.pickedBy === id))
+    || db.movements.some((m) => m.by === id) || db.purchaseOrders.some((p) => p.by === id) || db.moneyChecks.some((c) => c.by === id);
+}
+
+/** What a manager can take someone on as (managers are set up with the company). */
+export const STAFF_ROLES = ["yard", "driver", "counter"] as const;
+
 export const canPick = (u: User) => u.role === "yard" || u.role === "manager" || u.role === "counter";
 export const canDrive = (u: User) => u.role === "driver" || u.role === "manager";
 export const firstName = (n: string) => n.split(" ")[0];

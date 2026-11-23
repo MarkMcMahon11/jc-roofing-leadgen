@@ -1,13 +1,17 @@
 // Supplier manager: who's on what right now — each picker's and driver's orders, tap through to any of them.
+// The manager can add staff here, and take off someone with no work on record yet (a typo, someone who never started).
 import Link from "next/link";
 import { ROLE_LABEL } from "@/lib/auth";
 import type { Db } from "@/lib/types";
-import { teamToday } from "@/lib/biz/staff";
+import { hasHistory, teamToday } from "@/lib/biz/staff";
+import { removeStaff } from "@/lib/biz/staff-actions";
 import { Card } from "@/components/ui";
+import { ActButton } from "@/components/ActButton";
+import { AddStaff } from "@/components/biz/team/AddStaff";
 
 const chip = (o: { id: string }, tone: string) => <Link key={o.id} href={`/s/orders/${o.id}`} className={`inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-semibold ${tone}`}>{o.id}</Link>;
 
-export function TeamTodayCard({ db, supplierId, className = "" }: { db: Db; supplierId: string; className?: string }) {
+export function TeamTodayCard({ db, supplierId, className = "", canEdit = false }: { db: Db; supplierId: string; className?: string; canEdit?: boolean }) {
   const team = teamToday(db, supplierId);
   const open = db.orders.filter((o) => o.supplierId === supplierId);
   const noPicker = open.filter((o) => (o.status === "accepted" || o.status === "picking") && !o.pickerId);
@@ -28,6 +32,9 @@ export function TeamTodayCard({ db, supplierId, className = "" }: { db: Db; supp
                 {m.toLoad.length > 0 && <><span className="text-mute">To load</span>{m.toLoad.map((o) => chip(o, "bg-warn-tint text-warn"))}</>}
                 {m.onRoad.length > 0 && <><span className="text-mute">On the road</span>{m.onRoad.map((o) => chip(o, "bg-good-tint text-good"))}</>}
               </span>
+              {canEdit && !busy && !hasHistory(db, m.id) && (
+                <ActButton action={removeStaff.bind(null, m.id)} confirm={`Take ${m.name} off the team?`} className="inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-semibold text-bad hover:underline">Remove</ActButton>
+              )}
             </li>
           );
         })}
@@ -39,6 +46,7 @@ export function TeamTodayCard({ db, supplierId, className = "" }: { db: Db; supp
           <span className="text-mute">— open one and pick who&apos;s doing it</span>
         </p>
       )}
+      {canEdit && <AddStaff />}
     </Card>
   );
 }

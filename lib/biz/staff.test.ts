@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedDb } from "../seed";
-import { applyRealTeams, ensureStaff, staffUserId } from "./staff";
+import { applyRealTeams, ensureStaff, hasHistory, staffUserId } from "./staff";
 import { tasksFor } from "../urgent";
 
 const NOW = Date.parse("2026-10-17T10:00:00Z");
@@ -43,6 +43,14 @@ describe("named supplier teams", () => {
     expect(db.users.filter((u) => u.orgId === "healeys").map((u) => u.name)).toEqual(["Chris", "Josh", "Leroy", "Rab"]);
     expect([o.pickerId, o.driverId, o.events.at(-1)!.by]).toEqual(["h-yard", "h-driver", "h-driver"]);
     expect(db.movements.find((m) => m.id === "m-old")!.by).toBe("h-yard");
+  });
+  it("only someone with no work on record can be taken off the team", () => {
+    const db = seedDb(NOW, { compact: true });
+    for (const id of ["h-counter", "h-yard", "h-driver"]) expect(hasHistory(db, id)).toBe(true);
+    db.users.push({ id: "staff-new", orgId: "healeys", name: "New Starter", role: "yard" });
+    expect(hasHistory(db, "staff-new")).toBe(false);
+    db.orders.find((o) => o.supplierId === "healeys" && o.status === "accepted")!.pickerId = "staff-new";
+    expect(hasHistory(db, "staff-new")).toBe(true);
   });
   it("renames an old generic account in place (same id, so history stays linked)", () => {
     const db = seedDb(NOW);
