@@ -22,7 +22,7 @@ so changes in one never show in the other. "Start Demo N again" on the main page
 `DEMO_MODE=off` there is no switch and only the `rooflink` document is used.
 
 ## Deploy (one Vercel project + one Supabase project per company)
-Env vars: `SESSION_SECRET` (32+ random chars, required), `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (permanent storage — see `supabase.sql`),
+Env vars: `SESSION_SECRET` (32+ random chars, required), `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY` (permanent storage — see `supabase.sql`; a Supabase database added from Vercel's Storage tab sets `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for you),
 `ANTHROPIC_API_KEY` (optional: photo import + AI assistant), `DEMO_MODE=off` to close the open role picker before real use.
 
 ## Layout

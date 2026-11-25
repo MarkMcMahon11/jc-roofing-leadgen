@@ -7,7 +7,8 @@ import os from "os";
 
 const BUCKET = "pod";
 const sbUrl = () => process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
-const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+// Server-only key: SUPABASE_SERVICE_ROLE_KEY (set by hand) or SUPABASE_SECRET_KEY (set by the Vercel Marketplace Supabase integration)
+const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.SUPABASE_SECRET_KEY?.trim();
 const supabaseOn = () => !!(sbUrl() && sbKey());
 const dir = () => path.join(process.env.DATA_DIR ?? (process.env.VERCEL ? path.join(os.tmpdir(), "rooflink-data") : path.join(process.cwd(), ".data")), "pod");
 const headers = (extra: Record<string, string> = {}) => {
