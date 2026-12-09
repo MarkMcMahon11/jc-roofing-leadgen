@@ -34,6 +34,7 @@ const ROOFER_NAV: Group[] = [
   { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Messages", roles: ["owner"] } /* message bodies carry invoice amounts */] },
   { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
   { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },
+  { label: "Ask Foreman", items: [{ href: "/r/foreman", label: "Ask Foreman" }] },
 ];
 const SUPPLIER_NAV: Group[] = [
   { label: "Dashboard", items: [{ href: "/s", label: "Dashboard" }] },
@@ -42,6 +43,7 @@ const SUPPLIER_NAV: Group[] = [
   { label: "Stock", items: [{ href: "/s/stock", label: "Yard stock" }, { href: "/s/reorder", label: "Reorder", roles: ["manager"] }, { href: "/s/import", label: "Import", roles: ["manager"] }] },
   { label: "Manufacturers", items: [{ href: "/s/manufacturers", label: "Manufacturers", roles: ["manager", "counter", "yard"] }] },
   { label: "Sales", items: [{ href: "/s/sales", label: "Sales", roles: ["manager"] }, { href: "/s/watch", label: "🛡️ Money watch", roles: ["manager"] }] },
+  { label: "Ask Foreman", items: [{ href: "/s/foreman", label: "Ask Foreman" }] },
 ];
 const ADMIN_NAV: Group[] = [
   { label: "Network", items: [{ href: "/admin", label: "Network" }] },
