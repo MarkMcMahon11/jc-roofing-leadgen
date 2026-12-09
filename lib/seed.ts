@@ -7,7 +7,7 @@ import { randomBytes } from "crypto";
 // made up and marked "(demo)": real names go in only once a company agrees to take part.
 // Prices, stock levels and lead times are placeholders until each supplier gives real figures.
 import { lineUnits } from "./biz/sitematerials";
-import { ensureStaff } from "./biz/staff";
+import { applyDemoPhones, ensureStaff } from "./biz/staff";
 import { placeOrHold } from "./biz/order-create";
 import type { Db, Movement, Order, OrderLine, Org, Product, User } from "./types";
 import { autoDraft } from "./engine";
@@ -322,7 +322,7 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
       ...SUPS.filter((s) => s.id !== SUPPLIER_ID).map((s, i) => ({ id: `PO-${2006 + i}`, supplierId: s.id, vendor: i % 2 ? "IKO" : "Marley", lines: [i % 2 ? { sku: "MB-1F", qty: 40 } : { sku: "TL-MOD-SG", qty: 600 }], status: "sent" as const, stage: "on_the_way" as const, createdAt: new Date(now - 4 * DAY).toISOString(), confirmedAt: new Date(now - 3 * DAY).toISOString(), dispatchedAt: new Date(now - (60 + i * 50) * 60_000).toISOString(), expectedAt: ymd(now), by: uid(s.id, "manager") })),
     ],
     notifications: [],
-    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [], conversations: [],
+    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [], conversations: [], loginCodes: [],
     counters: { order: orderNo, po: 2005 + SUPS.length - 1, id: idNo },
   };
   seedBiz(db, now);
@@ -381,6 +381,7 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
   for (const sp of SUPS) db.notifications.push({ id: `nf_${sp.id}_manufacturers`, at: new Date(now).toISOString(), orgId: sp.id, roles: ["manager", "counter", "yard"], text: "New: Manufacturers & inbound tracking — every lorry coming to your yard from Marley, Welsh Slate, Cupa, BSW and the rest on a live map, with what's on board, which bay it goes to and which roofers are waiting on it. Press “Lorry has left” when the manufacturer tells you, and the yard and waiting roofers are told.", href: "/s/manufacturers", level: "info", readBy: [] });
   for (const s of SUPS) autoDraft(db, s.id, now);
   ensureStaff(db); // named supplier teams (demo data)
+  applyDemoPhones(db); // demo mobiles for signing in by text code
   db.staffNamed = true;
   // Money watch examples: JC's office asked for a big slate order (waits for the owner), Healeys wrote off damaged stock
   {

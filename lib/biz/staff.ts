@@ -111,6 +111,22 @@ export function applyRealTeams(db: Db) {
   }
 }
 
+/**
+ * Demo only: mobiles for signing in by text code, from Ofcom's range for TV and drama (07700 900xxx), which never
+ * reaches a real phone. Healeys' and JC Roofing's people, so the sign-in can be shown in either demo.
+ */
+export const DEMO_PHONES: Record<string, string> = {
+  "h-manager": "+447700900101", "h-counter": "+447700900102", "h-yard": "+447700900103", "h-driver": "+447700900104",
+  "jc-owner": "+447700900201", "jc-office": "+447700900202", "jc-crew": "+447700900203",
+};
+/** Give the demo people above their number when they don't have one (never a number someone else already uses). */
+export function applyDemoPhones(db: Db) {
+  for (const [id, phone] of Object.entries(DEMO_PHONES)) {
+    const u = db.users.find((x) => x.id === id);
+    if (u && !u.phone && !db.users.some((x) => x.phone === phone)) u.phone = phone;
+  }
+}
+
 /** Has this person any work on record (named on an order, did something on one, moved stock, ordered stock, checked money)?
  *  Then they stay on the team, so the history keeps their name. */
 export function hasHistory(db: Db, id: string) {

@@ -4,7 +4,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import os from "os";
 import { topUpDemoShifts } from "./biz/demo-shifts";
-import { applyRealTeams, ensureStaff } from "./biz/staff";
+import { applyDemoPhones, applyRealTeams, ensureStaff } from "./biz/staff";
 
 /** Brand colours of the real companies on the network. */
 const BRANDS: Record<string, { color: string; accent?: string }> = { healeys: { color: "#1d4fa0", accent: "#d42027" } };
@@ -42,7 +42,7 @@ const isDb = (v: unknown): v is Db => {
 };
 
 /** Documents saved before a feature existed get its empty lists, so old data keeps working. */
-const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations"] as const;
+const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations", "loginCodes"] as const;
 function withDefaults(d: Db): Db {
   for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
   // Real companies' brand colours (Healeys: blue with a touch of red) — fixes data saved with the old colours
@@ -52,7 +52,7 @@ function withDefaults(d: Db): Db {
   // Demo only, once: named supplier teams and who's on the orders already moving. Real companies add their own staff.
   if (demoMode() && !d.staffNamed) { ensureStaff(d); d.staffNamed = true; }
   // Demo only: real companies show their own people (Healeys: Chris, Josh, Leroy, Rab), also in data saved before that
-  if (demoMode()) applyRealTeams(d);
+  if (demoMode()) { applyRealTeams(d); applyDemoPhones(d); }
   // Demo only: keep sample hours up to yesterday so the hours pages show a real working week (repeatable, ids fixed)
   if (demoMode()) topUpDemoShifts(d, Date.now());
   return d;

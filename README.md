@@ -23,7 +23,20 @@ so changes in one never show in the other. "Start Demo N again" on the main page
 
 ## Deploy (one Vercel project + one Supabase project per company)
 Env vars: `SESSION_SECRET` (32+ random chars, required), `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY` (permanent storage — see `supabase.sql`; a Supabase database added from Vercel's Storage tab sets `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for you),
-`ANTHROPIC_API_KEY` (optional: photo import + AI assistant), `DEMO_MODE=off` to close the open role picker before real use.
+`ANTHROPIC_API_KEY` (optional: photo import, and Ask Foreman's answers to questions it doesn't know), `DEMO_MODE=off` to close the open role picker before real use.
+Text messages (sign-in codes): `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` and either `TWILIO_MESSAGING_SERVICE_SID` (recommended) or `TWILIO_FROM`.
+Without them the demo shows sign-in codes on screen, and with `DEMO_MODE=off` sign-in by text stays off.
+
+## Ask Foreman, Messages and sign-in by text
+- **Ask Foreman** (`/s/foreman`, `/r/foreman`): plain-English questions answered from the company's own live figures
+  (`lib/biz/foreman.ts`); money only for the supplier manager and roofer owner. A question it doesn't know goes to Claude
+  when `ANTHROPIC_API_KEY` is set, with only that person's facts (`foremanFacts`), a few times an hour per person.
+- **Messages** (`/s/inbox`, `/r/inbox`, homeowner `/me/messages`): two-way conversations between companies that deal with
+  each other and between a roofer and the homeowners who asked it for work (`lib/biz/inbox.ts`); the office roles share
+  one inbox per company.
+- **Sign in by text** (`/login`): a 6-digit code to the person's mobile (`lib/phone-login.ts`, `lib/login-actions.ts`):
+  hashed, 10 minutes, 5 tries, limited per number and per connection. Demo staff use Ofcom's drama numbers
+  (07700 900xxx), which are never texted. A mobile can be added with "+ Add staff".
 
 ## Layout
 - `lib/engine.ts` — pure rules: stock, reservations, reorder point, auto purchase orders, allocation of incoming stock

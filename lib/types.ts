@@ -17,7 +17,7 @@ export type CompanyLogo = { src: string; aspect: number; plate: "none" | "light"
 export type RooferRole = "owner" | "office" | "crew";
 export type SupplierRole = "manager" | "counter" | "yard" | "driver";
 export type Role = RooferRole | SupplierRole | "platform";
-export type User = { id: string; orgId: string; name: string; role: Role; workerId?: string }; // workerId: an employee's own account, linked to their crew record
+export type User = { id: string; orgId: string; name: string; role: Role; workerId?: string; phone?: string }; // workerId: an employee's own account, linked to their crew record; phone: mobile for sign-in by text code (+44…)
 
 export type Product = {
   sku: string;
@@ -153,6 +153,7 @@ export type Db = {
   heldOrders: HeldOrder[]; // staff orders waiting for the owner's OK (the supplier doesn't see them yet)
   moneyChecks: MoneyCheck[]; // owner's verdicts on Money watch findings (audit trail)
   conversations: Conversation[]; // two-way messages: company ↔ company, roofer ↔ homeowner (see lib/biz/inbox.ts)
+  loginCodes: LoginCode[]; // one-time sign-in codes sent by text (see lib/phone-login.ts); only a hash of each code is kept
   counters: { order: number; po: number; id: number; invoice?: number };
 };
 
@@ -317,3 +318,6 @@ export type Party = { kind: "org"; id: string } | { kind: "home"; id: string };
 export type ChatMessage = { id: string; at: string; from: Party; by: string; name: string; text: string }; // by: user id, or the homeowner's id
 /** Two parties writing to each other. `seen` holds, per party ("org:healeys", "home:h_1"), when they last read it. */
 export type Conversation = { id: string; a: Party; b: Party; messages: ChatMessage[]; seen: Record<string, string>; updatedAt: string };
+
+/** A one-time sign-in code texted to a mobile. Only a hash of the code is stored; it expires and allows a few tries. */
+export type LoginCode = { id: string; phone: string; userId: string; hash: string; createdAt: string; expiresAt: string; attempts: number; ip?: string };
