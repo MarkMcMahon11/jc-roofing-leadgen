@@ -2,14 +2,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Activity, Boxes, CalendarDays, ClipboardList, CloudSun, Contact, Factory, Hammer, HardHat, Inbox, LayoutGrid, Network, Package, PoundSterling, ShieldCheck, TrendingUp, Truck, Users, type LucideIcon } from "lucide-react";
+import { Activity, Boxes, CalendarDays, ClipboardList, CloudSun, Contact, Factory, Hammer, HardHat, Inbox, LayoutGrid, MessagesSquare, Network, Package, PoundSterling, ShieldCheck, TrendingUp, Truck, Users, type LucideIcon } from "lucide-react";
 
 // One icon per section for the floating side rail (laptops and tablets)
 const ICON: Record<string, LucideIcon> = {
   Dashboard: LayoutGrid, Jobs: Hammer, Enquiries: Inbox, Schedule: CalendarDays, "Crew & time": Users, Materials: Package,
   Money: PoundSterling, Customers: Contact, Safety: ShieldCheck, Weather: CloudSun,
   Orders: ClipboardList, Deliveries: Truck, Stock: Boxes, Manufacturers: Factory, Sales: TrendingUp,
-  Network: Network, "All activity": Activity, "All orders": ClipboardList, "Ask Foreman": HardHat,
+  Network: Network, "All activity": Activity, "All orders": ClipboardList, "Ask Foreman": HardHat, Messages: MessagesSquare,
 };
 
 export type NavGroup = { href: string; label: string; subs: { href: string; label: string }[] };

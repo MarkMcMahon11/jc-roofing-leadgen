@@ -322,7 +322,7 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
       ...SUPS.filter((s) => s.id !== SUPPLIER_ID).map((s, i) => ({ id: `PO-${2006 + i}`, supplierId: s.id, vendor: i % 2 ? "IKO" : "Marley", lines: [i % 2 ? { sku: "MB-1F", qty: 40 } : { sku: "TL-MOD-SG", qty: 600 }], status: "sent" as const, stage: "on_the_way" as const, createdAt: new Date(now - 4 * DAY).toISOString(), confirmedAt: new Date(now - 3 * DAY).toISOString(), dispatchedAt: new Date(now - (60 + i * 50) * 60_000).toISOString(), expectedAt: ymd(now), by: uid(s.id, "manager") })),
     ],
     notifications: [],
-    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [],
+    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [], conversations: [],
     counters: { order: orderNo, po: 2005 + SUPS.length - 1, id: idNo },
   };
   seedBiz(db, now);
@@ -346,6 +346,25 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
       { id: "sr_2", token: `demo-${now.toString(36)}-b`, homeownerId: "h_2", kind: "quote", jobType: "chimney", town: "Lockerbie", address: "4 High Street", description: "Chimney needs repointing and the flashing looks loose.", createdAt: iso(now - 26 * 3_600_000), status: "open",
         offers: [{ rooferId: "jc", status: "sent" }, ...others.map((rooferId) => ({ rooferId, status: "sent" as const }))], timeline: [{ at: iso(now - 26 * 3_600_000), text: "Quote request sent to 3 verified roofers" }] },
     );
+  }
+  // Messages: JC Roofing's office and Healeys about a delivery (both demos); in Demo 1, the customer writing to JC Roofing.
+  // The last message in each is unread by the other side, so the inbox shows how it works.
+  {
+    const jcP = { kind: "org" as const, id: "jc" }, hP = { kind: "org" as const, id: SUPPLIER_ID };
+    const t = (mins: number) => iso(now - mins * 60_000);
+    db.conversations.push({ id: "cv_1", a: jcP, b: hP, updatedAt: t(90), seen: { "org:jc": t(90), [`org:${SUPPLIER_ID}`]: t(100) }, messages: [
+      { id: "msg_1", at: t(120), from: jcP, by: "jc-office", name: "JC Roofing office", text: "Hi Josh, the JC-512 re-slate at 14 Annan Road: the lane's narrow, so could the driver come in from the Lockerbie Road end with the crane wagon?" },
+      { id: "msg_2", at: t(100), from: hP, by: uid(SUPPLIER_ID, "counter"), name: "Josh", text: "No problem, I've put it on the docket for Rab. He'll ring you 20 minutes before he gets there." },
+      { id: "msg_3", at: t(90), from: jcP, by: "jc-office", name: "JC Roofing office", text: "Perfect, thanks Josh." },
+    ] });
+    db.notifications.push({ id: "nf_msg_1", at: t(90), orgId: SUPPLIER_ID, roles: ["manager", "counter"], text: "💬 JC Roofing: Perfect, thanks Josh.", href: "/s/inbox?c=cv_1", level: "info", readBy: [] });
+    if (compact) {
+      const homeP = { kind: "home" as const, id: "h_1" };
+      db.conversations.push({ id: "cv_2", a: homeP, b: jcP, updatedAt: t(170), seen: { "home:h_1": t(170) }, messages: [
+        { id: "msg_4", at: t(170), from: homeP, by: "h_1", name: "Fiona Maxwell", text: "Hi, I sent my request for the re-slate. Is there a morning that suits for someone to come and look at the roof? I'm in every day after 10." },
+      ] });
+      db.notifications.push({ id: "nf_msg_2", at: t(170), orgId: "jc", roles: ["owner", "office"], text: "💬 Fiona Maxwell: Hi, I sent my request for the re-slate. Is there a morning that suits…", href: "/r/inbox?c=cv_2", level: "info", readBy: [] });
+    }
   }
   // Site materials: most active jobs already have everything ordered (their list = what was ordered);
   // about one in three keeps the full list for its job type, so the demo shows a few sites running low.

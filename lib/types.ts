@@ -152,6 +152,7 @@ export type Db = {
   serviceRequests: ServiceRequest[];
   heldOrders: HeldOrder[]; // staff orders waiting for the owner's OK (the supplier doesn't see them yet)
   moneyChecks: MoneyCheck[]; // owner's verdicts on Money watch findings (audit trail)
+  conversations: Conversation[]; // two-way messages: company ↔ company, roofer ↔ homeowner (see lib/biz/inbox.ts)
   counters: { order: number; po: number; id: number; invoice?: number };
 };
 
@@ -310,3 +311,9 @@ export type HeldOrder = {
 };
 /** The owner checked a Money watch finding: fine, or needs looking into. */
 export type MoneyCheck = { key: string; orgId: string; verdict: "ok" | "investigate"; by: string; at: string; note?: string };
+
+/** One side of a conversation: a company (its office staff share one inbox) or a homeowner. */
+export type Party = { kind: "org"; id: string } | { kind: "home"; id: string };
+export type ChatMessage = { id: string; at: string; from: Party; by: string; name: string; text: string }; // by: user id, or the homeowner's id
+/** Two parties writing to each other. `seen` holds, per party ("org:healeys", "home:h_1"), when they last read it. */
+export type Conversation = { id: string; a: Party; b: Party; messages: ChatMessage[]; seen: Record<string, string>; updatedAt: string };

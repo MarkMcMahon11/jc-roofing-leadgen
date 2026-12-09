@@ -31,9 +31,10 @@ const ROOFER_NAV: Group[] = [
   { label: "Crew & time", items: [{ href: "/r/timesheets", label: "Hours & pay", roles: ["owner"] }, { href: "/r/clock", label: "Clock in", roles: STAFF }, { href: "/r/hours", label: "My hours", roles: STAFF }, { href: "/r/assign", label: "Crew", roles: OO }, { href: "/r/timesheets", label: "Timesheets", roles: ["office"] }, { href: "/r/team", label: "Team", roles: ["owner"] }] },
   { label: "Materials", items: [{ href: "/r/find", label: "Find materials" }, { href: "/r/orders", label: "Orders" }, { href: "/r/deliveries", label: "Deliveries" }, { href: "/r/hire", label: "Hire", roles: ["owner"] }] },
   { label: "Money", items: [{ href: "/r/money", label: "Money", roles: ["owner"] }, { href: "/r/profit", label: "Profit", roles: ["owner"] }, { href: "/r/spend", label: "Spend", roles: ["owner"] }, { href: "/r/money/watch", label: "🛡️ Money watch", roles: ["owner"] }] }, // money is the owner's only
-  { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Messages", roles: ["owner"] } /* message bodies carry invoice amounts */] },
+  { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Sent automatically", roles: ["owner"] } /* message bodies carry invoice amounts */] },
   { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
   { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },
+  { label: "Messages", items: [{ href: "/r/inbox", label: "Messages", roles: OO }] },
   { label: "Ask Foreman", items: [{ href: "/r/foreman", label: "Ask Foreman" }] },
 ];
 const SUPPLIER_NAV: Group[] = [
@@ -43,6 +44,7 @@ const SUPPLIER_NAV: Group[] = [
   { label: "Stock", items: [{ href: "/s/stock", label: "Yard stock" }, { href: "/s/reorder", label: "Reorder", roles: ["manager"] }, { href: "/s/import", label: "Import", roles: ["manager"] }] },
   { label: "Manufacturers", items: [{ href: "/s/manufacturers", label: "Manufacturers", roles: ["manager", "counter", "yard"] }] },
   { label: "Sales", items: [{ href: "/s/sales", label: "Sales", roles: ["manager"] }, { href: "/s/watch", label: "🛡️ Money watch", roles: ["manager"] }] },
+  { label: "Messages", items: [{ href: "/s/inbox", label: "Messages", roles: ["manager", "counter"] }] },
   { label: "Ask Foreman", items: [{ href: "/s/foreman", label: "Ask Foreman" }] },
 ];
 const ADMIN_NAV: Group[] = [

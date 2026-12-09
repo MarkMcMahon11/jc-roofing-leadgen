@@ -7,15 +7,18 @@ import { getDb } from "@/lib/store";
 import { findMe } from "@/lib/biz/homeowner";
 import { homeEvents, homeLive } from "@/lib/biz/hometrack";
 import { clock } from "@/lib/format";
+import { homeParty, roofersForHome, unreadTotal } from "@/lib/biz/inbox";
 import { HomeNotices } from "./home/HomeNotices";
 import { GuideCoach } from "./GuideCoach";
 
 /** Header + frame for the homeowner side ("Find a verified roofer"). */
-export async function HomeShell({ children, active }: { children: React.ReactNode; active?: "find" | "me" }) {
+export async function HomeShell({ children, active }: { children: React.ReactNode; active?: "find" | "me" | "messages" }) {
   // Pop-up updates for the homeowner on this device (roofer accepted, materials, crew on the way…)
   const db = await getDb();
   const me = await findMe(db);
   const events = me ? homeEvents(db, me.id, await homeLive(db, me.id, clock())) : [];
+  const canMessage = !!me && roofersForHome(db, me.id).length > 0;
+  const unread = me ? unreadTotal(db, homeParty(me.id)) : 0;
   const tab = (href: string, label: string, on: boolean) => (
     <Link href={href} aria-current={on ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold transition ${on ? "bg-white/20 text-white" : "text-white/80 hover:text-white"}`}>{label}</Link>
   );
@@ -30,6 +33,7 @@ export async function HomeShell({ children, active }: { children: React.ReactNod
           <nav className="flex items-center gap-1" aria-label="Homeowner">
             {tab("/find", "Find a roofer", active === "find")}
             {tab("/me", "My roof", active === "me")}
+            {canMessage && tab("/me/messages", unread ? `Messages (${unread})` : "Messages", active === "messages")}
           </nav>
           <ThemeToggle />
         </div>

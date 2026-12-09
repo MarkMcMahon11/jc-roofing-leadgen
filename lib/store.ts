@@ -42,7 +42,7 @@ const isDb = (v: unknown): v is Db => {
 };
 
 /** Documents saved before a feature existed get its empty lists, so old data keeps working. */
-const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks"] as const;
+const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations"] as const;
 function withDefaults(d: Db): Db {
   for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
   // Real companies' brand colours (Healeys: blue with a touch of red) — fixes data saved with the old colours
