@@ -11,6 +11,7 @@ export type Org = {
   logo?: CompanyLogo; // the company's own logo, fitted by the logo assistant
   accent?: string; // second brand colour (e.g. Healeys: blue with a touch of red)
   quotePage?: QuotePage; // roofer's own public instant-quote page (/quote/<id>) — see lib/quotepage.ts
+  crewDayTexts?: boolean; // roofer: each morning, crew get their job for today / tomorrow and the owner a briefing (lib/biz/crewday.ts)
 };
 
 /** A roofer's own instant-quote page: their prices, the area they cover and how far ahead they're booked. */

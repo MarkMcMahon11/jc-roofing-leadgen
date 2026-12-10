@@ -24,8 +24,33 @@ so changes in one never show in the other. "Start Demo N again" on the main page
 ## Deploy (one Vercel project + one Supabase project per company)
 Env vars: `SESSION_SECRET` (32+ random chars, required), `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY` (permanent storage — see `supabase.sql`; a Supabase database added from Vercel's Storage tab sets `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for you),
 `ANTHROPIC_API_KEY` (optional: photo import, and Ask Foreman's answers to questions it doesn't know), `DEMO_MODE=off` to close the open role picker before real use.
-Text messages (sign-in codes): `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` and either `TWILIO_MESSAGING_SERVICE_SID` (recommended) or `TWILIO_FROM`.
+Text messages (sign-in codes, and every text the app sends): `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` and either `TWILIO_MESSAGING_SERVICE_SID` (recommended) or `TWILIO_FROM`.
 Without them the demo shows sign-in codes on screen, and with `DEMO_MODE=off` sign-in by text stays off.
+Emails: `RESEND_API_KEY` + `RESEND_FROM` (a sender on a domain verified in Resend). Scheduled runs: `CRON_SECRET` (Vercel sends it).
+Links in texts and emails: `PUBLIC_SITE_URL` (e.g. `https://app.example.co.uk`). Roof measuring from the air on the quote page: `GOOGLE_MAPS_API_KEY` (Geocoding + Solar API).
+
+**Nothing is ever really sent in the demo.** Texts and emails are queued and shown under "Sent automatically"; they only go
+out with `DEMO_MODE=off` and the keys above (`lib/deliver.ts`). WhatsApp messages go as ordinary texts until WhatsApp is connected.
+
+## Scheduled runs (`vercel.json`)
+- `/api/cron/morning` 06:00 UTC — crew get their job for today and tomorrow, the owner a short briefing (companies that switched "Morning texts" on).
+- `/api/cron/daily` 07:00 UTC — payment chases, review requests, yearly reminders, safety and van reminders, weather warnings, notifications.
+
+## Brought over from the JC Roofing app
+This repository used to hold JC Roofing's own website and back office (its history is still in git). Those parts now live
+inside the OS, for every roofing company, without doubling up on what the network already did:
+- **Instant-quote page** (`/quote/<company>`, settings at `/r/quote-page`): a customer gets a price range and books a free
+  inspection; the lead lands in Enquiries with the price shown (`lib/quotepage.ts`, `lib/biz/quotepage-actions.ts`).
+- **Vans** (`/r/vans`): MOT, tax, insurance, servicing by date and miles, garage visits, usual driver; **drivers' licences**
+  (expiry, points, the 6-monthly DVLA check); **fines** (`/r/fines`): name the driver in time, points onto their licence
+  (`lib/biz/fleet.ts`).
+- **Running costs** (`/r/costs`, owner only): fuel, insurance, repairs, fines… Finished garage visits and paid fines add
+  themselves; Profit shows what's left after running costs.
+- **Other suppliers** (`/r/orders/outside`): order from a merchant who isn't on the network; they get a private link
+  (`/supply/<token>`) by text / email and confirm the date with one tap. The page invites them to join (`lib/biz/outside.ts`).
+- **Activity** (`/r/activity`), **lead pins** on the Jobs map, and **morning texts** to the crew (`lib/biz/crewday.ts`).
+- Not brought over: the two-way WhatsApp chatbot. It needs a verified WhatsApp Business number (Meta); Ask Foreman covers
+  questions in the app meanwhile.
 
 ## Ask Foreman, Messages and sign-in by text
 - **Ask Foreman** (`/s/foreman`, `/r/foreman`): plain-English questions answered from the company's own live figures

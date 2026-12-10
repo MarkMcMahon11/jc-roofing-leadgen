@@ -1,5 +1,8 @@
 {
   "framework": "nextjs",
   "regions": ["lhr1"],
-  "crons": [{ "path": "/api/cron/daily", "schedule": "0 7 * * *" }]
+  "crons": [
+    { "path": "/api/cron/morning", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/daily", "schedule": "0 7 * * *" }
+  ]
 }

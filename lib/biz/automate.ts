@@ -5,13 +5,14 @@ import { automateMoney } from "./money";
 import { automateRepeat } from "./repeat";
 import { automateSafety } from "./safety";
 import { notifyAlerts } from "./notify-alerts";
+import { automateCrewDay } from "./crewday";
 
 /** Run everything; with `onlyOrg` (a roofing company pressing its own button) nothing touches other companies. */
-export type AutomationRun = { chases: number; customerMessages: number; safetyReminders: number; notifications: number };
+export type AutomationRun = { chases: number; customerMessages: number; safetyReminders: number; notifications: number; morningTexts: number };
 export function runAutomations(db: Db, now: number, onlyOrg?: string): AutomationRun {
   if (onlyOrg) return scoped(db, onlyOrg, (view) => runAutomations(view, now));
   const r = { chases: automateMoney(db, now), customerMessages: automateRepeat(db, now), safetyReminders: automateSafety(db, now) };
-  return { ...r, notifications: notifyAlerts(db, now) };
+  return { ...r, notifications: notifyAlerts(db, now), morningTexts: automateCrewDay(db, now) };
 }
 
 /** A view of the database holding only one company's records (same objects, so changes stick). */

@@ -130,7 +130,7 @@ export async function runAutomationsNow(): Promise<Result> {
   const r = await act((db, { user, org }) => {
     if (!(org.kind === "platform" || (org.kind === "roofer" && canManage(user.role)))) no("Only the owner or office can run this.");
     const x = runAutomations(db, Date.now(), org.kind === "roofer" ? org.id : undefined);
-    summary = `${x.chases} payment chases, ${x.customerMessages} customer messages, ${x.safetyReminders} safety reminders, ${x.notifications} new notifications`;
+    summary = `${x.chases} payment chases, ${x.customerMessages} customer messages, ${x.safetyReminders} safety reminders, ${x.notifications} new notifications, ${x.morningTexts} morning texts`;
   });
   if (!r.ok) return r;
   // Weather Watch needs the live forecast, fetched outside the save.

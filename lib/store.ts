@@ -32,7 +32,7 @@ const DEMO_HOST = !!process.env.VERCEL;
 const dir = process.env.DATA_DIR ?? (DEMO_HOST ? path.join(os.tmpdir(), "rooflink-data") : path.join(process.cwd(), ".data"));
 const DOCS: Record<DemoId, string> = { "1": "rooflink-demo1", "2": "rooflink" };
 const FILE = (doc: string) => path.join(dir, `${doc}.json`);
-const seedFor = (doc: string, now: number) => seedDb(now, { compact: doc === DOCS["1"] });
+const seedFor = (doc: string, now: number) => withDefaults(seedDb(now, { compact: doc === DOCS["1"] })); // demo extras (vans, quote page…) from the start
 
 const sbUrl = () => process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
 // Server-only key: SUPABASE_SERVICE_ROLE_KEY (set by hand) or SUPABASE_SECRET_KEY (set by the Vercel Marketplace Supabase integration)
@@ -64,6 +64,7 @@ function withDefaults(d: Db): Db {
   if (jc && !jc.phone) jc.phone = "07808 528293"; // JC's public number from their website, for the quote page's call buttons
   // Demo only, once: JC's sample vans, garage visits, fines and running costs (made-up plates; dates relative to today)
   if (jc && !d.fleetSeeded) { seedFleet(d, jc.id, Date.now()); d.fleetSeeded = true; }
+  if (jc && jc.crewDayTexts === undefined) jc.crewDayTexts = true; // morning texts to the crew (queued only — the demo never sends)
   if (jc && !d.outsideSeeded) { seedOutside(d, jc.id, Date.now()); d.outsideSeeded = true; } // + a local merchant that isn't on the network
   // Demo only: keep sample hours up to yesterday so the hours pages show a real working week (repeatable, ids fixed)
   if (demoMode()) topUpDemoShifts(d, Date.now());

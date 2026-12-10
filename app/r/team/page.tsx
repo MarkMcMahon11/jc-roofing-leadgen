@@ -1,6 +1,7 @@
 import { requireMe } from "@/lib/auth";
 import { expiry, expiryText } from "@/lib/biz/safety";
-import { removeCard, setWorkerActive } from "@/lib/biz/team-actions";
+import { removeCard, setCrewDayTexts, setWorkerActive } from "@/lib/biz/team-actions";
+import { crewDayLines } from "@/lib/biz/crewday";
 import { clock, dateOnly, gbp } from "@/lib/format";
 import { Badge, Card, Empty, btnDanger, btnGhost } from "@/components/ui";
 import { ActButton } from "@/components/ActButton";
@@ -72,6 +73,18 @@ export default async function TeamPage() {
         <h1 className="text-2xl font-bold">Team & subcontractors</h1>
         <p className="text-mute">Cards, CIS and insurance in one place. Renewals are flagged 30 days ahead.</p>
       </div>
+      <Card title="Morning texts">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p className="min-w-0 flex-1">{org.crewDayTexts ? "On." : "Off."} Each morning, everyone with a phone number gets their job for today and tomorrow — address, day of the job, deliveries due — and you get a short briefing.</p>
+          <ActButton action={setCrewDayTexts.bind(null, !org.crewDayTexts)} className={org.crewDayTexts ? btnGhost : undefined}>{org.crewDayTexts ? "Turn off" : "Turn on"}</ActButton>
+        </div>
+        {(() => {
+          const w = emp.find((x) => x.phone && (crewDayLines(db, org, x.id, now).today.length || crewDayLines(db, org, x.id, now).tomorrow.length));
+          if (!w) return null;
+          const l = crewDayLines(db, org, w.id, now);
+          return <p className="mt-2 whitespace-pre-line rounded-lg bg-slate-100 p-3 text-xs text-mute">Example for {w.name}: {[l.today.length ? `Today: ${l.today.join(" | ")}` : "Nothing booked for you today.", l.tomorrow.length ? `Tomorrow: ${l.tomorrow.join(" | ")}` : ""].filter(Boolean).join("\n")}</p>;
+        })()}
+      </Card>
       <Card title="Add someone"><WorkerForm /></Card>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title={`Employees (${emp.length})`}>{emp.length ? <ul className="divide-y divide-edge">{emp.map((w) => <WorkerCard key={w.id} w={w} now={now} />)}</ul> : <Empty>No employees yet.</Empty>}</Card>

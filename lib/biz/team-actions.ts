@@ -76,3 +76,12 @@ export async function setWorkerActive(workerId: string, active: boolean): Promis
     workerOf(db, org, workerId).active = active;
   });
 }
+
+/** Morning texts: each crew member gets their job for today / tomorrow; the owner gets a short briefing. */
+export async function setCrewDayTexts(on: boolean): Promise<Result> {
+  if (typeof on !== "boolean") return fail("Invalid request.");
+  return act((db, { user, org }) => {
+    manage(user, org);
+    org.crewDayTexts = on;
+  });
+}
