@@ -1,7 +1,12 @@
 "use server";
 import { z } from "zod";
-import { act, fail, no, nextId, type Result } from "../act";
-import { canManage } from "./common";
+import { cookies } from "next/headers";
+import { act, fail, no, nextId, notify, type Result } from "../act";
+import { canManage, queueMessage } from "./common";
+import { getDb } from "../store";
+import { SESSION_COOKIE, verifySession } from "../session";
+import { signoffLine, type SignoffInput } from "../signoff";
+import { dropFiles, prepareSignoff } from "../signoff-store";
 import type { Customer, Job } from "../types";
 
 const NewJob = z.object({
@@ -48,12 +53,51 @@ export async function setJobStatus(jobId: string, status: Job["status"]): Promis
       complete: ["in_progress"], cancelled: ["quoted"],
     };
     if (!NEXT[job.status].includes(status)) no(`A job that is ${job.status.replace("_", " ")} can't go to ${status.replace("_", " ")}.`);
+    if (status === "complete") no("Use “Job finished” — the customer signs the job off.");
     if (!canManage(user.role) && !(user.role === "crew" && ((job.status === "booked" && status === "in_progress") || (job.status === "in_progress" && status === "complete")))) no("Not allowed.");
     if (status === "booked" && !job.startDate) no("Set a start date first.");
     job.status = status;
     if (status === "complete") job.completedAt = now;
     if (job.status !== "complete") job.completedAt = undefined;
   });
+}
+
+/**
+ * "Job finished": the homeowner signs the work off on the crew's phone (or, if they're not there, the crew say why).
+ * The office / owner are told, and the customer gets a short thank-you confirming what they signed.
+ */
+export async function finishJob(jobId: string, input: SignoffInput): Promise<Result> {
+  if (typeof jobId !== "string") return fail("Invalid request.");
+  const db0 = await getDb();
+  const uid = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
+  const u = db0.users.find((x) => x.id === uid);
+  const j0 = db0.jobs.find((j) => j.id === jobId);
+  if (!u || !j0 || j0.rooferId !== u.orgId) return fail("Job not found.");
+  if (j0.status !== "in_progress") return fail("Only a job that's on site can be finished.");
+  if (!canManage(u.role) && u.role !== "crew") return fail("Not allowed.");
+  const p = await prepareSignoff(`${jobId}-signoff`, input, { allowUnsigned: true, photo: "optional", nobodyName: "Customer not there" });
+  if (!p.ok) return fail(p.error);
+  const r = await act((db, { user, org }, now) => {
+    const job = db.jobs.find((j) => j.id === jobId && j.rooferId === org.id) ?? no("Job not found.");
+    if (job.status !== "in_progress") no("Only a job that's on site can be finished.");
+    if (!canManage(user.role) && user.role !== "crew") no("Not allowed.");
+    const h = p.build(user.id, now);
+    job.status = "complete";
+    job.completedAt = now;
+    job.signoff = h;
+    const line = signoffLine(h, "signed off");
+    job.log = [...(job.log ?? []), { at: now, by: user.id, text: `Job finished — ${line}` }].slice(-200);
+    notify(db, org.id, `${h.allGood ? "✍️" : "⚠️"} ${job.ref} ${job.title} finished — ${line}`, `/r/records/job/${job.id}`, h.allGood ? "info" : "warning", ["owner", "office"]);
+    const c = db.customers.find((x) => x.id === job.customerId);
+    if (c && !h.unsigned) {
+      const first = c.name.trim().split(/\s+/)[0] || "there";
+      const body = `Thanks ${first} — you signed off your roof job (${job.title}) with ${org.short}${h.allGood ? "" : `, noting: ${(h.note ?? "").slice(0, 120)}. We'll be in touch to sort it`}. Your report and paperwork will follow.`;
+      if (c.phone.trim()) queueMessage(db, { orgId: org.id, channel: "sms", to: c.phone, toName: c.name, body, reason: "job signed off", ref: job.id }, now);
+      else if (c.email.trim()) queueMessage(db, { orgId: org.id, channel: "email", to: c.email, toName: c.name, subject: `Your roof job — signed off`, body, reason: "job signed off", ref: job.id }, now);
+    }
+  });
+  if (!r.ok) await dropFiles(p.files);
+  return r;
 }
 
 export async function updateJob(jobId: string, v: { startDate?: string; days?: number; crewIds?: string[]; notes?: string }): Promise<Result> {

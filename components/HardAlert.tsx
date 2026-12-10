@@ -6,6 +6,7 @@ import type { Role } from "@/lib/types";
 import { isAccepted, LEGAL_EVENT, readSaved } from "@/lib/legal";
 import { clock } from "@/lib/format";
 import { liveMute, muteEnd } from "@/lib/hard-mute";
+import { SIGNING_FLAG } from "@/lib/ui-flags";
 import { useRefreshOnChange } from "./useRefreshOnChange";
 
 const SNOOZE = 10 * 60_000;
@@ -65,6 +66,7 @@ export function HardAlert({ tasks, userId, role }: { tasks: Task[]; userId: stri
   const taskKey = tasks.map((t) => `${t.key}@${t.dueAt}`).join("|");
   useEffect(() => {
     const check = () => {
+      if (document.body.dataset[SIGNING_FLAG] === "1") return; // someone's signing for something: don't cover the form
       const m = readMute();
       setMuted(m);
       if (m || !isAccepted(readSaved(), role)) return setLate([]);

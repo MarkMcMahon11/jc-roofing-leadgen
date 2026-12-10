@@ -7,7 +7,9 @@ import { dateOnly, gbp, when } from "@/lib/format";
 import { Badge, Card, btnGhost, btnPrimary } from "@/components/ui";
 import { OrderList } from "@/components/OrderList";
 import { ActButton } from "@/components/ActButton";
-import { setJobStatus } from "@/lib/biz/job-actions";
+import { finishJob, setJobStatus } from "@/lib/biz/job-actions";
+import { SignoffButton } from "@/components/SignoffSheet";
+import { SignoffView } from "@/components/SignoffView";
 import { JobMoney } from "@/components/biz/money/JobMoney";
 import { JobSafety } from "@/components/biz/safety/JobSafety";
 import { JobPhotos } from "@/components/biz/photos/JobPhotos";
@@ -54,10 +56,32 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       <div className="flex flex-wrap gap-2">
         {job.status === "quoted" && mgr && job.startDate && <ActButton action={setJobStatus.bind(null, job.id, "booked")}>Customer accepted — book it</ActButton>}
         {job.status === "booked" && <ActButton action={setJobStatus.bind(null, job.id, "in_progress")}>Start job on site</ActButton>}
-        {job.status === "in_progress" && <ActButton action={setJobStatus.bind(null, job.id, "complete")} confirm="Mark the job complete? The final invoice, report and review request follow from this.">Job finished</ActButton>}
+        {job.status === "in_progress" && (
+          <div className="w-full sm:w-auto">
+            <SignoffButton
+              label={<>✍️ Job finished — customer signs off</>}
+              className={btnPrimary}
+              submit={finishJob.bind(null, job.id)}
+              config={{
+                title: "Customer sign-off", intro: "Hand the phone to the customer to sign the job off.",
+                facts: [["Job", `${job.ref} · ${job.title}`], ["Address", job.address], ...(cust ? [["Customer", cust.name] as [string, string]] : [])],
+                nameLabel: "Customer's name", defaultName: cust?.name, rolePlaceholder: "e.g. Homeowner",
+                conditionLabel: "Are you happy with the work?", okLabel: "Yes — happy with it", badLabel: "There's a snag to sort", badPlaceholder: "e.g. a slate by the chimney looks loose",
+                unsigned: { label: "Customer not there to sign?", reasonLabel: "Why isn't the customer signing?", reasonPlaceholder: "e.g. Not home — spoke on the phone, keys left with neighbour at no. 12", needsPhoto: false },
+                submitLabel: "Sign off — job finished", done: "✓ Job finished and signed off — the office has been told.",
+              }}
+            />
+          </div>
+        )}
         <Link href={`/r/orders/new?job=${job.id}`} className={btnGhost}>Order materials</Link>
         {mgr && job.status !== "complete" && job.status !== "cancelled" && <ActButton action={setJobStatus.bind(null, job.id, "cancelled")} className={btnGhost} confirm="Cancel this job?">Cancel job</ActButton>}
       </div>
+
+      {job.signoff && (
+        <Card title="Customer sign-off">
+          <SignoffView s={job.signoff} src={`/api/signoff/job/${job.id}`} verb="Signed off by" byName={userName(db, job.signoff.by)} record={`/r/records/job/${job.id}`} />
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">

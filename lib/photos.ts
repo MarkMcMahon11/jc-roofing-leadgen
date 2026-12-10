@@ -1,5 +1,5 @@
 import "server-only";
-// Proof-of-delivery photos. Supabase Storage (private bucket "pod") when the database is configured, otherwise files
+// Proof-of-delivery photos and sign-off signatures. Supabase Storage (private bucket "pod") when the database is configured, otherwise files
 // next to the local data. Photos are only ever served through /api/pod/[orderId], which checks who is asking.
 import { promises as fs } from "fs";
 import path from "path";
@@ -16,9 +16,11 @@ const headers = (extra: Record<string, string> = {}) => {
   return { apikey: k, ...(k.startsWith("eyJ") ? { Authorization: `Bearer ${k}` } : {}), ...extra };
 };
 const safeKey = (key: string) => {
-  if (!/^[A-Za-z0-9-]+\.jpg$/.test(key)) throw new Error("Bad photo key");
+  if (!/^[A-Za-z0-9-]+\.(jpg|png)$/.test(key)) throw new Error("Bad photo key");
   return key;
 };
+/** Content type for a stored key: signatures are PNG, photos JPEG. */
+export const photoType = (key: string) => (key.endsWith(".png") ? "image/png" : "image/jpeg");
 
 let bucketReady = false;
 async function ensureBucket() {
@@ -32,7 +34,7 @@ export async function savePhoto(key: string, bytes: Buffer) {
   safeKey(key);
   if (supabaseOn()) {
     await ensureBucket();
-    const r = await fetch(`${sbUrl()}/storage/v1/object/${BUCKET}/${key}`, { method: "POST", headers: headers({ "Content-Type": "image/jpeg", "x-upsert": "false" }), body: new Uint8Array(bytes), signal: AbortSignal.timeout(15000) });
+    const r = await fetch(`${sbUrl()}/storage/v1/object/${BUCKET}/${key}`, { method: "POST", headers: headers({ "Content-Type": photoType(key), "x-upsert": "false" }), body: new Uint8Array(bytes), signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(`Photo upload failed (${r.status})`);
     return;
   }

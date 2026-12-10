@@ -9,7 +9,8 @@ import { Badge, Card, StatusBadge, btnDanger, btnGhost } from "./ui";
 import { ActButton } from "./ActButton";
 import { moveOrder, decideSub } from "@/lib/actions";
 import { seesMoney } from "@/lib/biz/common";
-import { PickLine, SubForm, DeliverForm, CancelForm, ReceiptForm, ResolveForm, MessageForm, DispatchForm } from "./OrderForms";
+import { PickLine, SubForm, DeliverForm, CollectForm, CancelForm, ReceiptForm, ResolveForm, MessageForm, DispatchForm } from "./OrderForms";
+import { SignoffView } from "./SignoffView";
 import { StepBar } from "./StepBar";
 import { AssignStaff } from "./AssignStaff";
 import { ApproveRoofReceipt, ReceiveOnSiteForm } from "./ReceiveOnSite";
@@ -231,8 +232,13 @@ export async function OrderDetail({ me, order: o }: { me: Me; order: Order }) {
             </div>
             <dl className="space-y-2 text-sm">
               {o.van && <Row k="Van">{o.van}</Row>}
-              {o.podName && <Row k="Received by">{o.podName}{o.podAt ? ` · ${when(o.podAt)}` : ""}</Row>}
-              {o.podPhoto && (
+              {o.handover && (
+                <Row k={o.status === "collected" ? "Collected" : "Signed for"}>
+                  <SignoffView s={o.handover} src={`/api/signoff/order/${o.id}`} byName={userName(db, o.handover.by)} record={`/${side === "supplier" ? "s" : "r"}/records/${o.status === "collected" ? "collection" : "delivery"}/${o.id}`} />
+                </Row>
+              )}
+              {!o.handover && o.podName && <Row k="Received by">{o.podName}{o.podAt ? ` · ${when(o.podAt)}` : ""}</Row>}
+              {!o.handover && o.podPhoto && (
                 <Row k="Photo proof">
                   <a href={`/api/pod/${o.id}`} target="_blank" rel="noopener" className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -275,10 +281,13 @@ function NextStep({ me, o, blocker, canManage, canPick }: { me: Me; o: Order; bl
   const side = me.org.kind;
   const role = me.user.role;
   const cancel = <CancelForm id={o.id} />;
+  const rooferName = me.db.orgs.find((x) => x.id === o.rooferId)?.short ?? "";
+  const items = o.lines.map((l) => `${num(lineTotal(l))} × ${productOf(me.db, o.supplierId, l.sku)?.name ?? l.sku}${l.sub?.status === "approved" ? ` + ${productOf(me.db, o.supplierId, l.sub.sku)?.name ?? l.sub.sku}` : ""}`);
+  const facts: [string, string][] = [["Order", `${o.id} · ${o.jobRef}`], ["For", rooferName], ...(o.fulfilment === "delivery" ? [["Site", o.siteAddress] as [string, string]] : [])];
   if (side === "roofer") {
     if (o.status === "submitted" || o.status === "accepted") return <div className="space-y-3 text-sm"><p>{o.status === "submitted" ? "Waiting for the supplier to accept." : "Accepted. The yard will pick it next."}</p>{cancel}</div>;
     if ((o.status === "delivered" || o.status === "collected") && !o.receipt) return <ReceiptForm id={o.id} lines={o.lines.map((l) => ({ name: `${productOf(me.db, o.supplierId, l.sku)?.name ?? l.sku}${l.sub?.status === "approved" ? ` + ${productOf(me.db, o.supplierId, l.sub.sku)?.name}` : ""}`, qty: lineTotal(l) }))} />;
-    if (o.status === "dispatched" && !o.roofReceived) return <ReceiveOnSiteForm id={o.id} myName={me.user.name} />;
+    if (o.status === "dispatched" && !o.roofReceived) return <ReceiveOnSiteForm id={o.id} myName={me.user.name} facts={facts} items={items} />;
     if (o.status === "dispatched" && o.roofReceived) return <p className="text-sm"><b className="text-good">✓ You confirmed {o.roofReceived.name} received it at {hhmm(o.roofReceived.at)}.</b> <span className="text-mute">Waiting for the supplier to sign it off — nothing more to do.</span></p>;
     if (o.lines.some((l) => l.sub?.status === "proposed")) return <p className="text-sm font-medium text-warn">The supplier offered a substitute. Approve or decline it in the item list.</p>;
     return <p className="text-sm text-mute">{o.status === "cancelled" ? "Cancelled." : o.receipt ? "All done." : `${STATUS_LABEL[o.status]}. You'll be notified at every step.`}</p>;
@@ -296,7 +305,7 @@ function NextStep({ me, o, blocker, canManage, canPick }: { me: Me; o: Order; bl
         </div>
       ) : <p className="text-sm text-mute">Being picked.</p>;
     case "ready":
-      if (o.fulfilment === "collect") return role !== "driver" ? <ActButton action={moveOrder.bind(null, o.id, "collected", {})}>Handed over — collected</ActButton> : <p className="text-sm text-mute">Waiting for collection.</p>;
+      if (o.fulfilment === "collect") return role !== "driver" ? <CollectForm id={o.id} facts={facts} items={items} /> : <p className="text-sm text-mute">Waiting for collection.</p>;
       return <DispatchForm id={o.id} />;
     case "dispatched": {
       const r = o.roofReceived;
@@ -307,12 +316,16 @@ function NextStep({ me, o, blocker, canManage, canPick }: { me: Me; o: Order; bl
             <div className="rounded-xl border-2 p-3" style={{ borderColor: r.allGood ? "var(--color-brand)" : "#f87171" }}>
               <p className="font-bold">📦 Received on site by {r.name} ({roofer}) at {hhmm(r.at)}</p>
               <p className={r.allGood ? "text-good" : "font-semibold text-bad"}>{r.allGood ? "They say everything's there." : `Problem: ${r.note}`}</p>
+              {r.sig && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`/api/signoff/roof/${o.id}/sig`} alt={`Signature of ${r.name}`} className="mt-2 h-16 w-40 rounded-lg object-contain ring-1 ring-edge" style={{ background: "#fff" }} />
+              )}
             </div>
             {role === "manager" || role === "yard" ? <ApproveRoofReceipt id={o.id} /> : <p className="text-mute">The yard or manager signs it off as delivered.</p>}
           </div>
         );
       }
-      return canManage || role === "driver" ? <DeliverForm id={o.id} /> : <p className="text-sm text-mute">On the van.</p>;
+      return canManage || role === "driver" ? <DeliverForm id={o.id} facts={facts} items={items} /> : <p className="text-sm text-mute">On the van.</p>;
     }
     default:
       return <p className="text-sm text-mute">{o.status === "cancelled" ? "Cancelled." : o.receipt ? (o.receipt.allGood ? "Roofer checked it in: all correct." : "Roofer reported a problem.") : "Waiting for the roofer to check it in on site."}</p>;
@@ -333,8 +346,8 @@ function orderGuide(o: Order, side: "roofer" | "supplier", role: string, canMana
     case "submitted": return canManage ? "Accept this order — the roofer is waiting for an answer" : null;
     case "accepted": return canPick ? "Go to the bays and tap “Start picking”" : null;
     case "picking": return canPick ? "Tick each item as you pick it, then tap “Picked — ready to load”" : null;
-    case "ready": return o.fulfilment === "collect" ? (role !== "driver" ? "When the roofer collects, tap “Handed over — collected”" : null) : "Load the van, then send it out";
-    case "dispatched": return o.roofReceived ? (role === "manager" || role === "yard" ? "The roofer has it — check the details and approve it as delivered" : null) : (canManage || role === "driver" ? "At the site: enter who received it and take a photo, then tap Delivered" : null);
+    case "ready": return o.fulfilment === "collect" ? (role !== "driver" ? "When the roofer collects, tap “Handed over — get it signed”" : null) : "Load the van, then send it out";
+    case "dispatched": return o.roofReceived ? (role === "manager" || role === "yard" ? "The roofer has it — check the details and approve it as delivered" : null) : (canManage || role === "driver" ? "At the site: tap “Delivered — get it signed” and hand your phone to whoever takes it" : null);
     default: return null;
   }
 }

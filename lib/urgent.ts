@@ -78,7 +78,7 @@ export function tasksFor(db: Db, user: User, org: Org): Task[] {
       }
       else if (o.status === "dispatched") {
         const due = Math.max(at(d.done), Date.parse(o.updatedAt) + 4 * 60 * MIN);
-        const t = { key: `pod|${o.id}`, href, label, next: "Mark delivered with a photo", late: `${label} is still showing out on the van — mark it delivered with a photo, or ring the driver` };
+        const t = { key: `pod|${o.id}`, href, label, next: "Get it signed for and mark it delivered", late: `${label} is still showing out on the van — get it signed for and mark it delivered, or ring the driver` };
         if (o.driverId ? o.driverId === user.id : has(role, "manager", "driver")) out.push({ ...t, dueAt: due });
         else if (o.driverId && has(role, "manager")) out.push({ ...t, dueAt: due + 60 * MIN, late: `${label} is still out with ${who(o.driverId)} — ring them`, escalation: true });
       }

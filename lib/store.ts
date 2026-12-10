@@ -5,6 +5,7 @@ import path from "path";
 import os from "os";
 import { topUpDemoShifts } from "./biz/demo-shifts";
 import { applyDemoPhones, applyRealTeams, ensureStaff } from "./biz/staff";
+import { applyDemoSignoffs } from "./records";
 
 /** Brand colours of the real companies on the network. */
 const BRANDS: Record<string, { color: string; accent?: string }> = { healeys: { color: "#1d4fa0", accent: "#d42027" } };
@@ -52,7 +53,7 @@ function withDefaults(d: Db): Db {
   // Demo only, once: named supplier teams and who's on the orders already moving. Real companies add their own staff.
   if (demoMode() && !d.staffNamed) { ensureStaff(d); d.staffNamed = true; }
   // Demo only: real companies show their own people (Healeys: Chris, Josh, Leroy, Rab), also in data saved before that
-  if (demoMode()) { applyRealTeams(d); applyDemoPhones(d); }
+  if (demoMode()) { applyRealTeams(d); applyDemoPhones(d); applyDemoSignoffs(d); } // + sample signed records for the Records library
   // Demo only: keep sample hours up to yesterday so the hours pages show a real working week (repeatable, ids fixed)
   if (demoMode()) topUpDemoShifts(d, Date.now());
   return d;

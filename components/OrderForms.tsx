@@ -2,7 +2,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Result } from "@/lib/actions";
-import { addMessage, confirmReceipt, deliverWithPhoto, moveOrder, pickLine, proposeSub, resolveIssue } from "@/lib/actions";
+import { addMessage, collectSigned, confirmReceipt, deliverSigned, moveOrder, pickLine, proposeSub, resolveIssue } from "@/lib/actions";
+import { SignoffButton } from "./SignoffSheet";
 import { btnDanger, btnGhost, btnPrimary, field, input, linkBtn } from "./ui";
 
 function useAct() {
@@ -80,54 +81,39 @@ export function DispatchForm({ id }: { id: string }) {
   );
 }
 
-/** Shrink a phone photo to ~1280 px JPEG (fast on site signal, fits the upload limit). */
-async function shrinkPhoto(f: File): Promise<{ b64: string; url: string }> {
-  const img = await createImageBitmap(f);
-  const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale);
-  c.height = Math.round(img.height * scale);
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  const url = c.toDataURL("image/jpeg", 0.8);
-  return { b64: url.split(",")[1] ?? "", url };
+type HandoverProps = { id: string; facts: [string, string][]; items: string[] };
+
+/** Driver at the site: "Delivered" opens the sign-for-it form for whoever's receiving it. */
+export function DeliverForm({ id, facts, items }: HandoverProps) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-mute">At the site? Tap Delivered and hand your phone to the person taking it — they sign for it.</p>
+      <SignoffButton
+        label={<>✍️ Delivered — get it signed</>}
+        submit={(v) => deliverSigned(id, v)}
+        config={{
+          title: "Sign for delivery", intro: "Hand the phone to the person receiving it.", facts, items,
+          nameLabel: "Who's receiving it?", rolePlaceholder: "e.g. Site foreman, JC Roofing",
+          unsigned: { label: "Nobody there to sign?", reasonLabel: "Where did you leave it, and why no signature?", reasonPlaceholder: "e.g. Nobody on site — left on pallets at the side of the house", needsPhoto: true },
+          submitLabel: "Confirm delivery", done: "✓ Delivered and signed for — the roofer, crew and your manager have been told.",
+        }}
+      />
+    </div>
+  );
 }
 
-export function DeliverForm({ id }: { id: string }) {
-  const [name, setName] = useState("");
-  const [photo, setPhoto] = useState<{ b64: string; url: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const { pending, err, run } = useAct();
+/** Counter / yard: the roofer's collecting — whoever collects signs for it at the counter. */
+export function CollectForm({ id, facts, items }: HandoverProps) {
   return (
-    <div className="space-y-3">
-      <div>
-        <label className="block text-sm font-medium" htmlFor="pod">Who received it?</label>
-        <input id="pod" className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name on site" autoComplete="off" />
-      </div>
-      <div>
-        <span className="block text-sm font-medium">Photo proof</span>
-        <p className="mb-1.5 text-xs text-mute">Photo of the person receiving it, or the materials where they were left.</p>
-        {photo ? (
-          <div className="flex items-start gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} alt="Proof of delivery preview" className="h-28 w-28 rounded-lg object-cover ring-1 ring-edge" />
-            <button className={btnGhost} onClick={() => setPhoto(null)}>Retake</button>
-          </div>
-        ) : (
-          <label className={`${btnGhost} w-full cursor-pointer`}>
-            {busy ? "Preparing photo…" : "📷 Take photo"}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              setBusy(true);
-              try { setPhoto(await shrinkPhoto(f)); } finally { setBusy(false); }
-            }} />
-          </label>
-        )}
-      </div>
-      {(!name.trim() || !photo) && <p className="text-xs text-mute">To finish: {[!name.trim() && "enter who received it", !photo && "take a photo"].filter(Boolean).join(" and ")}.</p>}
-      <button className={`${btnPrimary} w-full`} disabled={pending || busy || !name.trim() || !photo} onClick={() => run(() => deliverWithPhoto(id, name, photo!.b64))}>{pending ? "Uploading…" : "Delivered"}</button>
-      <Err e={err} />
-    </div>
+    <SignoffButton
+      label={<>✍️ Handed over — get it signed</>}
+      submit={(v) => collectSigned(id, v)}
+      config={{
+        title: "Sign for collection", intro: "Hand the screen to the person collecting.", facts, items,
+        nameLabel: "Who's collecting?", rolePlaceholder: "e.g. Driver, JC Roofing",
+        submitLabel: "Confirm collection", done: "✓ Collected and signed for — the roofer has been told.",
+      }}
+    />
   );
 }
 

@@ -9,7 +9,7 @@ import { Disclosure } from "@/components/Disclosure";
 import { inboundStage, manufacturerOf, STAGE_LABEL } from "@/lib/biz/manufacturers";
 
 /** Lorries coming in from manufacturers: what's on the way, what it's reserved for, and booking it in when it arrives. */
-export function IncomingSection({ db, org, role, tracker }: { db: Db; org: Org; role: Role; tracker?: React.ReactNode }) {
+export function IncomingSection({ db, org, role, myName, tracker }: { db: Db; org: Org; role: Role; myName?: string; tracker?: React.ReactNode }) {
   const canBookIn = role === "manager" || role === "counter" || role === "yard";
   const today = ymd(clock());
   const weekOut = ymd(clock() + 7 * 86_400_000);
@@ -89,8 +89,8 @@ export function IncomingSection({ db, org, role, tracker }: { db: Db; org: Org; 
               </ul>
               {canBookIn && (
                 <Disclosure className="mt-3" summary={<span className="font-semibold text-brand">📦 Lorry arrived? Book it in</span>}>
-                  <p className="mb-2 text-xs text-mute">Count what came off and enter it. Stock updates straight away, waiting roofer orders are told it&apos;s here, and short deliveries are flagged to the manager.</p>
-                  <ReceiveForm id={po.id} lines={po.lines.map((l) => ({ name: productOf(db, org.id, l.sku)?.name ?? l.sku, qty: l.qty }))} />
+                  <p className="mb-2 text-xs text-mute">Count what came off and enter it, then sign for it. Stock updates straight away, waiting roofer orders are told it&apos;s here, short deliveries are flagged to the manager, and the signed record goes in Records.</p>
+                  <ReceiveForm id={po.id} vendor={po.vendor} haulier={po.haulier} myName={myName ?? ""} yard={org.short} lines={po.lines.map((l) => ({ name: productOf(db, org.id, l.sku)?.name ?? l.sku, qty: l.qty }))} />
                 </Disclosure>
               )}
             </Card>

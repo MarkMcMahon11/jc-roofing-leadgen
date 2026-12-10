@@ -35,6 +35,7 @@ const ROOFER_NAV: Group[] = [
   { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
   { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },
   { label: "Messages", items: [{ href: "/r/inbox", label: "Messages", roles: OO }] },
+  { label: "Records", items: [{ href: "/r/records", label: "Records" }] },
   { label: "Ask Foreman", items: [{ href: "/r/foreman", label: "Ask Foreman" }] },
 ];
 const SUPPLIER_NAV: Group[] = [
@@ -45,12 +46,14 @@ const SUPPLIER_NAV: Group[] = [
   { label: "Manufacturers", items: [{ href: "/s/manufacturers", label: "Manufacturers", roles: ["manager", "counter", "yard"] }] },
   { label: "Sales", items: [{ href: "/s/sales", label: "Sales", roles: ["manager"] }, { href: "/s/watch", label: "🛡️ Money watch", roles: ["manager"] }] },
   { label: "Messages", items: [{ href: "/s/inbox", label: "Messages", roles: ["manager", "counter"] }] },
+  { label: "Records", items: [{ href: "/s/records", label: "Records" }] },
   { label: "Ask Foreman", items: [{ href: "/s/foreman", label: "Ask Foreman" }] },
 ];
 const ADMIN_NAV: Group[] = [
   { label: "Network", items: [{ href: "/admin", label: "Network" }] },
   { label: "All activity", items: [{ href: "/admin/activity", label: "All activity" }] },
   { label: "All orders", items: [{ href: "/admin/orders", label: "All orders" }] },
+  { label: "Records", items: [{ href: "/admin/records", label: "All records" }] },
 ];
 
 export async function Shell({ me, children }: { me: Me; children: React.ReactNode }) {

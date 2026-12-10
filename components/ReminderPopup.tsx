@@ -6,6 +6,7 @@ import type { Reminder } from "@/lib/reminders";
 import type { Role } from "@/lib/types";
 import { isAccepted, LEGAL_EVENT, readSaved } from "@/lib/legal";
 import { HARD_FLAG } from "./HardAlert";
+import { SIGNING_FLAG } from "@/lib/ui-flags";
 
 const SNOOZE = 60 * 60_000;
 type Saved = { until?: number; day?: string; hidden?: string[] };
@@ -48,7 +49,7 @@ export function ReminderPopup({ items, userId, role, busyHrefs = [] }: { items: 
       try { seen = new Set(JSON.parse(sessionStorage.getItem(`${store}-seen`) ?? "[]")); } catch { /* ignore */ }
       const fresh = p.some((i) => !seen.has(i.key));
       // Don't pull someone off an order/enquiry they're working on, or pile on top of a hard "running late" alert
-      const busy = busyHrefs.includes(window.location.pathname) || document.body.dataset[HARD_FLAG] === "1";
+      const busy = busyHrefs.includes(window.location.pathname) || document.body.dataset[HARD_FLAG] === "1" || document.body.dataset[SIGNING_FLAG] === "1";
       const show = p.length > 0 && !busy && !(s.until && s.until > Date.now()) && (force || fresh);
       if (show) try { sessionStorage.setItem(`${store}-seen`, JSON.stringify([...new Set([...seen, ...p.map((i) => i.key)])])); } catch { /* ignore */ }
       setOpen(show);

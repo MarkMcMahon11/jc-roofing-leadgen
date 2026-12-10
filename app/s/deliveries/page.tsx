@@ -25,7 +25,7 @@ export default async function Deliveries() {
         <Tracker initial={deliveries} side="supplier" />
       </section>
       <section id="in" className="mt-8 scroll-mt-44">
-        <IncomingSection db={db} org={org} role={user.role} tracker={<InboundTracker initial={inbound} canUpdate={["manager", "counter", "yard"].includes(user.role)} yardName={org.short} />} />
+        <IncomingSection db={db} org={org} role={user.role} myName={user.name} tracker={<InboundTracker initial={inbound} canUpdate={["manager", "counter", "yard"].includes(user.role)} yardName={org.short} />} />
       </section>
       <div id="schedule" className="scroll-mt-44">
         <DeliverySchedule db={db} scope={{ supplierId: org.id }} base="/s/orders" showRoofer />

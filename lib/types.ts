@@ -85,7 +85,8 @@ export type Order = {
   podName?: string; // proof of delivery: who signed for it
   podPhoto?: string; // proof of delivery photo (storage key), taken by the driver
   podAt?: string;
-  roofReceived?: { at: string; by: string; name: string; allGood: boolean; note?: string }; // roofer's crew confirmed they took it on site (supplier yard / manager then signs it off as delivered)
+  handover?: Signoff; // signed for on delivery (driver's phone) or at the counter on collection
+  roofReceived?: { at: string; by: string; name: string; allGood: boolean; note?: string; role?: string; sig?: string }; // roofer's crew confirmed they took it on site (supplier yard / manager then signs it off as delivered)
   track?: { lat: number; lng: number; at: string; by: string }; // driver's last shared GPS position while out for delivery
   receipt?: { at: string; by: string; allGood: boolean; note?: string };
   issue?: { open: boolean; text: string; at: string; resolvedAt?: string; resolution?: string };
@@ -108,7 +109,25 @@ export type PurchaseOrder = {
   createdAt: string;
   expectedAt?: string;
   receivedAt?: string;
+  handover?: Signoff; // who at the yard signed for the lorry, and who delivered it
   by: string;
+};
+
+/**
+ * Someone signing to say they received goods (or are happy with finished work): who, their role, when, the condition,
+ * and their signature. Images are storage keys, served only through /api/signoff to people allowed to see them.
+ */
+export type Signoff = {
+  name: string; // who received it / signed
+  role?: string; // e.g. "Site foreman, JC Roofing"
+  from?: string; // who handed it over, when that isn't one of our users (the manufacturer's lorry driver)
+  at: string;
+  by: string; // user holding the phone
+  allGood: boolean;
+  note?: string; // what's wrong, or where it was left
+  sig?: string; // signature image; missing only when nobody could sign (see unsigned)
+  photo?: string;
+  unsigned?: string; // why there's no signature, e.g. "Nobody on site — left at the side of the house"
 };
 
 export type Notification = {
@@ -195,6 +214,7 @@ export type Job = {
   asbestos?: "not_needed" | "survey_booked" | "survey_clear" | "found";
   insurance?: { insurer: string; claimRef: string; damage: string };
   guarantee?: { issuedAt: string; years: number; manufacturerRegistered?: boolean };
+  signoff?: Signoff; // the homeowner signing the finished job off on the crew's phone
   reportToken?: string; // unguessable id for the customer's public job report
   reviewRequestedAt?: string;
   weatherMoves?: { from: string; to: string; at: string; reason: string }[];
