@@ -12,6 +12,7 @@ import { canManage, queueMessage } from "./common";
 import { earliestFreeDay, isLive } from "./marketplace";
 import { openJob } from "./open-job";
 import { measureRoof } from "../roof-measure";
+import { deliverSoon } from "../deliver";
 import {
   HOME, ROOF_M2, SERVICE_INFO, detailsLine, earliestStart, inArea, londonTime, optLabel, pageOf, parsePageQuote, parseQuotePageSettings,
   priceRange, slotProblem, takenSlots, jobTypeFor,
@@ -122,6 +123,7 @@ export async function pageQuote(rooferId: string, raw: unknown): Promise<PageQuo
   if ("error" in res) return { ok: false, error: res.error };
   jar.set(COOKIE, k, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 86400 });
   revalidatePath("/", "layout");
+  deliverSoon();
   return { ok: true, token: res.token, estimate };
 }
 
@@ -160,6 +162,7 @@ export async function bookInspection(token: string, day: string, time: string): 
   });
   if (r) return fail(r);
   revalidatePath("/", "layout");
+  deliverSoon();
   return { ok: true, id: iso };
 }
 

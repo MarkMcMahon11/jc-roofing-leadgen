@@ -303,11 +303,13 @@ export type Leftover = {
   action: "return" | "next_job" | "store"; toJobId?: string; status: "logged" | "requested" | "done"; at: string;
 };
 
-/** Every automated text / email / WhatsApp. "queued" until a real provider is connected. */
+/** Every automated text / email / WhatsApp. "queued" until it's sent for real (lib/deliver.ts: real companies with Twilio / Resend keys). */
 export type Message = {
   id: string; orgId: string; at: string; channel: "sms" | "email" | "whatsapp";
   to: string; toName: string; subject?: string; body: string; reason: string; // e.g. "payment chase 7 days"
-  status: "queued" | "sent" | "failed"; ref?: string; // job / invoice id
+  status: "queued" | "sending" | "sent" | "failed"; ref?: string; // job / invoice id
+  claimedAt?: string; sentAt?: string; error?: string; // set by the sender (lib/deliver.ts)
+  via?: "sms"; // a WhatsApp message that went as a text (WhatsApp isn't connected yet)
 };
 
 

@@ -4,6 +4,7 @@ import { DEMO_IDS } from "@/lib/demo";
 import { runAutomations } from "@/lib/biz/automate";
 import { weatherWatch } from "@/lib/biz/weatherwatch";
 import { loadMapWeather, placeOf } from "@/lib/biz/weathermap";
+import { deliverQueued } from "@/lib/deliver";
 
 // Called once a day by Vercel Cron (see vercel.json). Vercel sends "Authorization: Bearer <CRON_SECRET>".
 // In the open demo it runs both demos' data (Demo 1 and Demo 2); with DEMO_MODE=off there is only the one real document.
@@ -17,5 +18,7 @@ export async function GET(req: Request) {
     const warned = await mutateDbFor(demo, (db) => weatherWatch(db, Date.now(), wx.grid, (j) => placeOf(j.town, j.id)));
     runs.push({ demo, ...r, weatherWarnings: warned });
   }
-  return Response.json({ ok: true, runs });
+  // Send what the automations just queued (a real company with text / email keys; the demo never sends)
+  const delivered = await deliverQueued(200).catch((e) => ({ error: String(e) }));
+  return Response.json({ ok: true, runs, delivered });
 }

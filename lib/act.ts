@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { mutateDb } from "./store";
 import { SESSION_COOKIE, verifySession } from "./session";
 import { autoDraft } from "./engine";
+import { deliverSoon } from "./deliver";
 import type { Db, Notification, Role, User } from "./types";
 
 export type Result = { ok: true; id?: string } | { ok: false; error: string };
@@ -45,6 +46,7 @@ export async function act(fn: (db: Db, me: { user: User; org: Db["orgs"][number]
       return r;
     });
     revalidatePath("/", "layout");
+    deliverSoon(); // any texts / emails this change queued go out once the answer is on its way (real companies only)
     return { ok: true, id: id || undefined };
   } catch (e) {
     if (e instanceof UserError) return fail(e.message);
