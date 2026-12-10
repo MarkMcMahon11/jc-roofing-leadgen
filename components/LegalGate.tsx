@@ -52,7 +52,7 @@ export function LegalGate({ who }: { who: LegalWho }) {
       }
       setTicks(initialConsents(role, saved));
       // A roofer's public quote page asks the customer for consent in its own form, so a visitor isn't stopped there first
-      setOpen(!path.startsWith("/legal") && !(path.startsWith("/quote/") && !role));
+      setOpen(!path.startsWith("/legal") && !((path.startsWith("/quote/") || path.startsWith("/supply/")) && !role));
     };
     check();
     window.addEventListener(LEGAL_EVENT, check); // e.g. "Accept now" on the Legal page

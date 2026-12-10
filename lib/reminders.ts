@@ -3,6 +3,7 @@ import type { Db, Org, User } from "./types";
 import { supplierAlerts } from "./biz/supplier-alerts";
 import { safetyAlerts } from "./biz/safety";
 import { fleetAlerts } from "./biz/fleet";
+import { outsideAlerts } from "./biz/outside";
 import { moneyAlerts } from "./biz/money";
 import { workDays } from "./biz/weatherwatch";
 import { ymd } from "./format";
@@ -53,6 +54,8 @@ export function remindersFor(db: Db, user: User, org: Org, now: number): Reminde
     for (const a of safetyAlerts(db, org.id, now)) if (a.level === "warning" && (user.role === "owner" || !/^\/r\/(team|hire)/.test(a.href))) out.push({ key: `safety|${a.href}|${a.text.replace(/\d+/g, "#")}`, text: a.text, href: a.href, level: "warning" });
     // Vans: MOT / tax / insurance / service, fines to name, drivers' licences
     for (const a of fleetAlerts(db, org.id, now)) if (a.level !== "info") out.push({ key: `fleet|${a.href}|${a.text.replace(/\d+/g, "#")}`, text: a.text, href: a.href, level: a.level });
+    // Orders to suppliers who aren't on the network: turned down, no answer, or due and not confirmed
+    for (const a of outsideAlerts(db, org.id, now)) out.push({ key: `outside|${a.text.slice(0, 12)}|${a.level}`, text: a.text, href: a.href, level: a.level });
   }
   return out;
 }

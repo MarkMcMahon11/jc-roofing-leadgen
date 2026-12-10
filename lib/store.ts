@@ -15,6 +15,7 @@ import type { Db } from "./types";
 import { seedDb } from "./seed";
 import { defaultQuotePage } from "./quotepage";
 import { seedFleet } from "./biz/fleet";
+import { seedOutside } from "./biz/outside";
 
 /**
  * Storage for the network document, two ways (same functions either way):
@@ -45,7 +46,7 @@ const isDb = (v: unknown): v is Db => {
 };
 
 /** Documents saved before a feature existed get its empty lists, so old data keeps working. */
-const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations", "loginCodes", "reminderTicks", "vehicles", "vanServices", "fines", "expenses"] as const;
+const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations", "loginCodes", "reminderTicks", "vehicles", "vanServices", "fines", "expenses", "outsideSuppliers", "outsideOrders"] as const;
 function withDefaults(d: Db): Db {
   for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
   // Real companies' brand colours (Healeys: blue with a touch of red) — fixes data saved with the old colours
@@ -63,6 +64,7 @@ function withDefaults(d: Db): Db {
   if (jc && !jc.phone) jc.phone = "07808 528293"; // JC's public number from their website, for the quote page's call buttons
   // Demo only, once: JC's sample vans, garage visits, fines and running costs (made-up plates; dates relative to today)
   if (jc && !d.fleetSeeded) { seedFleet(d, jc.id, Date.now()); d.fleetSeeded = true; }
+  if (jc && !d.outsideSeeded) { seedOutside(d, jc.id, Date.now()); d.outsideSeeded = true; } // + a local merchant that isn't on the network
   // Demo only: keep sample hours up to yesterday so the hours pages show a real working week (repeatable, ids fixed)
   if (demoMode()) topUpDemoShifts(d, Date.now());
   return d;

@@ -43,7 +43,7 @@ export const companyName = (org: Org) => org.name.replace(/ \(demo\)$/, "");
  * Record a delivery step on the job it's for (job history), and tell the job's crew: WhatsApp to each, plus an
  * in-app notice for any crew member with their own account. Mutates db. Safe to call for orders with no job.
  */
-export function recordJobDelivery(db: Db, o: { id: string; jobId?: string; rooferId: string }, text: string, by: string, now: string, tellCrew: boolean) {
+export function recordJobDelivery(db: Db, o: { id: string; jobId?: string; rooferId: string }, text: string, by: string, now: string, tellCrew: boolean, href = `/r/orders/${o.id}`) {
   const job = o.jobId ? db.jobs.find((j) => j.id === o.jobId && j.rooferId === o.rooferId) : undefined;
   if (!job) return;
   job.log = [...(job.log ?? []), { at: now, by, text: `${o.id}: ${text}`, ref: o.id }].slice(-200);
@@ -53,6 +53,6 @@ export function recordJobDelivery(db: Db, o: { id: string; jobId?: string; roofe
     const w = db.workers.find((x) => x.id === wid);
     if (w?.phone) queueMessage(db, { orgId: job.rooferId, channel: "whatsapp", to: w.phone, toName: w.name, body: msg, reason: "job delivery", ref: o.id }, now);
     const account = db.users.find((u) => u.orgId === job.rooferId && u.workerId === wid);
-    if (account) db.notifications.unshift({ id: `jd_${o.id}_${wid}_${Date.parse(now)}`, at: now, orgId: job.rooferId, userId: account.id, text: msg, href: `/r/orders/${o.id}`, level: "info", readBy: [] });
+    if (account) db.notifications.unshift({ id: `jd_${o.id}_${wid}_${Date.parse(now)}`, at: now, orgId: job.rooferId, userId: account.id, text: msg, href, level: "info", readBy: [] });
   }
 }

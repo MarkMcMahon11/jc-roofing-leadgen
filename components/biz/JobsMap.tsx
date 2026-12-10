@@ -14,12 +14,18 @@ export type JobPin = {
   low?: SiteStatus; // site running low on materials (with the ready-made order)
 };
 
+/** A new enquiry waiting for an answer: pinned by town (the exact address stays private until you take it on). */
+export type LeadPin = {
+  id: string; lat: number; lng: number; town: string; title: string; urgent: boolean; received: string; from: string;
+  description: string; name?: string; phone?: string; address?: string; price?: string;
+};
+const LEAD_COLOR = "#7c3aed";
 const COLOR: Record<JobPin["status"], string> = { in_progress: "#16a34a", booked: "#2563eb", quoted: "#64748b", complete: "#0f766e", cancelled: "#94a3b8" };
 // "Running low" badge: bright yellow with red writing — fixed colours so it looks the same in light and dark mode
 const LOW_STYLE = "background:#facc15;color:#b91c1c";
 const LOW = { background: "#facc15", color: "#b91c1c" };
 
-export function JobsMap({ jobs, canApprove = false, showPrices = true, initial = null }: { jobs: JobPin[]; canApprove?: boolean; showPrices?: boolean; initial?: string | null }) {
+export function JobsMap({ jobs, leads = [], canApprove = false, showPrices = true, initial = null }: { jobs: JobPin[]; leads?: LeadPin[]; canApprove?: boolean; showPrices?: boolean; initial?: string | null }) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const markers = useRef<MlMarker[]>([]);
@@ -75,22 +81,33 @@ export function JobsMap({ jobs, canApprove = false, showPrices = true, initial =
         el.onclick = (e) => { e.stopPropagation(); setSel(j.id); };
         return new ml.Marker({ element: el }).setLngLat([j.lng, j.lat]).addTo(map);
       });
-      if (jobs.length) {
-        const lng = jobs.map((j) => j.lng), lat = jobs.map((j) => j.lat);
+      for (const l of leads) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.setAttribute("aria-label", `New ${l.urgent ? "urgent " : ""}lead in ${l.town}: ${l.title}`);
+        el.innerHTML = `<div class="flex max-w-[13rem] items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ${l.urgent ? "ring-red-500" : "ring-white"}" style="background:${LEAD_COLOR}">✦ Lead<span class="min-w-0 truncate"> · ${l.town}</span></div>`;
+        el.onclick = (e) => { e.stopPropagation(); setSel(`lead:${l.id}`); };
+        markers.current.push(new ml.Marker({ element: el }).setLngLat([l.lng, l.lat]).addTo(map));
+      }
+      const pts = [...jobs, ...leads];
+      if (pts.length) {
+        const lng = pts.map((j) => j.lng), lat = pts.map((j) => j.lat);
         map.fitBounds([[Math.min(...lng) - 0.04, Math.min(...lat) - 0.03], [Math.max(...lng) + 0.04, Math.max(...lat) + 0.03]], { padding: 50, maxZoom: 12, duration: 0 });
       }
     })();
-  }, [jobs, ready]);
+  }, [jobs, leads, ready]);
 
   // Highlight + fly to the selected job
   useEffect(() => {
     const map = mapRef.current;
-    markers.current.forEach((m, i) => { m.getElement().style.zIndex = jobs[i]?.id === sel ? "6" : jobs[i]?.low ? "4" : ""; });
-    const j = jobs.find((x) => x.id === sel);
-    if (map && j) map.easeTo({ center: [j.lng, j.lat], zoom: Math.max(map.getZoom(), 10), duration: 600 });
-  }, [sel, jobs]);
+    const ids = [...jobs.map((x) => x.id), ...leads.map((x) => `lead:${x.id}`)];
+    markers.current.forEach((m, i) => { m.getElement().style.zIndex = ids[i] === sel ? "6" : jobs[i]?.low ? "4" : i >= jobs.length ? "3" : ""; });
+    const p = jobs.find((x) => x.id === sel) ?? leads.find((x) => `lead:${x.id}` === sel);
+    if (map && p) map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 10), duration: 600 });
+  }, [sel, jobs, leads]);
 
   const j = jobs.find((x) => x.id === sel);
+  const lead = leads.find((x) => `lead:${x.id}` === sel);
   const tone = (t: string) => (t === "good" ? "text-good" : t === "warn" ? "text-warn" : "text-mute");
 
   return (
@@ -99,11 +116,30 @@ export function JobsMap({ jobs, canApprove = false, showPrices = true, initial =
         <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>
         <div className="absolute bottom-7 left-2 z-[3] flex flex-wrap gap-1.5 rounded-lg bg-white/90 px-2 py-1.5 text-[11px] shadow backdrop-blur">
           {(["in_progress", "booked", "quoted"] as const).map((s) => <span key={s} className="flex items-center gap-1"><span className="size-2.5 rounded-full" style={{ background: COLOR[s] }} />{s === "in_progress" ? "On site" : s === "booked" ? "Booked" : "Quoted"}</span>)}
+          {leads.length > 0 && <span className="flex items-center gap-1"><span className="size-2.5 rounded-full" style={{ background: LEAD_COLOR }} />New lead ({leads.length})</span>}
           {jobs.some((x) => x.low) && <span className="flex items-center gap-1 rounded-full px-1.5 font-extrabold uppercase" style={LOW}>⚠ Running low ({jobs.filter((x) => x.low).length})</span>}
         </div>
       </div>
       <aside className="min-w-0 rounded-xl border border-edge bg-card p-4 text-sm shadow-sm">
-        {j ? (
+        {lead ? (
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full px-2 py-0.5 text-xs font-semibold text-white" style={{ background: LEAD_COLOR }}>✦ New lead</span>
+              {lead.urgent && <span className="rounded-full bg-bad-tint px-2 py-0.5 text-xs font-semibold text-bad">Urgent</span>}
+              <button className="ml-auto min-h-9 px-2 text-mute" onClick={() => setSel(null)} aria-label="Close">✕</button>
+            </div>
+            <p className="mt-2 text-base font-semibold">{lead.title} · {lead.town}</p>
+            <dl className="mt-2 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1">
+              <dt className="text-mute">Came in</dt><dd>{lead.received} · {lead.from}</dd>
+              {lead.name && <><dt className="text-mute">Customer</dt><dd>{lead.name}{lead.phone && <a className="ml-1 text-brand" href={`tel:${lead.phone.replace(/\s/g, "")}`}>{lead.phone}</a>}</dd></>}
+              {lead.address && <><dt className="text-mute">Address</dt><dd>{lead.address}</dd></>}
+              {lead.price && <><dt className="text-mute">Price shown</dt><dd>{lead.price}</dd></>}
+            </dl>
+            {lead.description && <p className="mt-2 whitespace-pre-line text-mute">{lead.description}</p>}
+            {!lead.address && <p className="mt-2 text-xs text-mute">The pin is the town. You&apos;ll see the address once you take the job on.</p>}
+            <a href="/r/enquiries" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-3 font-semibold text-white">Answer it in Enquiries →</a>
+          </div>
+        ) : j ? (
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-lg font-bold">{j.ref}</span><span className="font-medium">{j.title}</span>
@@ -136,8 +172,9 @@ export function JobsMap({ jobs, canApprove = false, showPrices = true, initial =
         ) : (
           <div className="text-mute">
             <p className="font-semibold text-ink">Job site map</p>
-            <p className="mt-1">Tap a pin to see the job: customer, site, dates, crew, weather, materials and deliveries.</p>
+            <p className="mt-1">Tap a pin to see the job: customer, site, dates, crew, weather, materials and deliveries.{leads.length ? " Purple pins are new enquiries waiting for your answer." : ""}</p>
             <ul className="mt-3 max-h-64 space-y-1 overflow-auto">
+              {leads.map((x) => <li key={`lead:${x.id}`}><button onClick={() => setSel(`lead:${x.id}`)} className="flex min-h-9 w-full items-center gap-2 rounded px-1 text-left hover:bg-slate-50"><span className="size-2.5 shrink-0 rounded-full" style={{ background: LEAD_COLOR }} /><b className="shrink-0 whitespace-nowrap text-ink">Lead</b><span className="truncate">{x.title} · {x.town}</span>{x.urgent && <span className="ml-auto shrink-0 text-[11px] font-bold text-bad">Urgent</span>}</button></li>)}
               {jobs.map((x) => <li key={x.id}><button onClick={() => setSel(x.id)} className="flex min-h-9 w-full items-center gap-2 rounded px-1 text-left hover:bg-slate-50"><span className="size-2.5 shrink-0 rounded-full" style={{ background: COLOR[x.status] }} /><b className="shrink-0 whitespace-nowrap text-ink">{x.ref}</b><span className="truncate">{x.title} · {x.address}</span>{x.low && <span className="ml-auto shrink-0 whitespace-nowrap rounded-full px-1.5 text-[11px] font-extrabold uppercase" style={LOW}>⚠ Running low</span>}</button></li>)}
             </ul>
           </div>

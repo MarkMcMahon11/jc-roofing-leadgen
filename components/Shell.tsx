@@ -36,7 +36,7 @@ const ROOFER_NAV: Group[] = [
   { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
   { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },
   { label: "Messages", items: [{ href: "/r/inbox", label: "Messages", roles: OO }] },
-  { label: "Records", items: [{ href: "/r/records", label: "Records" }] },
+  { label: "Records", items: [{ href: "/r/records", label: "Records" }, { href: "/r/activity", label: "Activity", roles: OO }] },
   { label: "Ask Foreman", items: [{ href: "/r/foreman", label: "Ask Foreman" }] },
 ];
 const SUPPLIER_NAV: Group[] = [

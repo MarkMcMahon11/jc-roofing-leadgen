@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/auth";
 import { customerOf, JOB_STATUS_LABEL, jobsOf, canManage, seesMoney } from "@/lib/biz/common";
-import { clock, dateOnly, dayLabel, gbp, ymd } from "@/lib/format";
-import { JobsMap, type JobPin } from "@/components/biz/JobsMap";
+import { clock, dateOnly, dayLabel, gbp, when, ymd } from "@/lib/format";
+import { JobsMap, type JobPin, type LeadPin } from "@/components/biz/JobsMap";
+import { jobTypeLabel } from "@/lib/biz/marketplace";
 import { placeOf } from "@/lib/biz/weathermap";
 import { fetchForecasts, riskFor, describeCode } from "@/lib/biz/weather";
 import { safetyAlerts } from "@/lib/biz/safety";
@@ -50,6 +51,21 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
       low: lowSites.get(j.id),
     };
   });
+  // New enquiries waiting for an answer (owner / office): pinned by town; the address only once it's yours
+  const leads: LeadPin[] = !mgr || s ? [] : db.serviceRequests
+    .filter((r) => r.status === "open" && r.offers.some((o) => o.rooferId === org.id && o.status === "sent" && !o.jobId))
+    .slice(-30)
+    .map((r) => {
+      const page = r.source === "page";
+      const h = page ? db.homeowners.find((x) => x.id === r.homeownerId) : undefined;
+      const est = r.estimate;
+      return {
+        id: r.id, ...placeOf(r.town, r.id), town: r.town, title: jobTypeLabel(r.jobType), urgent: r.kind === "emergency" || est?.urgency === "urgent",
+        received: when(r.createdAt), from: page ? "your quote page" : r.kind === "emergency" ? "an emergency call-out" : "Find a verified roofer",
+        description: r.description, name: h?.name, phone: h?.phone, address: page ? r.address : undefined,
+        price: seesMoney(user.role) && est?.low && est.high ? `${gbp(est.low)} – ${gbp(est.high)}` : undefined,
+      };
+    });
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -66,7 +82,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
       {lowSites.size > 0 && (
         <p className="mb-3 rounded-xl border border-red-300 bg-bad-tint/60 px-4 py-2.5 text-sm"><b className="text-bad">⚠ {lowSites.size} site{lowSites.size === 1 ? " is" : "s are"} running low on materials.</b> Tap a pin marked <b className="rounded-full px-1.5 uppercase" style={{ background: "#facc15", color: "#b91c1c" }}>⚠ Running low</b> — the order is already filled in{mgr ? ", just approve delivery" : "; ask the office to approve it"}.</p>
       )}
-      <JobsMap jobs={pins} canApprove={mgr} showPrices={seesMoney(user.role)} initial={typeof sp.job === "string" && pins.some((p) => p.id === sp.job) ? sp.job : null} />
+      <JobsMap jobs={pins} leads={leads} canApprove={mgr} showPrices={seesMoney(user.role)} initial={typeof sp.job === "string" && pins.some((p) => p.id === sp.job) ? sp.job : null} />
       <Card>
         {sorted.length ? (
           <ul className="-mx-4 divide-y divide-edge">

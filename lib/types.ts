@@ -207,6 +207,9 @@ export type Db = {
   fines: Fine[];
   expenses: Expense[]; // running costs: fuel, insurance, tax, repairs, fines… (feed Profit)
   fleetSeeded?: boolean; // demo only: JC Roofing's sample vans added (once)
+  outsideSuppliers: OutsideSupplier[]; // suppliers a roofer uses who aren't on the network yet (lib/biz/outside.ts)
+  outsideOrders: OutsideOrder[]; // orders sent to them as a private link by text / email
+  outsideSeeded?: boolean; // demo only: JC's sample outside supplier and orders added (once)
   counters: { order: number; po: number; id: number; invoice?: number };
 };
 
@@ -413,4 +416,25 @@ export type Expense = {
   id: string; rooferId: string; date: string; category: ExpenseCategory; amount: number; // £ inc VAT, as paid
   description: string; vehicleId?: string; method?: "card" | "fuel_card" | "bank" | "cash";
   by: string; at: string; auto?: "service" | "fine"; // written by the van service / fine screens
+};
+
+// ---- Ordering from suppliers who aren't on the network yet (brought over from the JC Roofing app) ----
+/** A merchant a roofer buys from that isn't on the network: orders go to them as a private link by text / email. */
+export type OutsideSupplier = {
+  id: string; rooferId: string; name: string; contact?: string; email?: string; phone?: string;
+  account?: string; // the roofer's account number with them
+  active: boolean; createdAt: string;
+};
+export type OutsideOrder = {
+  id: string; ref: string; rooferId: string; supplierId: string;
+  token: string; // the supplier's private link: /supply/<token>
+  jobId?: string; siteName: string; address: string;
+  items: { description: string; qty: number; unit: string }[];
+  deliverBy: string; window: "am" | "pm" | "any";
+  contactName?: string; contactPhone?: string; notes?: string;
+  status: "sent" | "confirmed" | "declined" | "delivered" | "cancelled";
+  reply?: { at: string; action: "confirm" | "decline"; date?: string; note?: string };
+  sends: string[]; // when the link was sent (first send + resends)
+  log: { at: string; text: string }[];
+  createdAt: string; by: string; // who sent it (name)
 };
