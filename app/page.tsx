@@ -99,6 +99,16 @@ function DemoOne({ db }: { db: Db }) {
           </form>
         ))}
       </div>
+      {jc?.quotePage?.on && (
+        <Link href={`/quote/${jc.id}`} className="clear-glass clear-glass-hover group mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-5 py-4 text-ink">
+          <span className="min-w-0 flex-1 basis-64">
+            <span className="block text-xs font-semibold uppercase tracking-wider text-mute">New customer · {jc.short}&apos;s website</span>
+            <span className="mt-0.5 block font-semibold">Get a roof price in 2 minutes and book a free inspection</span>
+            <span className="block text-sm text-mute">JC Roofing&apos;s instant-quote page, now part of the OS: the lead lands in JC&apos;s Enquiries and becomes a job.</span>
+          </span>
+          <span className="font-semibold text-brand group-hover:underline">Open {jc.short}&apos;s quote page →</span>
+        </Link>
+      )}
     </>
   );
 }

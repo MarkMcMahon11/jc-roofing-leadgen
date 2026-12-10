@@ -14,6 +14,8 @@ const RECIPES: Record<JobType, { typical: number; items: [string, number][] }> =
   chimney: { typical: 3500, items: [["LD-C4-300", 2], ["LD-C5-450", 1], ["LD-SEAL", 3], ["CM-25", 8], ["SD-BULK", 1]] },
   leadwork: { typical: 1800, items: [["LD-C4-150", 3], ["LD-C4-300", 2], ["LD-SEAL", 4]] },
   insurance: { typical: 4000, items: [["SL-SP-5025", 400], ["BT-2550-48", 30], ["NL-CU-38", 3], ["MB-PERMO", 1], ["RD-HR-GY", 6]] },
+  solar: { typical: 6000, items: [["LD-C4-150", 1], ["LD-SEAL", 2]] }, // panels come from the solar wholesaler; flashings and sealant from the yard
+  other: { typical: 1500, items: [["NL-CU-38", 1], ["LD-SEAL", 1]] },
 };
 
 /** The job's materials list: the one saved on the job, otherwise worked out from its type and size. */

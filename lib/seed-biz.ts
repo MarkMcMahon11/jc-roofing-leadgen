@@ -7,7 +7,7 @@ import { effectiveLines } from "./engine";
 const FIRST = ["Andrew", "Fiona", "Graham", "Morag", "Iain", "Kirsty", "Stuart", "Elaine", "Craig", "Alison", "Duncan", "Shona", "Gordon", "Lorna", "Ross", "Heather", "Euan", "Catriona", "Fraser", "Isla", "Calum", "Mhairi", "Neil", "Ailsa"];
 const LAST = ["Maxwell", "Johnstone", "Irving", "Bell", "Armstrong", "Graham", "Carruthers", "Kerr", "McMillan", "Thomson", "Wallace", "Murray", "Paterson", "Henderson", "Scott", "Rae", "Brown", "Little", "Haining", "McCall"];
 const TRADES = ["Roofer", "Roofer", "Slater", "Labourer", "Leadworker"];
-const TYPE_TITLE: Record<JobType, string> = { reslate: "Re-slate", retile: "Re-tile", repair: "Roof repair", flat: "Flat roof (GRP)", gutters: "Gutters & fascias", chimney: "Chimney rebuild", leadwork: "Leadwork", insurance: "Storm damage (insurance)" };
+const TYPE_TITLE: Record<JobType, string> = { reslate: "Re-slate", retile: "Re-tile", repair: "Roof repair", flat: "Flat roof (GRP)", gutters: "Gutters & fascias", chimney: "Chimney rebuild", leadwork: "Leadwork", insurance: "Storm damage (insurance)", solar: "Solar panels", other: "Roof work" };
 export const HAZARDS: Record<JobType, string[]> = {
   reslate: ["Working at height", "Fragile rooflights", "Falling materials", "Manual handling (slates)", "Weather / wind"],
   retile: ["Working at height", "Falling materials", "Manual handling (tiles)", "Weather / wind"],
@@ -17,6 +17,8 @@ export const HAZARDS: Record<JobType, string[]> = {
   chimney: ["Working at height", "Falling masonry", "Dust (silica)", "Manual handling"],
   leadwork: ["Working at height", "Lead exposure (hygiene)", "Hot works"],
   insurance: ["Working at height", "Storm-damaged structure", "Falling materials", "Weather / wind"],
+  solar: ["Working at height", "Electrical (DC cabling)", "Manual handling (panels)", "Weather / wind"],
+  other: ["Working at height", "Falling materials"],
 };
 export const RAMS_METHOD: Record<JobType, string> = {
   reslate: "Scaffold erected and inspected; strip slates to sarking, inspect and replace boards, membrane, re-slate with copper nails, ridge bedded; daily clean-up, debris via chute to skip.",
@@ -27,6 +29,8 @@ export const RAMS_METHOD: Record<JobType, string> = {
   chimney: "Scaffold with loading bay; take down to sound brickwork, rebuild, new lead flashings, pots and cowls.",
   leadwork: "Safe access; cut and dress lead to code, wash hands before eating, clean-up of offcuts for recycling.",
   insurance: "Make safe first; record all damage with photos for the insurer; repair like for like.",
+  solar: "Scaffold erected and inspected; fix roof hooks under lifted slates/tiles, rails and panels; DC cabling by the MCS installer; slates/tiles refitted and checked.",
+  other: "Safe access agreed on site before work starts; photos before and after.",
 };
 const typeFromKit = (skus: string[]): JobType =>
   skus.some((s) => s.startsWith("GR-")) ? "flat" : skus.some((s) => s.startsWith("GT-") || s.startsWith("FS-")) ? "gutters" :

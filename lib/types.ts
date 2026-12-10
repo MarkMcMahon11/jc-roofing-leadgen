@@ -10,6 +10,34 @@ export type Org = {
   trusted?: string[]; // roofer's trusted suppliers (account holders): ordered from first, shown first
   logo?: CompanyLogo; // the company's own logo, fitted by the logo assistant
   accent?: string; // second brand colour (e.g. Healeys: blue with a touch of red)
+  quotePage?: QuotePage; // roofer's own public instant-quote page (/quote/<id>) — see lib/quotepage.ts
+};
+
+/** A roofer's own instant-quote page: their prices, the area they cover and how far ahead they're booked. */
+export type QuotePage = {
+  on: boolean; // page is public
+  paused?: boolean; // fully booked: customers still get a price but join the waiting list (no inspection booking)
+  minJobValue: number; // £, smallest new-roof job
+  areas: string[]; // postcode areas covered, e.g. ["DG"]
+  weeksBacklog: number; // weeks until a crew is free for big jobs (new roofs, flat roofs, solar)
+  quickJobWeeks: number; // … for small jobs (repairs, gutters, chimneys)
+  prices: QuotePrices;
+  materials: QuoteMaterial[];
+  updatedAt?: string; by?: string;
+};
+export type QuotePrices = {
+  repairMin: number; flatRatePerM2: number; flatMin: number; gutterCleanFrom: number; gutterReplacePerM: number;
+  fasciaPerM: number; chimneyEach: number; chimneyFullExtra: number; chimneyAccess: number; solarPerKw: number;
+};
+export type QuoteMaterial = { id: string; label: string; blurb: string; colours: string[]; ratePerM2: number; kind: "slate" | "tile" };
+/** What a customer told a roofer's quote page, and the instant price range it gave them. */
+export type PageEstimate = {
+  service: string; // lib/quotepage SERVICE_IDS
+  details: string; // one line, e.g. "Natural slate (Blue-grey)"
+  propertyType: string; homeAge: string; listed: string; urgency: "urgent" | "3-months" | "pricing"; postcode: string;
+  low?: number; high?: number; basis: string; noPrice?: boolean; roofM2?: number; measured?: boolean;
+  earliestStart: string; // YYYY-MM-DD
+  inArea: boolean; waitlist?: boolean;
 };
 /** A company logo after auto-fit: cleaned PNG (≤ 320 px), its shape, and the plate it needs to read on the header. */
 export type CompanyLogo = { src: string; aspect: number; plate: "none" | "light" | "dark"; scale: number; updatedAt: string; by: string };
@@ -194,7 +222,7 @@ export type Customer = {
   homeownerId?: string; // linked RoofLink homeowner (came through "Find a verified roofer")
 };
 
-export type JobType = "reslate" | "retile" | "repair" | "flat" | "gutters" | "chimney" | "leadwork" | "insurance";
+export type JobType = "reslate" | "retile" | "repair" | "flat" | "gutters" | "chimney" | "leadwork" | "insurance" | "solar" | "other";
 export type JobStatus = "quoted" | "booked" | "in_progress" | "complete" | "cancelled";
 
 export type JobPhoto = { key: string; stage: "before" | "during" | "after" | "damage"; at: string; by: string; caption?: string };
@@ -322,6 +350,8 @@ export type ServiceRequest = {
   materialsOrderedAt?: string; // the roofer approved and ordered them — no more changes in the app after this
   photos?: { key: string; at: string }[]; // homeowner's photos of the problem (private storage; only they and the roofers still in the running can see them)
   chosenAt?: string; // when the homeowner chose one of the quotes
+  source?: "page"; // came from the roofer's own quote page (sent only to them), not Find a verified roofer
+  estimate?: PageEstimate; // the instant price the quote page showed the customer
 };
 
 /** A materials order placed by staff that's big or looks like a repeat: it waits for the owner before reaching the supplier. */

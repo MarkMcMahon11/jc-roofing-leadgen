@@ -3,7 +3,7 @@ import type { Db, Job, Message, Org } from "../types";
 import { effectiveLines } from "../engine";
 
 export const JOB_STATUS_LABEL: Record<Job["status"], string> = { quoted: "Quoted", booked: "Booked", in_progress: "On site", complete: "Complete", cancelled: "Cancelled" };
-export const JOB_TYPE_LABEL: Record<Job["type"], string> = { reslate: "Re-slate", retile: "Re-tile", repair: "Repair", flat: "Flat roof (GRP)", gutters: "Gutters & fascias", chimney: "Chimney", leadwork: "Leadwork", insurance: "Insurance / storm" };
+export const JOB_TYPE_LABEL: Record<Job["type"], string> = { reslate: "Re-slate", retile: "Re-tile", repair: "Repair", flat: "Flat roof (GRP)", gutters: "Gutters & fascias", chimney: "Chimney", leadwork: "Leadwork", insurance: "Insurance / storm", solar: "Solar panels", other: "Other roof work" };
 
 export const customerOf = (db: Db, job: Job) => db.customers.find((c) => c.id === job.customerId);
 export const workerName = (db: Db, id: string) => db.workers.find((w) => w.id === id)?.name ?? "—";

@@ -8,11 +8,12 @@ import { applyDemoPhones, applyRealTeams, ensureStaff } from "./biz/staff";
 import { applyDemoSignoffs } from "./records";
 
 /** Brand colours of the real companies on the network. */
-const BRANDS: Record<string, { color: string; accent?: string }> = { healeys: { color: "#1d4fa0", accent: "#d42027" } };
+const BRANDS: Record<string, { color: string; accent?: string }> = { healeys: { color: "#1d4fa0", accent: "#d42027" }, jc: { color: "#b11017" } };
 import { demoMode } from "./session";
 import { currentDemo, type DemoId } from "./demo";
 import type { Db } from "./types";
 import { seedDb } from "./seed";
+import { defaultQuotePage } from "./quotepage";
 
 /**
  * Storage for the network document, two ways (same functions either way):
@@ -54,6 +55,11 @@ function withDefaults(d: Db): Db {
   if (demoMode() && !d.staffNamed) { ensureStaff(d); d.staffNamed = true; }
   // Demo only: real companies show their own people (Healeys: Chris, Josh, Leroy, Rab), also in data saved before that
   if (demoMode()) { applyRealTeams(d); applyDemoPhones(d); applyDemoSignoffs(d); } // + sample signed records for the Records library
+  // Demo only: JC Roofing's own logo and instant-quote page (brought over from their website), switched on once
+  const jc = demoMode() ? d.orgs?.find((o) => o.id === "jc") : undefined;
+  if (jc && !jc.logo) jc.logo = { src: "/brands/jc-roofing.png", aspect: 512 / 198, plate: "light", scale: 1, updatedAt: "2026-12-10T09:00:00.000Z", by: "JC Roofing" };
+  if (jc && !jc.quotePage) jc.quotePage = defaultQuotePage(true);
+  if (jc && !jc.phone) jc.phone = "07808 528293"; // JC's public number from their website, for the quote page's call buttons
   // Demo only: keep sample hours up to yesterday so the hours pages show a real working week (repeatable, ids fixed)
   if (demoMode()) topUpDemoShifts(d, Date.now());
   return d;

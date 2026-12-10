@@ -11,6 +11,7 @@ import { EnquiryActions } from "@/components/biz/EnquiryActions";
 import { QuoteForm } from "@/components/biz/QuoteForm";
 import { quoteLive, shortDay } from "@/lib/biz/quotes";
 import { RequestPhotos } from "@/components/home/RequestPhotos";
+import type { ServiceRequest } from "@/lib/types";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 // "YYYY-MM-DDTHH:MM" in UK time, for the datetime box (the browser reads it as the viewer's local time)
@@ -42,7 +43,7 @@ export default async function Enquiries() {
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold tracking-tight">Enquiries</h1>
-      <p className="mb-4 max-w-3xl text-sm text-mute">Homeowners who found you on <b>Find a verified roofer</b>. You&apos;re listed because of your finished work on the D&amp;G Roof Network — no lead fees. Accept to book a survey or send a crew; the customer and a quote job are created for you.</p>
+      <p className="mb-4 max-w-3xl text-sm text-mute">Homeowners who found you on <b>Find a verified roofer</b>, and customers from <Link href="/r/quote-page" className="font-semibold text-brand underline">your own quote page</Link>. You&apos;re listed because of your finished work on the D&amp;G Roof Network — no lead fees. Accept to book a survey or send a crew; the customer and a quote job are created for you.</p>
       <Card title={`Waiting for your answer (${open.length})`} className="mb-5">
         {open.length ? (
           <ul className="-mx-4 divide-y divide-edge/60">
@@ -54,10 +55,13 @@ export default async function Enquiries() {
                 <li key={r.id} className="rise flex flex-wrap gap-4 px-4 py-4" style={{ "--i": i } as React.CSSProperties}>
                   <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-xl ${r.kind === "emergency" ? "bg-bad-tint text-bad" : "bg-brand-tint text-brand"}`}>{r.kind === "emergency" ? <AlertTriangle size={20} /> : <ClipboardList size={20} />}</span>
                   <div className="min-w-0 flex-1 basis-64">
-                    <p className="flex flex-wrap items-center gap-2">{r.kind === "emergency" ? <Badge tone="red">Emergency</Badge> : <Badge tone="teal">Quote</Badge>}<b>{jobTypeLabel(r.jobType)}</b><span className="inline-flex items-center gap-1 text-sm text-mute"><MapPin size={14} aria-hidden />{r.town}{mi != null ? ` · ${Math.round(mi)} mi` : ""}</span></p>
+                    <p className="flex flex-wrap items-center gap-2">{r.kind === "emergency" ? <Badge tone="red">Emergency</Badge> : <Badge tone="teal">Quote</Badge>}{r.source === "page" && <PageBadge r={r} />}<b>{jobTypeLabel(r.jobType)}</b><span className="inline-flex items-center gap-1 text-sm text-mute"><MapPin size={14} aria-hidden />{r.town}{mi != null ? ` · ${Math.round(mi)} mi` : ""}</span></p>
+                    {r.source === "page" && <PagePrice r={r} />}
                     {r.description && <p className="mt-1 text-sm">“{r.description}”</p>}
                     {r.photos?.length ? <div className="mt-2 max-w-md"><p className="mb-1 text-xs font-semibold text-mute">📷 {r.photos.length} photo{r.photos.length === 1 ? "" : "s"} from the homeowner — tap to open</p><RequestPhotos req={r} small /></div> : null}
-                    <p className="mt-1 text-xs text-mute">{h ? `${h.name.split(" ")[0]} · ` : ""}sent {when(r.createdAt)} · {others > 0 ? `also sent to ${others} other verified roofer${others === 1 ? "" : "s"}${r.kind === "emergency" ? " — first to accept gets it" : ""}` : "sent only to you"}. Full name, phone and address are shared when you accept.</p>
+                    {r.source === "page" ? (
+                      <p className="mt-1 text-xs text-mute">{h ? <><b className="text-ink">{h.name}</b> · <a href={`tel:${h.phone}`} className="font-semibold text-brand underline">{h.phone}</a>{h.email ? ` · ${h.email}` : ""} · </> : ""}{r.address} · sent {when(r.createdAt)} from your own quote page, so it came only to you. They haven&apos;t picked an inspection time yet: call them, or accept to book it.</p>
+                    ) : <p className="mt-1 text-xs text-mute">{h ? `${h.name.split(" ")[0]} · ` : ""}sent {when(r.createdAt)} · {others > 0 ? `also sent to ${others} other verified roofer${others === 1 ? "" : "s"}${r.kind === "emergency" ? " — first to accept gets it" : ""}` : "sent only to you"}. Full name, phone and address are shared when you accept.</p>}
                   </div>
                   <div className={r.kind === "quote" ? "basis-full" : "basis-full sm:basis-auto"}>
                     {mgr ? <EnquiryActions id={r.id} emergency={r.kind === "emergency"} suggest={r.kind === "emergency" ? local(now + 90 * 60_000) : surveySuggest} earliest={free} crew={crew} canQuote={seesMoney(user.role)} /> : <p className="text-sm text-mute">The owner or office answers enquiries.</p>}
@@ -77,7 +81,8 @@ export default async function Enquiries() {
               const rivals = r.offers.filter((x) => x.rooferId !== org.id && (x.status === "accepted" || x.status === "sent")).length;
               return (
                 <li key={r.id} className="space-y-2 px-4 py-4">
-                  <p className="flex flex-wrap items-center gap-2"><Badge tone="teal">Quote</Badge><b>{jobTypeLabel(r.jobType)}</b><span className="text-sm text-mute">{r.town} · sent {when(r.createdAt)}{o.visitAt ? ` · survey ${when(o.visitAt)}` : ""}</span>{o.jobId && <Link href={`/r/jobs/${o.jobId}`} className="ml-auto text-sm font-semibold text-brand">Job →</Link>}</p>
+                  <p className="flex flex-wrap items-center gap-2"><Badge tone="teal">Quote</Badge>{r.source === "page" && <PageBadge r={r} />}<b>{jobTypeLabel(r.jobType)}</b><span className="text-sm text-mute">{r.town} · sent {when(r.createdAt)}{o.visitAt ? ` · survey ${when(o.visitAt)}` : ""}</span>{o.jobId && <Link href={`/r/jobs/${o.jobId}`} className="ml-auto text-sm font-semibold text-brand">Job →</Link>}</p>
+                  {r.source === "page" && <PagePrice r={r} />}
                   {r.description && <p className="text-sm">“{r.description}”</p>}
                   {r.photos?.length ? <div className="max-w-md"><RequestPhotos req={r} small /></div> : null}
                   {q ? (
@@ -116,5 +121,20 @@ export default async function Enquiries() {
         ) : <Empty>Nothing answered yet.</Empty>}
       </Card>
     </>
+  );
+}
+
+/** A lead from the roofer's own quote page (not the shared Find a verified roofer). */
+function PageBadge({ r }: { r: ServiceRequest }) {
+  return <><Badge tone="violet">From your quote page</Badge>{r.estimate?.urgency === "urgent" && <Badge tone="red">Urgent · leaking</Badge>}{r.estimate?.waitlist && <Badge tone="amber">Waiting list</Badge>}</>;
+}
+/** The instant price the customer was shown, so the roofer knows what they're expecting. */
+function PagePrice({ r }: { r: ServiceRequest }) {
+  const e = r.estimate;
+  if (!e) return null;
+  const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
+  return (
+    <p className="mt-1 text-sm"><span className="font-semibold">{e.noPrice ? "No instant price shown (needs a look)" : `Shown ${gbp(e.low ?? 0)} – ${gbp(e.high ?? 0)}`}</span>
+      <span className="text-mute"> · {e.basis}{e.roofM2 ? ` · roof ${e.measured ? "measured from the air" : "size estimated"}` : ""} · told earliest start around {new Date(`${e.earliestStart}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" })}</span></p>
   );
 }

@@ -24,7 +24,8 @@ export async function saveAcceptance(who: LegalWho, consents: Record<string, boo
 /**
  * "Your privacy & our agreement" — full-screen, shown before anything else on the first visit, whenever LEGAL_VERSION
  * changes, and again after sign-in if this role has extra required ticks (owners: SA + DPA; crew/drivers: location).
- * Esc does not close it; focus stays inside. Not shown on /legal itself so the full text can be read first.
+ * Esc does not close it; focus stays inside. Not shown on /legal itself so the full text can be read first, nor to visitors
+ * on a roofer's quote page (its own form asks for consent).
  */
 export function LegalGate({ who }: { who: LegalWho }) {
   const role = who?.role ?? null;
@@ -50,7 +51,8 @@ export function LegalGate({ who }: { who: LegalWho }) {
         return;
       }
       setTicks(initialConsents(role, saved));
-      setOpen(!path.startsWith("/legal"));
+      // A roofer's public quote page asks the customer for consent in its own form, so a visitor isn't stopped there first
+      setOpen(!path.startsWith("/legal") && !(path.startsWith("/quote/") && !role));
     };
     check();
     window.addEventListener(LEGAL_EVENT, check); // e.g. "Accept now" on the Legal page

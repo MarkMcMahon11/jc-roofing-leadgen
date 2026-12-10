@@ -13,6 +13,7 @@ export const JOB_TYPES: { type: JobType; label: string; hint: string }[] = [
   { type: "gutters", label: "Gutters & fascias", hint: "Leaking gutters, downpipes, fascias, soffits" },
   { type: "chimney", label: "Chimney", hint: "Repointing, flashing, rebuilds" },
   { type: "leadwork", label: "Leadwork", hint: "Flashings, valleys, bays" },
+  { type: "solar", label: "Solar panels", hint: "Supply and fit solar panels on the roof" },
 ];
 export const jobTypeLabel = (t: JobType) => JOB_TYPES.find((x) => x.type === t)?.label ?? t;
 

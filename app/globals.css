@@ -531,3 +531,13 @@ main h1 { font-weight: 600; letter-spacing: -0.02em; }
 .dark .clear-glass-on { border-color: rgba(94, 234, 212, 0.6); box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.3), 0 1px 0 rgba(255, 255, 255, 0.12) inset; }
 @media (prefers-reduced-motion: reduce) { .clear-glass-hover, .clear-glass-hover:hover { transition: none; transform: none; } }
 @media print { .clear-glass { box-shadow: none; } .clear-glass::after { display: none; } }
+
+/* A roofer's own public pages (their instant-quote page) wear the roofer's colour instead of the network's green. */
+.brand-scope {
+  --color-brand: var(--brand-raw);
+  --color-brand-dark: color-mix(in srgb, var(--brand-raw) 80%, black);
+  --color-brand-tint: color-mix(in srgb, var(--brand-raw) 9%, white);
+}
+.dark .brand-scope { --color-brand-tint: color-mix(in srgb, var(--brand-raw) 24%, #171e27); }
+.dark .brand-scope .text-brand { color: color-mix(in srgb, var(--brand-raw) 45%, white); }
+.dark .brand-scope .border-brand { border-color: color-mix(in srgb, var(--brand-raw) 55%, white); }

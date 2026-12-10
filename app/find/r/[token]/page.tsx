@@ -20,6 +20,8 @@ import { compareQuotes } from "@/lib/biz/quotes";
 import { RequestPhotos } from "@/components/home/RequestPhotos";
 import { AddMorePhotos } from "@/components/home/PhotoPicker";
 import { MAX_REQUEST_PHOTOS } from "@/lib/biz/marketplace";
+import { InspectionPicker } from "@/components/quote/InspectionPicker";
+import { inspectionDays, takenSlots } from "@/lib/quotepage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your roofing request — D&G Roof Network", robots: { index: false } };
@@ -49,12 +51,21 @@ export default async function Track({ params, searchParams }: { params: Promise<
   const emHead = !co?.arrivedAt ? null : co.homeownerIssue ? "Your roofer is coming back to sort it" : co.madeSafeAt ? (co.followUp ? "Made safe — permanent repair to follow" : "Your roof has been made safe") : "The crew is with you";
   const head = emHead ?? (quoteHead && status !== "cancelled" ? quoteHead : null) ?? (status === "cancelled" ? "Request cancelled" : status === "expired" ? (req.offers.some((o) => o.status === "sent") ? "No roofer replied in time" : "None of the chosen roofers could take it")
     : accepted.length ? (req.kind === "emergency" ? "A roofer is on the way" : `${accepted.length} survey${accepted.length === 1 ? "" : "s"} booked`) : "Waiting for the roofers to reply");
+  // From a roofer's own quote page: the price they were shown, and the free inspection they can book themselves
+  const pageRoofer = req.source === "page" ? db.orgs.find((o) => o.id === req.offers[0]?.rooferId) : undefined;
+  const canBook = mine && !!pageRoofer && status === "open" && req.offers[0]?.status === "sent" && !req.estimate?.waitlist;
+  const visit = req.offers[0]?.visitAt;
+  const pageHead = !pageRoofer ? null
+    : status === "open" && !accepted.length ? (req.estimate?.waitlist ? `You're on ${pageRoofer.short}'s waiting list` : "Your price is ready — book your free inspection")
+    : status === "accepted" && visit && !cmp?.cards.length && !chosenBy ? `Free inspection booked: ${when(visit)}` : null;
+  const est = req.estimate;
+  const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
   return (
     <HomeShell>
       {status === "open" && <AutoRefresh />}
       <section className={`surface rise mb-5 p-5 ${req.kind === "emergency" ? "border-red-300/60" : ""}`}>
         <p className={`text-xs font-bold uppercase tracking-[0.12em] ${req.kind === "emergency" ? "text-bad" : "text-brand"}`}>{req.kind === "emergency" ? "Emergency" : "Quote request"} · {jobTypeLabel(req.jobType)} · {req.town}</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{head}</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{pageHead ?? head}</h1>
         {mine ? <p className="mt-1 text-sm text-mute">{req.address}{req.description ? ` — “${req.description}”` : ""}</p> : <p className="mt-1 text-sm text-mute">Address and details are only shown on the device that sent this request.</p>}
         {status === "open" && !accepted.length && <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold"><span className="live-dot" aria-hidden />This page updates by itself.</p>}
         <div className="mt-4"><ProjectBar steps={projectSteps(db, req, now, live).map((x) => (mine ? x : { ...x, at: undefined }))} stopped={status === "cancelled" ? "Cancelled" : status === "expired" ? "No roofer could take it — search again" : undefined} /></div>
@@ -91,6 +102,21 @@ export default async function Track({ params, searchParams }: { params: Promise<
           </section>
         );
       })()}
+      {mine && pageRoofer && est && (
+        <section className="brand-scope surface rise mb-5 p-4 sm:p-5" style={{ "--brand-raw": pageRoofer.color } as React.CSSProperties}>
+          <h2 className="text-lg font-bold">Your instant price from {pageRoofer.short}</h2>
+          {est.noPrice ? <p className="mt-1 text-sm text-mute">{pageRoofer.short} will look at what you need and come back to you with a price.</p> : (
+            <p className="mt-1"><b className="text-2xl">{gbp(est.low ?? 0)} – {gbp(est.high ?? 0)}</b> <span className="text-sm text-mute">· {est.details} · {est.basis}. Final price confirmed at the free inspection.</span></p>
+          )}
+          {canBook && (
+            <div className="mt-3 max-w-lg">
+              <h3 className="mb-2 font-semibold">Book your free inspection</h3>
+              <InspectionPicker token={req.token} days={inspectionDays(now)} taken={takenSlots(db.serviceRequests, pageRoofer.id, now)} />
+            </div>
+          )}
+          {est.waitlist && status === "open" && <p className="mt-2 text-sm text-mute">{pageRoofer.short} is fully booked at the moment and will be in touch as soon as they have space. Questions? Call {pageRoofer.phone}.</p>}
+        </section>
+      )}
       {mine && cmp && (cmp.cards.length > 0 || (status !== "cancelled" && status !== "expired")) && (
         <section className="surface rise mb-5 p-4 sm:p-5">
           <h2 className="text-lg font-bold">{chosenBy ? "Your quotes" : "Compare your quotes"}</h2>

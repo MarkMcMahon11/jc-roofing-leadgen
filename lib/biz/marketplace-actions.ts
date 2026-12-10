@@ -10,10 +10,11 @@ import { TOWN_NAMES } from "../geo";
 import { ymd } from "../format";
 import { LEGAL_VERSION } from "../legal";
 import { canManage } from "./common";
+import { openJob } from "./open-job";
 import { deletePhoto, savePhoto, stripJpegMeta } from "../photos";
 import { checkQuote, exVat, quoteLive, shortDay, type QuoteInput } from "./quotes";
 import { awaitingAnswer, isLive, JOB_TYPES, jobTypeLabel, matchRoofers, MAX_REQUEST_PHOTOS, type RooferMatch } from "./marketplace";
-import type { Customer, Db, Job, JobType, Org, RequestOffer, ServiceRequest, User } from "../types";
+import type { Db, JobType, RequestOffer, ServiceRequest } from "../types";
 
 const COOKIE = "rl_home";
 const key = () => randomBytes(24).toString("base64url");
@@ -160,23 +161,6 @@ export async function deleteMyData(): Promise<Result> {
   return ok ? { ok: true } : fail("Nothing to delete on this device.");
 }
 
-/** Accepting an enquiry: the homeowner becomes this roofer's customer, with a quoted job in their Jobs list. */
-function openJob(db: Db, req: ServiceRequest, offer: RequestOffer, org: Org, user: User, now: string, logText: string): Job {
-  const h = db.homeowners.find((x) => x.id === req.homeownerId) ?? no("The homeowner has removed their details.");
-  const c: Customer = { id: nextId(db, "c"), rooferId: org.id, name: h.name, phone: h.phone, email: h.email, address: req.address, town: req.town, createdAt: now, homeownerId: h.id };
-  db.customers.push(c);
-  const n = Math.max(300, ...db.jobs.filter((j) => j.rooferId === org.id).map((j) => Number(j.ref.match(/-(\d+)$/)?.[1] ?? 0))) + 1;
-  const job: Job = {
-    id: nextId(db, "j"), rooferId: org.id, customerId: c.id, ref: `${org.id.slice(0, 3).toUpperCase()}-${n}`, title: jobTypeLabel(req.jobType), type: req.jobType,
-    requestId: req.id, status: "quoted", address: req.address, town: req.town, quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: now, photos: [],
-    notes: `${req.kind === "emergency" ? "EMERGENCY — " : ""}From Find a verified roofer: ${req.description}`.slice(0, 2000),
-    log: [{ at: now, by: user.id, text: logText }],
-  };
-  db.jobs.push(job);
-  offer.jobId = job.id;
-  return job;
-}
-
 /**
  * Roofer (owner/office): accept an enquiry. Creates the customer and a quoted job in their Jobs list and tells the homeowner.
  * Emergencies go to whoever accepts first; quote requests can be accepted by up to 3 roofers (the homeowner compares).
@@ -194,7 +178,7 @@ export async function acceptRequest(requestId: string, visitAt: string, crewIds:
     if (req.chosenAt) no("The homeowner has already chosen a roofer.");
     if (offer.status === "sent" && !awaitingAnswer(req, Date.parse(now))) no(req.kind === "emergency" ? "This emergency is over 2 hours old and has lapsed." : "This request is over a week old and has lapsed.");
     if (offer.status !== "sent") no(offer.status === "withdrawn" ? "Another roofer already took this emergency." : "You've already answered this enquiry.");
-    const job = openJob(db, req, offer, org, user, now, `Enquiry accepted by ${user.name} — ${req.kind === "emergency" ? "crew arriving" : "survey"} ${new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}`);
+    const job = openJob(db, req, offer, org, user.id, now, `Enquiry accepted by ${user.name} — ${req.kind === "emergency" ? "crew arriving" : "survey"} ${new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}`);
     if (req.kind === "emergency") { job.status = "booked"; job.startDate = ymd(t); } // crew can open it and mark arrived / made safe
     const crew = [...new Set(crewIds)].filter((id) => db.workers.some((w) => w.id === id && w.rooferId === org.id && w.active));
     if (crew.length) {
@@ -331,7 +315,7 @@ export async function sendQuote(requestId: string, input: QuoteInput): Promise<R
     if (req.chosenAt) no(offer.outcome === "chosen" ? "The homeowner already chose your quote." : "The homeowner has already chosen another roofer.");
     if (offer.status === "sent") {
       if (!awaitingAnswer(req, Date.parse(now))) no("This request is over a week old and has lapsed.");
-      openJob(db, req, offer, org, user, now, `Quote sent from the enquiry by ${user.name}`);
+      openJob(db, req, offer, org, user.id, now, `Quote sent from the enquiry by ${user.name}`);
       Object.assign(offer, { status: "accepted", respondedAt: now });
       req.status = "accepted";
     } else if (offer.status !== "accepted") no("You've already declined this enquiry.");

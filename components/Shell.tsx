@@ -26,7 +26,7 @@ const STAFF: Role[] = ["office", "crew"]; // employees clock in; the owner sees 
 const ROOFER_NAV: Group[] = [
   { label: "Dashboard", items: [{ href: "/r", label: "Dashboard" }] },
   { label: "Jobs", items: [{ href: "/r/jobs", label: "Jobs" }] },
-  { label: "Enquiries", items: [{ href: "/r/enquiries", label: "Enquiries", roles: OO }] },
+  { label: "Enquiries", items: [{ href: "/r/enquiries", label: "Enquiries", roles: OO }, { href: "/r/quote-page", label: "Quote page", roles: OO }] },
   { label: "Schedule", items: [{ href: "/r/schedule", label: "Schedule" }] },
   { label: "Crew & time", items: [{ href: "/r/timesheets", label: "Hours & pay", roles: ["owner"] }, { href: "/r/clock", label: "Clock in", roles: STAFF }, { href: "/r/hours", label: "My hours", roles: STAFF }, { href: "/r/assign", label: "Crew", roles: OO }, { href: "/r/timesheets", label: "Timesheets", roles: ["office"] }, { href: "/r/team", label: "Team", roles: ["owner"] }] },
   { label: "Materials", items: [{ href: "/r/find", label: "Find materials" }, { href: "/r/orders", label: "Orders" }, { href: "/r/deliveries", label: "Deliveries" }, { href: "/r/hire", label: "Hire", roles: ["owner"] }] },
