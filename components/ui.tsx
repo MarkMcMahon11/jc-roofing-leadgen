@@ -1,89 +1,102 @@
-"use client";
-import type { InputHTMLAttributes, ReactNode } from "react";
-import { SWATCH } from "@/lib/swatches";
+import Link from "next/link";
+import type { OrderStatus } from "@/lib/types";
+import { STATUS_LABEL } from "@/lib/engine";
+import { Activity, AlertTriangle, Boxes, CalendarDays, ClipboardList, Contact, Hammer, PackageCheck, PoundSterling, Truck, Users } from "lucide-react";
 
-/** One choice among several. `radio` shows a dot (list rows); without it the tile is compact (grids). */
-export function Opt({ label, sub, on, onClick, radio = false }: { label: ReactNode; sub?: ReactNode; on?: boolean; onClick: () => void; radio?: boolean }) {
+/** A fitting icon for a stat from its label, so every tile gets the round outlined icon. */
+function iconFor(label: string) {
+  const l = label.toLowerCase();
+  const I = /owed|paid|£|spend|sale|money|invoice|value|cost|profit|vat|price|margin|cis/.test(l) ? PoundSterling
+    : /problem|overdue|late|missing|fix|urgent|out of stock|expired/.test(l) ? AlertTriangle
+    : /deliver|van|road|arriv|lorr|on the way/.test(l) ? Truck
+    : /pick|ready|load/.test(l) ? PackageCheck
+    : /order|enquir|request|quote/.test(l) ? ClipboardList
+    : /due|today|week|day|month|schedule/.test(l) ? CalendarDays
+    : /stock|item|low|reorder|bay/.test(l) ? Boxes
+    : /job|site|roof/.test(l) ? Hammer
+    : /crew|hour|labour|worker|team|staff|clock/.test(l) ? Users
+    : /customer|homeowner|repeat/.test(l) ? Contact
+    : Activity;
+  return <I size={20} strokeWidth={1.8} />;
+}
+
+export function Card({ title, action, children, className = "" }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <button
-      type="button"
-      aria-pressed={!!on}
-      onClick={onClick}
-      className={`flex min-h-11 w-full items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-2.5 text-left transition-colors ${on ? "border-brand bg-brand-tint" : "border-line bg-white hover:border-ink"}`}
-    >
-      {radio && (
-        <span aria-hidden className={`grid h-[18px] w-[18px] flex-none place-items-center rounded-full border-[1.5px] ${on ? "border-brand" : "border-line"}`}>
-          {on && <span className="h-2 w-2 rounded-full bg-brand" />}
-        </span>
+    <section className={`surface min-w-0 ${className}`}>
+      {(title || action) && (
+        <header className="flex items-center justify-between gap-3 border-b border-edge/70 px-4 py-3">
+          <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+          {action}
+        </header>
       )}
-      <span className="min-w-0 flex-1">
-        <span className="block text-[0.9375rem] font-medium leading-snug">{label}</span>
-        {sub && <span className="block text-[0.8125rem] leading-snug text-mute">{sub}</span>}
-      </span>
-    </button>
+      <div className="p-4">{children}</div>
+    </section>
   );
 }
 
-/** Short either/or choices as one connected control. */
-export function Seg({ options, value, onChange, labelledBy }: { options: [string, string][]; value?: string; onChange: (v: string) => void; labelledBy: string }) {
+const TONES = {
+  gray: "bg-slate-100 text-slate-700 ring-slate-300",
+  blue: "bg-blue-50 text-blue-800 ring-blue-200",
+  amber: "bg-warn-tint text-warn ring-amber-300",
+  red: "bg-bad-tint text-bad ring-red-200",
+  green: "bg-good-tint text-good ring-green-200",
+  teal: "bg-brand-tint text-brand ring-teal-200",
+  violet: "bg-violet-50 text-violet-800 ring-violet-200",
+} as const;
+export type Tone = keyof typeof TONES;
+
+export function Badge({ tone = "gray", children }: { tone?: Tone; children: React.ReactNode }) {
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[tone]}`}>{children}</span>;
+}
+
+const STATUS_TONE: Record<OrderStatus, Tone> = {
+  submitted: "blue", accepted: "violet", picking: "amber", ready: "teal", dispatched: "teal", delivered: "green", collected: "green", cancelled: "gray",
+};
+export const StatusBadge = ({ s }: { s: OrderStatus }) => <Badge tone={STATUS_TONE[s]}>{STATUS_LABEL[s]}</Badge>;
+
+export function Stat({ label, value, sub, tone, href, icon, i = 0 }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "bad" | "warn" | "good"; href?: string; icon?: React.ReactNode; i?: number }) {
+  const color = tone === "bad" ? "text-bad" : tone === "warn" ? "text-warn" : tone === "good" ? "text-good" : "text-ink";
+  const bar = tone === "bad" ? "bg-bad" : tone === "warn" ? "bg-amber-500" : tone === "good" ? "bg-good" : "bg-brand";
+  const body = (
+    <div className={`surface stat-tile rise relative h-full overflow-hidden p-4 ${href ? "lift" : ""}`} style={{ "--i": i, "--tile-glow": tone === "bad" ? "var(--color-bad)" : tone === "warn" ? "#f59e0b" : tone === "good" ? "var(--color-good)" : "var(--co, var(--color-brand))" } as React.CSSProperties}>
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-[3px] ${bar} opacity-70`} />
+      <div className="flex items-center gap-3">
+        <span aria-hidden className={`ring-icon size-9 shrink-0 sm:size-12 ${color === "text-ink" ? "text-brand" : color} [&_svg]:size-4 sm:[&_svg]:size-5`}>{icon ?? iconFor(label)}</span>
+        <div className="min-w-0">
+          <div className="text-[12px] font-medium leading-tight text-mute">{label}</div>
+          <div className={`mt-0.5 truncate text-[1.35rem] font-semibold leading-tight tracking-tight tabular sm:text-[1.65rem] ${color}`}>{value}</div>
+        </div>
+      </div>
+      {sub && <div className="mt-2 text-xs text-mute">{sub}</div>}
+    </div>
+  );
+  return href ? <Link href={href} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-brand">{body}</Link> : body;
+}
+
+export const Empty = ({ children }: { children: React.ReactNode }) => <p className="py-6 text-center text-sm text-mute">{children}</p>;
+
+export const btn = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold transition disabled:opacity-50";
+export const btnPrimary = `${btn} bg-brand text-white hover:bg-brand-dark`;
+export const btnGhost = `${btn} border border-edge bg-white text-ink hover:bg-slate-50`;
+export const btnDanger = `${btn} border border-red-200 bg-white text-bad hover:bg-bad-tint`;
+// 16px text so iPhones don't zoom in when a field is tapped.
+export const input = "min-h-10 w-full rounded-lg border border-slate-400 bg-white px-3 text-base focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
+/** A field with a fixed width instead of full width, e.g. field("w-24"). */
+export const field = (w: string) => input.replace("w-full", w);
+export const linkBtn = "inline-flex min-h-10 items-center text-sm font-medium";
+export const label = "mb-1 block text-sm font-medium";
+
+export function Table({ head, children }: { head: React.ReactNode[]; children: React.ReactNode }) {
   return (
-    <div role="group" aria-labelledby={labelledBy} className="grid overflow-hidden rounded-xl border-[1.5px] border-line bg-white" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
-      {options.map(([v, l], i) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className={`min-h-11 px-2 py-2.5 text-[0.9375rem] font-medium transition-colors ${i > 0 ? "border-l border-line" : ""} ${value === v ? "bg-brand-tint text-brand" : "hover:bg-cream"}`}
-        >
-          {l}
-        </button>
-      ))}
+    <div className="-mx-4 overflow-x-auto">
+      <table className="w-full min-w-[560px] text-sm">
+        <thead>
+          <tr className="border-b border-edge text-left text-xs uppercase tracking-wide text-mute">
+            {head.map((h, i) => <th key={i} className="px-4 py-2 font-medium">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-edge">{children}</tbody>
+      </table>
     </div>
   );
 }
-
-export function Swatches({ colours, value, onChange, labelledBy }: { colours: string[]; value?: string; onChange: (c: string) => void; labelledBy: string }) {
-  return (
-    <div role="group" aria-labelledby={labelledBy} className="flex flex-wrap gap-x-4 gap-y-3">
-      {colours.map((c) => (
-        <button key={c} type="button" aria-pressed={value === c} onClick={() => onChange(c)} className="flex w-[4.5rem] flex-col items-center gap-1.5">
-          <span aria-hidden className={`h-11 w-11 rounded-full border border-black/25 ring-offset-2 transition-shadow ${value === c ? "ring-2 ring-brand" : ""}`} style={{ background: SWATCH[c] ?? "#ccc" }} />
-          <span className={`text-center text-[0.75rem] leading-tight ${value === c ? "font-semibold text-brand" : "text-mute"}`}>{c}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** A question heading. The first one on each step is the "step heading" that receives focus when the step changes. */
-export const Label = ({ children, hint, id, first }: { children: ReactNode; hint?: string; id?: string; first?: boolean }) => (
-  <div className="mb-2 mt-5 first:mt-0">
-    <h2 id={id} tabIndex={-1} data-step-heading={first ? "" : undefined} className="text-[1.0625rem] font-semibold leading-snug outline-none">{children}</h2>
-    {hint && <p className="text-[0.8125rem] text-mute">{hint}</p>}
-  </div>
-);
-
-export const inputCls = "w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base focus:border-ink aria-[invalid=true]:border-brand";
-
-/** Visible label + input + error text, wired together for screen readers. */
-export function Field({ label, error, id, className = "", ...input }: { label: string; error?: string } & InputHTMLAttributes<HTMLInputElement> & { id: string }) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-[0.8125rem] font-semibold">{label}</label>
-      <input id={id} className={`${inputCls} ${className}`} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined} {...input} />
-      {error && <p id={`${id}-err`} aria-live="polite" className="mt-1 text-[0.8125rem] text-brand">{error}</p>}
-    </div>
-  );
-}
-
-/** Bottom bar that stays on screen so Next/Back are always reachable. */
-export function StickyBar({ children }: { children: ReactNode }) {
-  return <div className="sticky bottom-0 z-10 -mx-4 mt-5 flex flex-wrap gap-2 border-t border-sand bg-white/95 px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur">{children}</div>;
-}
-export const Primary = ({ children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-  <button {...p} className="min-h-11 min-w-[9rem] flex-1 rounded-xl bg-brand px-4 py-3 text-base font-semibold text-white transition-colors hover:bg-brand-dark disabled:opacity-40">{children}</button>
-);
-export const Ghost = ({ children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-  <button {...p} className="min-h-11 rounded-xl border-[1.5px] border-line px-4 py-3 text-base font-medium text-ink hover:bg-cream">{children}</button>
-);

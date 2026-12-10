@@ -1,270 +1,212 @@
+import "server-only";
+import { cache } from "react";
 import { promises as fs } from "fs";
 import path from "path";
 import os from "os";
-import type { Lead, Settings } from "./types";
-import defaultSettings from "../data/settings.json";
-import { RETAIN_ALL_DAYS, RETAIN_UNBOOKED_DAYS } from "./config";
-import { deletePhotos } from "./photos";
+import { topUpDemoShifts } from "./biz/demo-shifts";
+import { applyDemoPhones, applyRealTeams, ensureStaff } from "./biz/staff";
+import { applyDemoSignoffs } from "./records";
+
+/** Brand colours of the real companies on the network. */
+const BRANDS: Record<string, { color: string; accent?: string }> = { healeys: { color: "#1d4fa0", accent: "#d42027" } };
+import { demoMode } from "./session";
+import { currentDemo, type DemoId } from "./demo";
+import type { Db } from "./types";
+import { seedDb } from "./seed";
 
 /**
- * Storage, three ways (same functions either way):
- *  - "database":  Supabase (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set). Shared by every server copy. Use this for real.
- *  - "files":     JSON files in /data (local development).
- *  - "temporary": JSON files in the OS temp folder, used on hosts with a read-only disk (Vercel) when no database is
- *                 configured. Per-server and wiped often: demo only.
- * Each "document" (settings, leads, outbox, events) is one JSON value. Writes are read-modify-write; in the database every
- * write is checked ("has anyone changed this since I read it?") and retried, so several servers can't overwrite each other.
+ * Storage for the network document, two ways (same functions either way):
+ *  - "database": Supabase (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY set). Table "kv" (key, value, version).
+ *                Every write is compare-and-swap on `version`, retried, so several servers never overwrite each other.
+ *  - "files":    .data/<doc>.json locally; the OS temp folder on a read-only host (demo only, wiped often).
+ * A missing document is created from the demo seed.
+ *
+ * There is one document per demo (see lib/demo.ts): "rooflink" is the full network (Demo 2, and the only document
+ * when DEMO_MODE=off), "rooflink-demo1" is Healeys + JC Roofing + one customer (Demo 1). Each request uses the demo
+ * picked on the main page.
  */
-export const DEMO_STORAGE = !!process.env.VERCEL;
-// DATA_DIR lets tests (or a host) point file storage at an isolated folder.
-const dir = process.env.DATA_DIR ? process.env.DATA_DIR : DEMO_STORAGE ? path.join(os.tmpdir(), "jc-roofing-data") : path.join(process.cwd(), "data");
-const file = (n: string) => path.join(dir, `${n}.json`);
+const DEMO_HOST = !!process.env.VERCEL;
+const dir = process.env.DATA_DIR ?? (DEMO_HOST ? path.join(os.tmpdir(), "rooflink-data") : path.join(process.cwd(), ".data"));
+const DOCS: Record<DemoId, string> = { "1": "rooflink-demo1", "2": "rooflink" };
+const FILE = (doc: string) => path.join(dir, `${doc}.json`);
+const seedFor = (doc: string, now: number) => seedDb(now, { compact: doc === DOCS["1"] });
 
 const sbUrl = () => process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
-const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+// Server-only key: SUPABASE_SERVICE_ROLE_KEY (set by hand) or SUPABASE_SECRET_KEY (set by the Vercel Marketplace Supabase integration)
+const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.SUPABASE_SECRET_KEY?.trim();
 const dbEnabled = () => !!(sbUrl() && sbKey());
-export type StorageMode = "database" | "files" | "temporary";
-export const storageMode = (): StorageMode => (dbEnabled() ? "database" : DEMO_STORAGE && !process.env.DATA_DIR ? "temporary" : "files");
+export const storageMode = () => (dbEnabled() ? "database" : DEMO_HOST && !process.env.DATA_DIR ? "temporary" : "files");
 
-// ---------- file backend ----------
-async function fileRead<T>(name: string, fallback: T, valid: (v: unknown) => boolean): Promise<T> {
+const isDb = (v: unknown): v is Db => {
+  const d = v as Db;
+  return !!d && typeof d === "object" && d.version === 1 && Array.isArray(d.orders) && Array.isArray(d.products) && Array.isArray(d.movements);
+};
+
+/** Documents saved before a feature existed get its empty lists, so old data keeps working. */
+const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations", "loginCodes", "reminderTicks"] as const;
+function withDefaults(d: Db): Db {
+  for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
+  // Real companies' brand colours (Healeys: blue with a touch of red) — fixes data saved with the old colours
+  for (const o of d.orgs ?? []) { const b = BRANDS[o.id]; if (b && (o.color !== b.color || o.accent !== b.accent)) Object.assign(o, b); }
+  const plat = d.orgs?.find((o) => o.id === "rooflink"); if (plat && plat.name !== "D&G Roof Network") Object.assign(plat, { name: "D&G Roof Network", short: "D&G Roof Network" }); // renamed 2026-11-02
+  const sol = d.orgs?.find((o) => o.id === "solwaybm"); if (sol && sol.color === "#1e40af") sol.color = "#0e7490"; // keep demo colours distinct from Healeys
+  // Demo only, once: named supplier teams and who's on the orders already moving. Real companies add their own staff.
+  if (demoMode() && !d.staffNamed) { ensureStaff(d); d.staffNamed = true; }
+  // Demo only: real companies show their own people (Healeys: Chris, Josh, Leroy, Rab), also in data saved before that
+  if (demoMode()) { applyRealTeams(d); applyDemoPhones(d); applyDemoSignoffs(d); } // + sample signed records for the Records library
+  // Demo only: keep sample hours up to yesterday so the hours pages show a real working week (repeatable, ids fixed)
+  if (demoMode()) topUpDemoShifts(d, Date.now());
+  return d;
+}
+
+// ---------- files ----------
+async function fileRead(doc: string): Promise<Db | null> {
   let text: string;
   try {
-    text = await fs.readFile(file(name), "utf8");
+    text = await fs.readFile(FILE(doc), "utf8");
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw e;
   }
   try {
     const v = JSON.parse(text);
-    if (valid(v)) return v as T;
+    if (isDb(v)) return withDefaults(v);
   } catch {
-    /* fall through to quarantine */
+    /* quarantine below */
   }
-  // A damaged or wrong-shaped file is NEVER silently treated as empty (the next write would erase everything):
-  // move it aside for recovery and carry on.
-  const aside = `${file(name)}.corrupt-${Date.now()}`;
-  console.error(`[store] ${name} is damaged; moved to ${aside}`);
-  await fs.rename(file(name), aside).catch(() => {});
-  return fallback;
+  // Never treat a damaged file as empty (the next write would erase everything): move it aside and stop loudly.
+  const aside = `${FILE(doc)}.corrupt-${Date.now()}`;
+  await fs.rename(FILE(doc), aside).catch(() => {});
+  throw new Error(`The data file was damaged and has been moved to ${aside}. Restore it, or delete it to start fresh.`);
 }
-async function fileWrite(name: string, data: unknown) {
+async function fileWrite(doc: string, db: Db) {
   await fs.mkdir(dir, { recursive: true });
-  const tmp = `${file(name)}.${process.pid}.tmp`; // atomic: never leave a half-written file behind
-  await fs.writeFile(tmp, JSON.stringify(data, null, 2));
-  await fs.rename(tmp, file(name));
+  const tmp = `${FILE(doc)}.${process.pid}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(db));
+  await fs.rename(tmp, FILE(doc));
 }
 
-// ---------- database backend (Supabase REST, table "kv": key, value, version) ----------
-async function sb(pathAndQuery: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}) {
-  const key = sbKey()!;
-  const headers: Record<string, string> = { apikey: key, "Content-Type": "application/json", ...(init.headers ?? {}) };
-  if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`; // legacy JWT-style keys; newer secret keys use apikey only
-  return fetch(`${sbUrl()}/rest/v1/${pathAndQuery}`, { ...init, headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
+// ---------- Supabase ----------
+async function sb(q: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}) {
+  const k = sbKey()!;
+  const headers: Record<string, string> = { apikey: k, "Content-Type": "application/json", ...(init.headers ?? {}) };
+  if (k.startsWith("eyJ")) headers.Authorization = `Bearer ${k}`;
+  return fetch(`${sbUrl()}/rest/v1/${q}`, { ...init, headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
 }
-async function dbRead<T>(name: string, fallback: T, valid: (v: unknown) => boolean): Promise<{ value: T; version: number }> {
-  const r = await sb(`kv?key=eq.${encodeURIComponent(name)}&select=value,version`);
+async function dbRead(doc: string): Promise<{ value: Db | null; version: number }> {
+  const r = await sb(`kv?key=eq.${doc}&select=value,version`);
   if (!r.ok) throw new Error(`Database read failed (${r.status})`);
   const rows = (await r.json()) as { value: unknown; version: number }[];
-  if (!rows.length) return { value: fallback, version: 0 };
-  // Fail closed: never overwrite something we can't understand.
-  if (!valid(rows[0].value)) throw new Error(`Database value "${name}" has an unexpected shape`);
-  return { value: rows[0].value as T, version: rows[0].version };
+  if (!rows.length) return { value: null, version: 0 };
+  if (!isDb(rows[0].value)) throw new Error("Database document has an unexpected shape"); // fail closed
+  return { value: withDefaults(rows[0].value), version: rows[0].version };
 }
-/** Compare-and-swap write. Returns false if someone else changed the row since we read it. */
-async function dbWrite(name: string, value: unknown, version: number): Promise<boolean> {
+async function dbWrite(doc: string, value: Db, version: number): Promise<boolean> {
   if (version === 0) {
-    const r = await sb("kv", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ key: name, value, version: 1 }) });
-    if (r.status === 409) return false; // another server created it first
+    const r = await sb("kv", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ key: doc, value, version: 1 }) });
+    if (r.status === 409) return false;
     if (!r.ok) throw new Error(`Database insert failed (${r.status})`);
     return true;
   }
-  const r = await sb(`kv?key=eq.${encodeURIComponent(name)}&version=eq.${version}`, {
+  const r = await sb(`kv?key=eq.${doc}&version=eq.${version}`, {
     method: "PATCH",
-    headers: { Prefer: "return=representation" },
+    headers: { Prefer: "return=headers-only,count=exact" }, // don't send the whole document back
     body: JSON.stringify({ value, version: version + 1, updated_at: new Date().toISOString() }),
   });
   if (!r.ok) throw new Error(`Database update failed (${r.status})`);
-  return ((await r.json()) as unknown[]).length > 0;
+  // Content-Range "*/1" = one row matched our version; "*/0" = someone else wrote first.
+  return /\/([1-9]\d*)$/.test(r.headers.get("content-range") ?? "");
 }
 
-// ---------- shared plumbing ----------
-// Serialise cycles per document inside one server so a burst of requests doesn't fight itself.
-const locks = new Map<string, Promise<unknown>>();
-function locked<T>(name: string, fn: () => Promise<T>): Promise<T> {
-  const run = (locks.get(name) ?? Promise.resolve()).then(fn, fn);
-  locks.set(name, run.catch(() => {}));
+// ---------- shared ----------
+let chain: Promise<unknown> = Promise.resolve();
+function locked<T>(fn: () => Promise<T>): Promise<T> {
+  const run = chain.then(fn, fn);
+  chain = run.catch(() => {});
   return run;
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function readDoc<T>(name: string, fallback: T, valid: (v: unknown) => boolean = () => true): Promise<T> {
-  return dbEnabled() ? (await dbRead(name, fallback, valid)).value : fileRead(name, fallback, valid);
+/** The document this request reads and writes: the demo picked on the main page (or the one real document). */
+async function docNow(): Promise<string> {
+  return DOCS[await currentDemo()];
 }
-/** Return `noWrite(result)` from a mutate callback when nothing was changed: the result is passed back but the document is not saved. */
-class NoWrite<R> {
-  constructor(readonly value: R) {}
-}
-export const noWrite = <R,>(value: R) => new NoWrite<R>(value);
-export const isNoWrite = (v: unknown) => v instanceof NoWrite;
 
-/** Read, let `fn` change the value in place, save. `fn` may run more than once (database retries): keep it free of side effects. */
-function mutateDoc<T, R>(name: string, fallback: () => T, valid: (v: unknown) => boolean, fn: (value: T) => R | NoWrite<R> | Promise<R | NoWrite<R>>): Promise<R> {
-  return locked(name, async () => {
+/** One read of the network document per page request, however many components ask for it. */
+export const getDb = cache(async (): Promise<Db> => readDb(await docNow()));
+
+/** A given demo's document, whichever demo this browser is looking at (switching demos, daily jobs). */
+export const getDbFor = (demo: DemoId) => readDb(DOCS[demo]);
+
+// Server memory copy of each document: each page view only asks the database for the version number (a few bytes)
+// and downloads the whole document again only when someone has changed it. Pages treat it as read-only.
+const memo = new Map<string, { value: Db; version: number }>();
+async function dbVersion(doc: string): Promise<number | null> {
+  const r = await sb(`kv?key=eq.${doc}&select=version`);
+  if (!r.ok) throw new Error(`Database read failed (${r.status})`);
+  const rows = (await r.json()) as { version: number }[];
+  return rows.length ? rows[0].version : null;
+}
+
+async function readDb(doc: string): Promise<Db> {
+  if (dbEnabled()) {
+    const v = await dbVersion(doc);
+    const m = memo.get(doc);
+    if (v !== null && m && m.version === v) return m.value;
+    const { value, version } = await dbRead(doc);
+    if (value) memo.set(doc, { value, version });
+    return value ?? mutateIn(doc, () => undefined).then(() => readDb(doc));
+  }
+  const v = await fileRead(doc);
+  if (v) return v;
+  return locked(async () => {
+    const again = await fileRead(doc);
+    if (again) return again;
+    const fresh = seedFor(doc, Date.now());
+    await fileWrite(doc, fresh);
+    return fresh;
+  });
+}
+
+/** Read, let `fn` change the document in place, save. `fn` may run more than once (database retries): no side effects inside. */
+function mutateIn<R>(doc: string, fn: (db: Db) => R): Promise<R> {
+  return locked(async () => {
     if (!dbEnabled()) {
-      const v = await fileRead(name, fallback(), valid);
-      const r = await fn(v);
-      if (r instanceof NoWrite) return r.value;
-      await fileWrite(name, v);
+      const db = (await fileRead(doc)) ?? seedFor(doc, Date.now());
+      const r = fn(db);
+      db.rev++;
+      await fileWrite(doc, db);
       return r;
     }
     for (let attempt = 0; attempt < 12; attempt++) {
-      const { value, version } = await dbRead(name, fallback(), valid);
-      const r = await fn(value);
-      if (r instanceof NoWrite) return r.value;
-      if (await dbWrite(name, value, version)) return r;
-      await sleep(15 + Math.random() * 45 * (attempt + 1)); // another server won: back off a little, re-read, redo
+      const { value, version } = await dbRead(doc);
+      const db = value ?? seedFor(doc, Date.now());
+      const r = fn(db);
+      db.rev++;
+      if (await dbWrite(doc, db, version)) {
+        memo.set(doc, { value: db, version: version === 0 ? 1 : version + 1 });
+        return r;
+      }
+      await sleep(15 + Math.random() * 45 * (attempt + 1));
     }
-    throw new Error("The database is busy. Please try again.");
+    throw new Error("The system is busy. Please try again.");
   });
 }
 
-const isArr = Array.isArray;
-const isSettings = (v: unknown) => {
-  const s = v as Settings;
-  return !!s && typeof s === "object" && isArr(s.materials) && s.materials.length > 0 && isArr(s.serviceAreaPrefixes) &&
-    typeof s.weeksBacklog === "number" && typeof s.minJobValue === "number" && typeof s.paused === "boolean";
-};
-
-// ---------- settings ----------
-const defaults = () => structuredClone(defaultSettings) as unknown as Settings;
-// Older saved settings may predate newer options: fill any gaps from the bundled defaults.
-const withDefaults = (s: Settings): Settings => ({ ...defaults(), ...s, prices: { ...defaults().prices, ...(s.prices ?? {}) } });
-// Falls back to the settings bundled with the build, so a fresh server always has working rates.
-export const getSettings = async () => {
-  try {
-    return withDefaults(await readDoc<Settings>("settings", defaults(), isSettings));
-  } catch (e) {
-    // If the database can't be reached the form must still load; saving an enquiry will fail cleanly with its own message.
-    console.error("[store] could not read settings, using defaults:", (e as Error).message);
-    return defaults();
-  }
-};
-export const saveSettings = (s: Settings) =>
-  mutateDoc<Settings, void>("settings", defaults, isSettings, (v) => {
-    for (const k of Object.keys(v)) delete (v as unknown as Record<string, unknown>)[k];
-    Object.assign(v, s);
-  });
-
-// ---------- leads ----------
-export const getLeads = () => readDoc<Lead[]>("leads", [], isArr);
-export const addLead = (lead: Lead) => mutateDoc<Lead[], void>("leads", () => [], isArr, (leads) => { leads.unshift(lead); });
-/** Atomically read, change and save the leads list. Return value of `fn` is passed back. */
-export const updateLeads = <R>(fn: (leads: Lead[]) => R | Promise<R>) => mutateDoc<Lead[], R>("leads", () => [], isArr, fn);
-
-// ---------- operations dashboard (vans, crew, jobs ...): one JSON document, checked writes ----------
-const isFleet = (v: unknown) => {
-  const f = v as { rev?: unknown; vehicles?: unknown };
-  return !!f && typeof f === "object" && typeof f.rev === "number" && isArr(f.vehicles);
-};
-export const getFleetDoc = <T>(fallback: T) => readDoc<T>("fleet", fallback, isFleet);
-/** Just the revision number of the fleet document (null if it doesn't exist yet): a few bytes from the database instead of the whole document. */
-export async function getFleetRev(): Promise<number | null> {
-  if (!dbEnabled()) {
-    const doc = await fileRead<{ rev?: number } | null>("fleet", null, isFleet);
-    return typeof doc?.rev === "number" ? doc.rev : null;
-  }
-  const r = await sb("kv?key=eq.fleet&select=rev:value->>rev");
-  if (!r.ok) throw new Error(`Database read failed (${r.status})`);
-  const rows = (await r.json()) as { rev?: string | number; value?: { rev?: number } }[];
-  if (!rows.length) return null;
-  const n = Number(rows[0].rev ?? rows[0].value?.rev);
-  return Number.isFinite(n) ? n : null;
-}
-/** Read, let `fn` change the document in place, save (retried on conflict, so `fn` must have no side effects). */
-export const mutateFleetDoc = <T, R>(fallback: () => T, fn: (doc: T) => R | ReturnType<typeof noWrite<R>> | Promise<R | ReturnType<typeof noWrite<R>>>) => mutateDoc<T, R>("fleet", fallback, isFleet, fn);
-
-// ---------- WhatsApp assistant: contacts, messages, tasks, owner confirmations (one document) ----------
-const isBackground = (v: unknown) => !!v && typeof v === "object" && typeof (v as { rev?: unknown }).rev === "number";
-export const getBackgroundDoc = <T>(fallback: T) => readDoc<T>("background", fallback, isBackground);
-export const mutateBackgroundDoc = <T, R>(fallback: () => T, fn: (doc: T) => R | Promise<R>) => mutateDoc<T, R>("background", fallback, isBackground, fn);
-
-// ---------- materials orders ----------
-const isProcurement = (v: unknown) => !!v && typeof v === "object" && typeof (v as { rev?: unknown }).rev === "number" && isArr((v as { orders?: unknown }).orders) && isArr((v as { suppliers?: unknown }).suppliers);
-export const getProcurementDoc = <T>(fallback: T) => readDoc<T>("procurement", fallback, isProcurement);
-export const mutateProcurementDoc = <T, R>(fallback: () => T, fn: (doc: T) => R | ReturnType<typeof noWrite<R>> | Promise<R | ReturnType<typeof noWrite<R>>>) => mutateDoc<T, R>("procurement", fallback, isProcurement, fn);
-
-const isAssistant = (v: unknown) => {
-  const a = v as { rev?: unknown; messages?: unknown };
-  return !!a && typeof a === "object" && typeof a.rev === "number" && isArr(a.messages);
-};
-export const getAssistantDoc = <T>(fallback: T) => readDoc<T>("assistant", fallback, isAssistant);
-export const mutateAssistantDoc = <T, R>(fallback: () => T, fn: (doc: T) => R | ReturnType<typeof noWrite<R>> | Promise<R | ReturnType<typeof noWrite<R>>>) => mutateDoc<T, R>("assistant", fallback, isAssistant, fn);
-
-// ---------- messages ----------
-// Outbox: what was (or would be) texted / emailed. "preview" = not really sent (no provider keys yet).
-export type Message = {
-  id: string;
-  at: string;
-  channel: "sms" | "email";
-  to: string;
-  audience: "owner" | "customer" | "supplier";
-  subject?: string;
-  body: string;
-  status: "preview" | "sent" | "failed";
-  error?: string;
-  leadId?: string; // lets us erase a customer's messages together with their lead
-};
-export const getOutbox = () => readDoc<Message[]>("outbox", [], isArr);
-export const addMessage = (m: Omit<Message, "id" | "at">) =>
-  mutateDoc<Message[], void>("outbox", () => [], isArr, (box) => {
-    box.unshift({ ...m, id: crypto.randomUUID(), at: new Date().toISOString() });
-    if (box.length > 200) box.length = 200;
-  });
-export const deleteMessagesForLead = (lead: Pick<Lead, "id" | "phone" | "email">) =>
-  mutateDoc<Message[], void>("outbox", () => [], isArr, (box) => {
-    const keep = box.filter((m) => m.leadId !== lead.id && m.to !== lead.phone && m.to !== lead.email);
-    box.length = 0;
-    box.push(...keep);
-  });
-
-/** Erase everything a removed lead left behind: its stored messages, and any photos in Supabase Storage. */
-export async function deleteLeadArtifacts(lead: Pick<Lead, "id" | "phone" | "email" | "photos">) {
-  await deleteMessagesForLead(lead);
-  // materials orders for this customer's site: unlink them, and wipe the site details from finished ones
-  await import("@/lib/orders/service").then((m) => m.scrubOrdersForLead(lead.id)).catch((e) => console.error("[store] could not scrub orders:", (e as Error).message));
-  if (lead.photos?.length) await deletePhotos(lead.photos.map((p) => p.path)).catch((e) => console.error("[store] could not delete photos:", (e as Error).message));
+/** Change the document this request is looking at (see mutateIn). */
+export async function mutateDb<R>(fn: (db: Db) => R): Promise<R> {
+  return mutateIn(await docNow(), fn);
 }
 
-// ---------- anonymous funnel events (no personal data) ----------
-export type Ev = { at: string; sid: string; step: string };
-export const getEvents = () => readDoc<Ev[]>("events", [], isArr);
-export const addEvent = (sid: string, step: string) =>
-  mutateDoc<Ev[], void>("events", () => [], isArr, (ev) => {
-    ev.push({ at: new Date().toISOString(), sid, step });
-    const cap = dbEnabled() ? 2000 : 5000; // each write rewrites the whole list, so keep it modest in the database
-    if (ev.length > cap) ev.splice(0, ev.length - cap);
-  });
+/** Change a given demo's document (daily jobs run every demo). */
+export const mutateDbFor = <R,>(demo: DemoId, fn: (db: Db) => R): Promise<R> => mutateIn(DOCS[demo], fn);
 
-/**
- * Enforce the retention promised on /privacy: unbooked enquiries go after ~6 months, everything else after ~24 months,
- * together with their stored messages. Runs at most once an hour per server.
- */
-let lastPurge = 0;
-export async function purgeExpired() {
-  if (Date.now() - lastPurge < 3_600_000) return 0;
-  lastPurge = Date.now();
-  const DAY = 86_400_000;
-  const gone = await updateLeads((leads) => {
-    const removed: Lead[] = [];
-    for (let i = leads.length - 1; i >= 0; i--) {
-      const l = leads[i];
-      const age = (Date.now() - new Date(l.createdAt).getTime()) / DAY;
-      if (age > RETAIN_ALL_DAYS || (age > RETAIN_UNBOOKED_DAYS && !l.inspectionBooked && l.status !== "won")) removed.push(...leads.splice(i, 1));
-    }
-    return removed;
+/** Throw the current demo's data away and start it again from a fresh seed. */
+export async function resetDb() {
+  const doc = await docNow();
+  return mutateIn(doc, (db) => {
+    const fresh = seedFor(doc, Date.now());
+    for (const k of Object.keys(db)) delete (db as unknown as Record<string, unknown>)[k];
+    Object.assign(db, fresh, { rev: 0 });
   });
-  for (const l of gone) await deleteLeadArtifacts(l);
-  await import("@/lib/orders/service").then((m) => m.pruneOldOrders()).catch(() => {});
-  return gone.length;
 }

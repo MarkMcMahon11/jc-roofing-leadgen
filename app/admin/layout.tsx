@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import { requireMe } from "@/lib/auth";
+import { Shell } from "@/components/Shell";
 
-export const metadata: Metadata = {
-  title: { template: "%s · JC Roofing", default: "Dashboard · JC Roofing" },
-  robots: { index: false, follow: false },
-};
-
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return children;
+export const dynamic = "force-dynamic";
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  return <Shell me={await requireMe("platform")}>{children}</Shell>;
 }

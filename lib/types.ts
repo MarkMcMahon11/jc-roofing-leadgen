@@ -1,99 +1,346 @@
-import type { ServiceId } from "./services";
+// The whole network is one document (`Db`): roofing companies, suppliers, their people, the supplier's catalogue,
+// an append-only stock ledger, orders between them, restock purchase orders and notifications.
+// On-hand stock is never stored: it is the sum of the ledger per (supplier, sku).
 
-export type Material = "natural-slate" | "welsh-slate" | "fibre-cement-slate" | "clay-tile" | "concrete-tile";
+export type OrgKind = "roofer" | "supplier" | "platform";
+export type Org = {
+  id: string; kind: OrgKind; name: string; short: string; town: string; phone: string; color: string;
+  code?: string; // supplier's order-number prefix, e.g. "HR" → HR-1042
+  preferred?: string; // roofer's usual supplier (pre-selected when ordering)
+  trusted?: string[]; // roofer's trusted suppliers (account holders): ordered from first, shown first
+  logo?: CompanyLogo; // the company's own logo, fitted by the logo assistant
+  accent?: string; // second brand colour (e.g. Healeys: blue with a touch of red)
+};
+/** A company logo after auto-fit: cleaned PNG (≤ 320 px), its shape, and the plate it needs to read on the header. */
+export type CompanyLogo = { src: string; aspect: number; plate: "none" | "light" | "dark"; scale: number; updatedAt: string; by: string };
 
-export interface MaterialOption {
-  id: Material;
-  label: string;
-  blurb: string;
-  colours: string[];
-  ratePerM2: number; // GBP per m2, fitted
-  m2PerCrewDay: number;
-}
+export type RooferRole = "owner" | "office" | "crew";
+export type SupplierRole = "manager" | "counter" | "yard" | "driver";
+export type Role = RooferRole | SupplierRole | "platform";
+export type User = { id: string; orgId: string; name: string; role: Role; workerId?: string; phone?: string }; // workerId: an employee's own account, linked to their crew record; phone: mobile for sign-in by text code (+44…)
 
-export interface ServicePrices {
-  repairMin: number;
-  flatRatePerM2: number;
-  flatMin: number;
-  gutterCleanFrom: number;
-  gutterReplacePerM: number;
-  fasciaPerM: number;
-  chimneyEach: number;
-  chimneyFullExtra: number;
-  chimneyAccess: number;
-  solarPerKw: number;
-}
-
-export interface Settings {
-  businessName: string;
-  paused: boolean;
-  minJobValue: number;
-  serviceAreaPrefixes: string[]; // postcode outward prefixes e.g. "G", "EH", "FK"
-  earliestStartManual: string; // ISO date, fallback when no calendar
-  weeksBacklog: number; // used if no calendar: weeks until crew free (big jobs)
-  quickJobWeeks: number; // weeks until crew free for small jobs (repairs, gutters, chimneys)
-  prices: ServicePrices; // prices for everything except new pitched roofs
-  materials: MaterialOption[];
-  ownerPhone: string;
-  ownerEmail: string;
-}
-
-export interface QuoteInput {
-  address: string;
-  postcode: string;
-  placeId?: string; // set when the customer picked a Google-verified address
-  lat?: number;
-  lng?: number;
-  homeAge: "pre-1919" | "1919-1960" | "1960-2000" | "newer";
-  propertyType: "tenement" | "semi" | "detached" | "bungalow";
-  listed: "yes" | "no" | "unsure";
-  service: ServiceId;
-  jobType: "full" | "repair" | "unsure"; // set by the server from the service
-  currentMaterial: string;
-  material?: Material; // new roofs only
-  colour?: string;
-  repairIssue?: string;
-  flatSize?: string;
-  gutterWork?: string;
-  chimneys?: string;
-  chimneyScope?: string;
-  solarSize?: string;
-  notes?: string; // "something else" jobs
-  urgency: "urgent" | "3-months" | "pricing";
+export type Product = {
+  sku: string;
+  supplierId: string;
   name: string;
-  phone: string;
-  email: string;
-  consent: boolean;
-}
+  category: string;
+  unit: string; // what one counts: "slate", "roll", "length", "bag" ...
+  price: number; // £ per unit, trade, ex VAT
+  location: string; // yard bay / shelf
+  minLevel: number; // never let available stock fall below this
+  leadDays: number; // days from ordering to arriving in the yard
+  restockPack: number; // the manufacturer sells in multiples of this
+  vendor: string; // who the supplier buys it from
+  active: boolean;
+};
 
-export type Score = "hot" | "warm" | "not-a-fit";
-
-export interface LeadPhoto {
-  path: string; // Supabase Storage object path
-  assessment?: {
-    material: string;
-    condition: string;
-    affectedPercent: number | null;
-    confidence: "low" | "medium" | "high";
-    caveat: string;
-  } | null; // null/absent = AI analysis wasn't available or didn't return anything usable; the photo itself is still there
-}
-
-export interface Lead extends QuoteInput {
+export type MovementKind = "opening" | "receive" | "dispatch" | "adjust" | "count" | "return";
+export type Movement = {
   id: string;
+  at: string; // ISO
+  supplierId: string;
+  sku: string;
+  qty: number; // + into the yard, - out of it
+  kind: MovementKind;
+  ref?: string; // order or purchase order id
+  by: string; // user id
+  note?: string;
+};
+
+export type OrderStatus = "submitted" | "accepted" | "picking" | "ready" | "dispatched" | "delivered" | "collected" | "cancelled";
+export type Channel = "app" | "phone" | "counter" | "email";
+
+export type OrderLine = {
+  sku: string;
+  qty: number; // what the roofer asked for
+  picked?: number; // what the yard actually put aside (set when ticked in the pick list)
+  pickedBy?: string;
+  shortReason?: string; // required when picked < qty
+  sub?: { sku: string; qty: number; status: "proposed" | "approved" | "declined"; note?: string }; // substitute offered by the supplier
+  received?: number; // what the roofer confirmed arrived
+};
+
+export type OrderEvent = { at: string; by: string; kind: string; text: string };
+
+export type Order = {
+  id: string; // e.g. HR-1042
+  jobId?: string; // the roofing company's job this order is for
+  supplierId: string;
+  rooferId: string;
+  placedBy: string; // user id (roofer staff, or supplier counter staff for phone orders)
+  channel: Channel;
+  jobRef: string;
+  siteAddress: string;
+  fulfilment: "delivery" | "collect";
+  neededBy: string; // YYYY-MM-DD
+  window: "am" | "pm" | "any";
+  notes: string;
+  status: OrderStatus;
+  lines: OrderLine[];
+  events: OrderEvent[];
   createdAt: string;
-  roofAreaM2: number; // new roofs only, otherwise 0
-  basis: string; // what the estimate assumes, e.g. "about 90 m² (estimated)"
-  noPrice?: boolean; // "something else": needs a call or inspection
-  roofSource: "solar-api" | "estimate";
-  low: number;
-  high: number;
-  earliestStart: string;
-  score: Score;
-  status: "new" | "contacted" | "quoted" | "won" | "lost";
-  inspectionBooked?: string;
-  waitlist?: boolean; // taken while intake was paused
-  consentAt: string; // when the customer ticked the consent box
-  consentVersion: string; // which consent wording they saw
-  photos?: LeadPhoto[]; // optional, added on the result screen after the estimate is shown
-}
+  updatedAt: string;
+  van?: string;
+  pickerId?: string; driverId?: string; // supplier staff assigned to pick it / drive it
+  podName?: string; // proof of delivery: who signed for it
+  podPhoto?: string; // proof of delivery photo (storage key), taken by the driver
+  podAt?: string;
+  handover?: Signoff; // signed for on delivery (driver's phone) or at the counter on collection
+  roofReceived?: { at: string; by: string; name: string; allGood: boolean; note?: string; role?: string; sig?: string }; // roofer's crew confirmed they took it on site (supplier yard / manager then signs it off as delivered)
+  track?: { lat: number; lng: number; at: string; by: string }; // driver's last shared GPS position while out for delivery
+  receipt?: { at: string; by: string; allGood: boolean; note?: string };
+  issue?: { open: boolean; text: string; at: string; resolvedAt?: string; resolution?: string };
+};
+
+export type PurchaseOrder = {
+  id: string; // PO-2001
+  supplierId: string;
+  vendor: string;
+  lines: { sku: string; qty: number; received?: number }[];
+  status: "draft" | "sent" | "received" | "cancelled";
+  // While "sent": where the delivery from the manufacturer has got to
+  stage?: "ordered" | "confirmed" | "on_the_way";
+  confirmedAt?: string;
+  dispatchedAt?: string; // lorry left the manufacturer's depot
+  etaAt?: string; // arrival time the manufacturer / haulier gave (ISO)
+  haulier?: string;
+  vehicle?: string; // lorry reg or trailer no.
+  auto?: boolean; // drafted by the system when stock hit its reorder point
+  createdAt: string;
+  expectedAt?: string;
+  receivedAt?: string;
+  handover?: Signoff; // who at the yard signed for the lorry, and who delivered it
+  by: string;
+};
+
+/**
+ * Someone signing to say they received goods (or are happy with finished work): who, their role, when, the condition,
+ * and their signature. Images are storage keys, served only through /api/signoff to people allowed to see them.
+ */
+export type Signoff = {
+  name: string; // who received it / signed
+  role?: string; // e.g. "Site foreman, JC Roofing"
+  from?: string; // who handed it over, when that isn't one of our users (the manufacturer's lorry driver)
+  at: string;
+  by: string; // user holding the phone
+  allGood: boolean;
+  note?: string; // what's wrong, or where it was left
+  sig?: string; // signature image; missing only when nobody could sign (see unsigned)
+  photo?: string;
+  unsigned?: string; // why there's no signature, e.g. "Nobody on site — left at the side of the house"
+};
+
+export type Notification = {
+  id: string;
+  at: string;
+  orgId: string;
+  roles?: Role[]; // empty/undefined = everyone at the org
+  text: string;
+  href: string;
+  level: "info" | "action" | "warning";
+  readBy: string[];
+  userId?: string; // for one person only (e.g. "you've been put on JC-512")
+};
+
+export type Db = {
+  version: 1;
+  rev: number;
+  seededAt: string;
+  staffNamed?: boolean; // demo only: supplier teams named and in-flight orders given a picker/driver (done once)
+  orgs: Org[];
+  users: User[];
+  products: Product[];
+  movements: Movement[];
+  orders: Order[];
+  purchaseOrders: PurchaseOrder[];
+  notifications: Notification[];
+  // roofing company back office
+  customers: Customer[];
+  jobs: Job[];
+  workers: Worker[];
+  timesheets: Timesheet[];
+  invoices: Invoice[];
+  hires: Hire[];
+  leftovers: Leftover[];
+  messages: Message[];
+  // privacy & legal (see lib/legal.ts)
+  legalAcceptances: LegalAcceptance[];
+  dataRequests: DataRequest[];
+  // homeowners asking for a roofer (open demo: no logins yet — a private cookie keeps their profile)
+  homeowners: Homeowner[];
+  serviceRequests: ServiceRequest[];
+  heldOrders: HeldOrder[]; // staff orders waiting for the owner's OK (the supplier doesn't see them yet)
+  moneyChecks: MoneyCheck[]; // owner's verdicts on Money watch findings (audit trail)
+  conversations: Conversation[]; // two-way messages: company ↔ company, roofer ↔ homeowner (see lib/biz/inbox.ts)
+  loginCodes: LoginCode[]; // one-time sign-in codes sent by text (see lib/phone-login.ts); only a hash of each code is kept
+  reminderTicks: ReminderTick[]; // "Waiting on you" items someone ticked off today — hidden for the whole company (see lib/reminders.ts)
+  counters: { order: number; po: number; id: number; invoice?: number };
+};
+
+/** One person's agreement to the privacy notice / terms (and, for owners and managers, the SA + DPA for their company). */
+export type LegalAcceptance = {
+  id: string; userId: string; role: Role; orgId: string; company: string; name: string;
+  version: string; consents: Record<string, boolean>; at: string; userAgent?: string;
+};
+/** "Ask to delete my data" requests, for the owner / system owner to act on. */
+export type DataRequest = { id: string; userId: string; orgId: string; name: string; role: Role; kind: "delete"; note?: string; at: string; status: "open" | "done" };
+
+// ---------------- Roofing company back office (one set per roofing company, keyed by rooferId) ----------------
+
+export type Customer = {
+  id: string; rooferId: string; name: string; phone: string; email: string; address: string; town: string;
+  createdAt: string; builtBefore2000?: boolean; // older buildings need an asbestos check before work
+  remindersOff?: boolean; // customer opted out of yearly reminders / storm alerts
+  homeownerId?: string; // linked RoofLink homeowner (came through "Find a verified roofer")
+};
+
+export type JobType = "reslate" | "retile" | "repair" | "flat" | "gutters" | "chimney" | "leadwork" | "insurance";
+export type JobStatus = "quoted" | "booked" | "in_progress" | "complete" | "cancelled";
+
+export type JobPhoto = { key: string; stage: "before" | "during" | "after" | "damage"; at: string; by: string; caption?: string };
+
+export type Job = {
+  id: string; rooferId: string; customerId: string; ref: string; title: string; type: JobType; status: JobStatus;
+  address: string; town: string;
+  quoteValue: number; // £ ex VAT agreed with the customer
+  labourDaysQuoted: number;
+  startDate?: string; // YYYY-MM-DD
+  days: number; // planned working days
+  crewIds: string[]; // worker ids
+  createdAt: string; completedAt?: string;
+  photos: JobPhoto[];
+  rams?: { hazards?: string[]; method?: string; signed: { workerId: string; at: string }[] }; // hazards/method default to the job type's template
+  scaffold?: { company: string; erectedAt: string; lastInspection?: string; tagPhoto?: string; struckAt?: string };
+  skip?: { company: string; size: string; deliveredAt?: string; collectedAt?: string; wtnRef?: string; permitNeeded?: boolean; permitRef?: string };
+  asbestos?: "not_needed" | "survey_booked" | "survey_clear" | "found";
+  insurance?: { insurer: string; claimRef: string; damage: string };
+  guarantee?: { issuedAt: string; years: number; manufacturerRegistered?: boolean };
+  signoff?: Signoff; // the homeowner signing the finished job off on the crew's phone
+  reportToken?: string; // unguessable id for the customer's public job report
+  reviewRequestedAt?: string;
+  weatherMoves?: { from: string; to: string; at: string; reason: string }[];
+  legacyLabourCost?: number; // £ labour for jobs finished before timesheets were kept in the system
+  log?: { at: string; by: string; text: string; ref?: string }[]; // job history: deliveries and other events, newest last
+  materials?: { sku: string; qty: number }[]; // planned materials for the whole job (default: worked out from the job type and size)
+  materialsBy?: { name: string; at: string }; // who last set the materials list by hand
+  requestId?: string; // the homeowner's request this job came from (their material choices live there)
+  // Emergency call-out from a homeowner: crew arrived → made safe (what was done, more work needed?) → homeowner confirms
+  callout?: {
+    arrivedAt?: string; arrivedBy?: string;
+    madeSafeAt?: string; madeSafeBy?: string; note?: string; followUp?: boolean;
+    homeownerOkAt?: string; homeownerIssue?: { at: string; text: string };
+  };
+  notes: string;
+};
+
+export type Worker = {
+  id: string; rooferId: string; name: string; phone: string;
+  kind: "employee" | "subcontractor"; trade: string; dayRate: number; // £ per 8-hour day
+  cis?: { status: "gross" | "net20" | "net30"; utr: string }; // subcontractors only
+  cards: { type: string; number: string; expires: string }[]; // CSCS, IPAF, PASMA, first aid…
+  insuranceExpires?: string; // subcontractors' own public liability
+  active: boolean;
+  invite?: { token: string; createdAt: string }; // link for the employee to make their own account
+};
+
+export type Timesheet = {
+  id: string; rooferId: string; workerId: string; jobId: string; date: string;
+  clockIn: string; clockOut?: string; // ISO
+  where?: { lat: number; lng: number; accuracy?: number }; // captured on clock-in when the phone allows it
+  outWhere?: { lat: number; lng: number; accuracy?: number }; // captured on clock-out when the phone allows it
+  self?: boolean; // clocked in by the worker on their own phone (not by the office)
+  rate?: number; // £ day rate when the shift was worked (a later pay rise doesn't change past pay)
+  // Forgot to clock out: the worker says when they finished; the owner / office approves it (hours = pay)
+  ask?: { out: string; note?: string; at: string; by: string };
+  // Every change made after the fact — the worker sees who changed their hours, when, and from what
+  changes?: { at: string; by: string; what: string }[];
+};
+
+export type Invoice = {
+  id: string; rooferId: string; jobId: string; customerId: string; number: string;
+  kind: "deposit" | "stage" | "final";
+  lines: { desc: string; amount: number }[]; // £ ex VAT
+  vat: "standard" | "reverse_charge" | "none"; // reverse charge = construction services to a VAT-registered contractor
+  issuedAt: string; dueAt: string; paidAt?: string; paidVia?: string;
+  chases: { at: string; stage: "7" | "14" | "30"; channel: string }[];
+};
+
+export type Hire = {
+  id: string; rooferId: string; item: string; company: string; jobId?: string;
+  onHire: string; offHire?: string; dailyRate: number;
+};
+
+export type Leftover = {
+  id: string; rooferId: string; jobId: string; supplierId: string; sku: string; qty: number;
+  action: "return" | "next_job" | "store"; toJobId?: string; status: "logged" | "requested" | "done"; at: string;
+};
+
+/** Every automated text / email / WhatsApp. "queued" until a real provider is connected. */
+export type Message = {
+  id: string; orgId: string; at: string; channel: "sms" | "email" | "whatsapp";
+  to: string; toName: string; subject?: string; body: string; reason: string; // e.g. "payment chase 7 days"
+  status: "queued" | "sent" | "failed"; ref?: string; // job / invoice id
+};
+
+
+/** A homeowner using "Find a verified roofer". No login yet: their browser holds a private random key to this record. */
+export type Homeowner = {
+  id: string; key: string; name: string; phone: string; email: string; address: string; town: string;
+  createdAt: string; marketing?: boolean; consentVersion?: string;
+};
+
+/** A roofer's quote on a homeowner's quote request (the homeowner compares them and chooses one). */
+export type Quote = {
+  price: number; // £ the homeowner pays
+  vatIncluded: boolean;
+  includes: string; // what the price covers
+  startBy: string; // earliest start, YYYY-MM-DD
+  days: number; // working days on site
+  guaranteeYears: number;
+  validUntil: string; // YYYY-MM-DD
+  note?: string;
+  at: string; by: string; updatedAt?: string;
+};
+export type RequestOffer = {
+  rooferId: string; status: "sent" | "accepted" | "declined" | "withdrawn";
+  respondedAt?: string; reason?: string;
+  visitAt?: string; // survey date/time (quote) or arrival estimate (emergency)
+  jobId?: string;
+  quote?: Quote;
+  outcome?: "chosen" | "not_chosen"; outcomeAt?: string; // the homeowner's choice between quotes
+};
+/** A homeowner's request, sent to up to 3 verified roofers (or 1 for an emergency). */
+export type ServiceRequest = {
+  id: string; token: string; homeownerId: string; kind: "emergency" | "quote"; jobType: JobType;
+  ipHash?: string; // hashed sender address, for spam limits only
+  town: string; address: string; description: string; createdAt: string;
+  status: "open" | "accepted" | "cancelled" | "expired";
+  offers: RequestOffer[];
+  timeline: { at: string; text: string }[];
+  materialChoices?: { group: string; sku: string }[]; // the homeowner's picks ("let my roofer decide" = no entry)
+  choicesAt?: string;
+  materialsOrderedAt?: string; // the roofer approved and ordered them — no more changes in the app after this
+  photos?: { key: string; at: string }[]; // homeowner's photos of the problem (private storage; only they and the roofers still in the running can see them)
+  chosenAt?: string; // when the homeowner chose one of the quotes
+};
+
+/** A materials order placed by staff that's big or looks like a repeat: it waits for the owner before reaching the supplier. */
+export type HeldOrder = {
+  id: string; rooferId: string; supplierId: string; by: string; at: string;
+  value: number; reasons: string[]; how?: string;
+  order: { rooferId: string; jobId?: string; channel: Order["channel"]; jobRef: string; siteAddress: string; fulfilment: Order["fulfilment"]; neededBy: string; window: Order["window"]; notes: string; lines: { sku: string; qty: number }[] };
+  status: "waiting" | "approved" | "rejected"; decidedAt?: string; decidedBy?: string; orderId?: string; reason?: string;
+};
+/** The owner checked a Money watch finding: fine, or needs looking into. */
+export type MoneyCheck = { key: string; orgId: string; verdict: "ok" | "investigate"; by: string; at: string; note?: string };
+
+/** One side of a conversation: a company (its office staff share one inbox) or a homeowner. */
+export type Party = { kind: "org"; id: string } | { kind: "home"; id: string };
+export type ChatMessage = { id: string; at: string; from: Party; by: string; name: string; text: string }; // by: user id, or the homeowner's id
+/** Two parties writing to each other. `seen` holds, per party ("org:healeys", "home:h_1"), when they last read it. */
+export type Conversation = { id: string; a: Party; b: Party; messages: ChatMessage[]; seen: Record<string, string>; updatedAt: string };
+
+/** A one-time sign-in code texted to a mobile. Only a hash of the code is stored; it expires and allows a few tries. */
+/** One "Waiting on you" item ticked ✓ by someone: gone from everyone's list at that company for the rest of the (UK) day. */
+export type ReminderTick = { orgId: string; key: string; day: string; by: string; at: string };
+export type LoginCode = { id: string; phone: string; userId: string; hash: string; createdAt: string; expiresAt: string; attempts: number; ip?: string };

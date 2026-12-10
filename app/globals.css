@@ -1,355 +1,533 @@
 @import "tailwindcss";
 
-:root {
-  --chart-grid: #dbe0e8;
-  --chart-neutral: #2a3345;
-  --chart-boost: brightness(1);
-  --background: #f4f4eb;
-  --foreground: #34342b;
-}
+/* Dark mode follows a "dark" class on <html> (set before first paint from the saved choice or the device setting). */
+@custom-variant dark (&:where(.dark, .dark *));
 
-/* owner dashboard palette: cool silver and graphite (the customer form keeps its cream) */
 @theme {
-  --color-silver: #e2e6ed;       /* page background */
-  --color-silver-soft: #edf0f5;  /* hovers, table headers, wells */
-  --color-edge: #cbd2dd;         /* card and divider lines */
-  --color-steel: #566073;        /* secondary text: 4.9:1 on silver, 6:1 on white */
-  --color-night: #1b2130;        /* main text and dark surfaces */
-  --color-ctrl: #6f7a8e;         /* control borders: 4.3:1 on white, 3.3:1 on silver */
-  --color-surface: #ffffff;      /* cards, fields, popovers */
-  --color-brand-tint: #fbeeee;   /* soft red wash behind red text */
+  --color-page: #eef1f4;
+  --color-card: #ffffff;
+  --color-edge: #d3d9e0;
+  --color-ink: #17202b;
+  --color-mute: #56606e;
+  --color-slate: #2b3644;
+  --color-brand: #0f5c4d;
+  --color-brand-dark: #0b4439;
+  --color-brand-tint: #e5f2ef;
+  --color-roof: #b11017;
+  --color-warn: #a15c00;
+  --color-warn-tint: #fdf3e2;
+  --color-bad: #b42318;
+  --color-bad-tint: #fdecea;
+  --color-good: #16794a;
+  --color-good-tint: #e7f6ee;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-brand: #b11017;
-  --color-brand-dark: #8f0d13;
-  --color-ink: #34342b;
-  --color-mute: #5f5f57;
-  --color-sand: #d6d4c7; /* decorative dividers only */
-  --color-line: #8a877a; /* borders of controls: 3:1 or better against white and cream */
-  --color-cream: #f4f4eb;
-  --color-gold: #ffb507;
-  --font-sans: var(--font-inter);
-}
+/* ---------- Dark theme: the app's own colours, plus the fixed Tailwind shades used for borders, badges and tints ---------- */
+.dark {
+  color-scheme: dark;
+  --color-page: #0e131a;
+  --color-card: #171e27;
+  --color-edge: #2a3441;
+  --color-ink: #e6ebf1;
+  --color-mute: #9ba7b6;
+  --color-slate: #c3cbd6;
+  --color-brand: #14826b;
+  --color-brand-dark: #0f6b58;
+  --color-brand-tint: #11302a;
+  --color-warn: #f0b35a;
+  --color-warn-tint: #33260f;
+  --color-bad: #f2867a;
+  --color-bad-tint: #3a1815;
+  --color-good: #62d394;
+  --color-good-tint: #11301f;
 
-html {
-  /* Keep focused fields clear of the sticky header and the sticky Back/Next bar. */
-  scroll-padding-top: 4.5rem;
-  scroll-padding-bottom: 6.5rem;
+  --color-slate-50: #1c2430;
+  --color-slate-100: #222b37;
+  --color-slate-200: #2b3644;
+  --color-slate-300: #3a4656;
+  --color-slate-400: #566273;
+  --color-slate-500: #8a96a7;
+  --color-slate-600: #a8b2c0;
+  --color-slate-700: #c3cbd6;
+  --color-slate-800: #0b1016;
+  --color-slate-900: #0b1016;
+  --color-blue-50: #15263f;
+  --color-blue-200: #29466f;
+  --color-blue-800: #9cc3ff;
+  --color-blue-900: #b9d4ff;
+  --color-amber-50: #2b220f;
+  --color-amber-100: #382b11;
+  --color-amber-200: #4f3c14;
+  --color-amber-300: #6a5118;
+  --color-amber-700: #f2c26b;
+  --color-amber-800: #f5cd80;
+  --color-amber-900: #f8dca0;
+  --color-red-200: #5a2420;
+  --color-green-200: #1f4d33;
+  --color-teal-200: #1d4a43;
+  --color-violet-50: #251e3b;
+  --color-violet-200: #43356b;
+  --color-violet-800: #c9b6ff;
+}
+.dark .bg-white { background-color: var(--color-card); }
+/* "Selected" chips use the text colour as their background: flip the label so it stays readable. */
+.dark .bg-ink.text-white { color: var(--color-page); }
+.dark .bg-white\/90 { background-color: color-mix(in srgb, var(--color-card) 90%, transparent); }
+
+/* Paper is always white: invoices, reports and certificates print in the light theme. */
+@media print {
+  .dark {
+    color-scheme: light;
+    --color-page: #ffffff; --color-card: #ffffff; --color-edge: #d3d9e0; --color-ink: #17202b; --color-mute: #56606e;
+    --color-brand: #0f5c4d; --color-brand-tint: #e5f2ef; --color-warn: #a15c00; --color-warn-tint: #fdf3e2;
+    --color-bad: #b42318; --color-bad-tint: #fdecea; --color-good: #16794a; --color-good-tint: #e7f6ee;
+    --color-slate-50: #f8fafc; --color-slate-100: #f1f5f9; --color-slate-200: #e2e8f0; --color-slate-300: #cbd5e1; --color-slate-400: #94a3b8;
+    --color-slate-500: #64748b; --color-slate-600: #475569; --color-slate-700: #334155; --color-slate-800: #1e293b; --color-slate-900: #0f172a;
+  }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-inter), system-ui, sans-serif;
-  color-scheme: light;
-  -webkit-font-smoothing: antialiased;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
 }
 
-::placeholder {
-  color: #757570; /* 4.6:1 on white */
-  opacity: 1;
+@layer base {
+  input, select, textarea, button { font: inherit; color: inherit; }
 }
+.tabular { font-variant-numeric: tabular-nums; }
 
-/* Dark focus ring: 12:1 on white and cream (the old gold ring was 1.8:1). */
-:focus-visible {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 2px;
-}
-.sr-only-focusable:focus {
-  position: static;
-}
+/* Weather map: job pins, temperature labels and map buttons sit above the cloud / rain layer. */
+.maplibregl-marker { z-index: 2; }
+.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right { z-index: 3; }
 
-/* ---------- owner dashboard ---------- */
-.scroll-x { overflow-x: auto; scrollbar-width: thin; position: relative; }
-/* grid items may shrink below their content (wide tables scroll inside their card instead of widening the page) */
-.admin-root :where(.grid) > * { min-width: 0; }
+/* Dark mode: company and manufacturer colours are set inline for the light theme — lift them so they read on dark cards */
+.dark :is(span, b, a, div, dd)[style^="color"] { filter: brightness(1.8) saturate(0.85); }
+.dark .text-brand { color: #3ec4a2; }
 
-/* project map pins */
-.map-pin {
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-  padding: 2px 9px 2px 6px; border-radius: 999px; background: linear-gradient(180deg, #ffffff, #eef1f6); border: 2px solid var(--c);
-  box-shadow: inset 0 1px 0 #fff, 0 3px 6px rgba(18, 24, 38, 0.35), 0 10px 14px -8px rgba(18, 24, 38, 0.5);
-  font: 700 11px/1.3 var(--font-inter), system-ui, sans-serif; color: #1b2130;
-  transform: translateY(-2px);
-}
-.map-pin .dot { width: 9px; height: 9px; border-radius: 999px; background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--c), white 45%), var(--c)); box-shadow: 0 0 0 2px rgba(255,255,255,0.8), 0 1px 3px rgba(18,24,38,0.4); flex: none; }
-.map-pin.is-sel { background: linear-gradient(180deg, color-mix(in srgb, var(--ct, var(--c)), white 12%), var(--ct, var(--c))); color: #fff; transform: scale(1.12); }
-.map-pin.is-sel .dot { background: #fff; }
-.map-pin.van { border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.hq-pin {
-  width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(180deg, #cc1a22, #a30f15); color: #fff; font-size: 14px; font-weight: 800; box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 8px rgba(18, 24, 38, 0.5);
-}
+/* Map hover / tap boxes (MapLibre popups) are always white — keep their text dark in both themes */
+.maplibregl-popup-content { background: #fff; color: #0f172a; font-weight: 500; }
+.maplibregl-popup-content * { color: inherit; }
 
-/* ---------- printing (Reports) ---------- */
-@media print {
-  @page { size: A4; margin: 10mm; }
-  html, body { background: #fff !important; color: #000; }
-  .scroll-x { overflow: visible !important; }
-  table { min-width: 0 !important; width: 100% !important; font-size: 10px; }
-  th, td { padding: 3px 5px !important; }
-  tr { break-inside: avoid; }
-  .rounded-2xl { border-radius: 0 !important; box-shadow: none !important; }
-  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+/* ---------- Premium surfaces (same palette; depth, light and motion only) ---------- */
+@media screen {
+  body {
+    background:
+      radial-gradient(900px 340px at 50% -120px, color-mix(in srgb, var(--color-brand) 16%, transparent), transparent 70%),
+      var(--color-page);
+    background-attachment: fixed;
+  }
+  .dark body {
+    background:
+      radial-gradient(1000px 380px at 50% -140px, color-mix(in srgb, var(--color-brand) 30%, transparent), transparent 70%),
+      radial-gradient(700px 300px at 100% 0, color-mix(in srgb, var(--color-brand) 10%, transparent), transparent 70%),
+      var(--color-page);
+    background-attachment: fixed;
+  }
 }
-
-/* the dashboard logo: light-mode version by default, bright version in dark mode */
-.logo-dark { display: none; }
-
-/* colour of a map stage label: the stage's own text colour in light mode, a lightened tint of it in dark mode */
-.stage-text { color: var(--st); }
-
-/* ---------- owner dashboard surfaces: soft depth, glass and metal ---------- */
-.admin-bg {
-  background-color: #e3e7ee;
-  background-image:
-    radial-gradient(1200px 560px at 90% -10%, rgba(255, 255, 255, 0.85), transparent 65%),
-    radial-gradient(1000px 560px at -10% 110%, rgba(177, 16, 23, 0.05), transparent 65%),
-    linear-gradient(180deg, #e9ecf2 0%, #dde2ea 100%);
+/* A card that sits on the page: soft top light, hairline edge, layered shadow */
+.surface {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-card) 100%, white 0%), var(--color-card));
+  border: 1px solid var(--color-edge);
+  border-radius: 16px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 32px -18px rgba(15, 23, 42, 0.28);
 }
-/* the owner's picture sits under everything; a light veil on top keeps headings readable */
-.admin-photo {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  pointer-events: none;
+.dark .surface {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-card) 92%, white 8%), var(--color-card) 46%);
+  border-color: color-mix(in srgb, var(--color-edge) 80%, white 6%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -22px rgba(0, 0, 0, 0.75);
 }
-.admin-photo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(233, 236, 242, calc(var(--veil, 0.35) + 0.08)), rgba(221, 226, 234, var(--veil, 0.35)));
+/* Clickable surfaces lift a touch */
+.lift { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+.lift:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-edge)); }
+.lift:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+/* Hero band: brand glass with a slow light sweep */
+.hero {
+  position: relative; overflow: hidden; border-radius: 20px; color: #fff;
+  background:
+    radial-gradient(600px 220px at 85% -40px, rgba(255, 255, 255, 0.16), transparent 70%),
+    linear-gradient(135deg, var(--color-brand-dark), var(--color-brand) 55%, color-mix(in srgb, var(--color-brand) 70%, #0b1f1a));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 24px 48px -28px color-mix(in srgb, var(--color-brand) 80%, black);
 }
-.elev {
-  background: linear-gradient(180deg, #ffffff 0%, #f5f7fa 100%);
-  border: 1px solid rgba(203, 210, 221, 0.95);
-  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(18, 24, 38, 0.06), 0 14px 30px -18px rgba(18, 24, 38, 0.32);
+.hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(90deg, transparent, black 60%);
 }
-.elev-hover { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
-.elev-hover:hover {
-  transform: translateY(-2px);
-  border-color: #b5bdca;
-  box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(18, 24, 38, 0.08), 0 22px 36px -16px rgba(18, 24, 38, 0.4);
-}
-.glass {
-  background: rgba(255, 255, 255, 0.72);
-  -webkit-backdrop-filter: saturate(1.5) blur(16px);
-  backdrop-filter: saturate(1.5) blur(16px);
-}
-.side-surface { background: linear-gradient(180deg, #ffffff 0%, #eef1f6 100%); }
-.btn-red {
-  background: linear-gradient(180deg, #cc1a22 0%, #a30f15 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(110, 8, 14, 0.5), 0 10px 20px -10px rgba(177, 16, 23, 0.7);
-}
-.btn-red:hover:not(:disabled) { filter: brightness(1.07); }
-.btn-red:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3); }
-.btn-silver {
-  background: linear-gradient(180deg, #ffffff 0%, #e8ecf2 100%);
-  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(18, 24, 38, 0.12), 0 8px 16px -12px rgba(18, 24, 38, 0.4);
-}
-.btn-silver:hover:not(:disabled) { background: linear-gradient(180deg, #ffffff 0%, #dde3ec 100%); }
-.btn-silver:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(18, 24, 38, 0.18); }
-.chip-3d {
-  background: linear-gradient(180deg, #ffffff 0%, #e6eaf1 100%);
-  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(18, 24, 38, 0.18);
-}
-.nav-active {
-  background: linear-gradient(180deg, #ffffff 0%, #fbe9ea 100%);
-  box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(177, 16, 23, 0.28), 0 8px 16px -10px rgba(177, 16, 23, 0.5);
-}
-.plate-metal {
-  background: linear-gradient(180deg, #ffd958 0%, #f2a900 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(120, 70, 0, 0.25), 0 1px 2px rgba(18, 24, 38, 0.3);
-  border: 1px solid rgba(120, 70, 0, 0.35);
-}
-.well { box-shadow: inset 0 1px 3px rgba(18, 24, 38, 0.14); }
-.field-3d { box-shadow: inset 0 1px 2px rgba(18, 24, 38, 0.1); }
-.field-3d:focus { box-shadow: inset 0 1px 2px rgba(18, 24, 38, 0.1), 0 0 0 3px rgba(177, 16, 23, 0.2); }
-.glow-red { box-shadow: 0 0 12px rgba(177, 16, 23, 0.65); }
+.hero-chip { background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(255, 255, 255, 0.22); } /* dark glass keeps white text above 4.5:1 */
+.live-dot { position: relative; width: 8px; height: 8px; border-radius: 9999px; background: #4ade80; }
+.live-dot::after { content: ""; position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid #4ade80; opacity: 0; animation: live-ping 2s ease-out infinite; }
+/* Vehicles on the live maps: a soft sonar ring so moving vans/lorries read as "live" */
+.rl-moving::before { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 9999px; background: rgba(20,130,107,0.35); z-index: -1; pointer-events: none; animation: rl-sonar 1.8s ease-out infinite; }
+@keyframes rl-sonar { 0% { transform: scale(0.45); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes live-ping { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(1.6); opacity: 0; } }
+/* Entrance: rows and tiles rise in, staggered by --i */
+.rise { animation: rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .elev-hover, .elev-hover:hover { transition: none; transform: none; }
+  .rise, .live-dot::after, .rl-moving::before { animation: none; }
+  .lift, .lift:hover { transition: none; transform: none; }
 }
-@media print {
-  .admin-bg { background: #fff !important; }
-  .admin-photo { display: none !important; }
-  .elev { box-shadow: none !important; background: #fff !important; }
+@media print { .hero { color: #000; background: none; box-shadow: none; } .hero::after { display: none; } }
+
+/* Clear keyboard focus on every form field (the border change alone is faint in dark mode) */
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.dark input:focus-visible, .dark select:focus-visible, .dark textarea:focus-visible { outline-color: #5eead4; }
+
+/* Company header as tinted glass: same brand colour, see-through with blur so the page shows softly behind it */
+.glass-bar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 55%, rgba(0, 0, 0, 0.10)),
+    color-mix(in srgb, var(--bar) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 12px 32px -20px rgba(0, 0, 0, 0.55);
+}
+.dark .glass-bar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.12)), color-mix(in srgb, var(--bar) 80%, transparent); }
+@supports not (backdrop-filter: blur(1px)) { .glass-bar { background: var(--bar); } }
+
+/* 🧭 Guide "Show me": the button glows so people know exactly where to tap */
+.guide-glow { outline: 3px solid #f59e0b; outline-offset: 4px; border-radius: 12px; animation: guide-pulse 1.1s ease-in-out 4; }
+@keyframes guide-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); } 50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); } }
+@media (prefers-reduced-motion: reduce) { .guide-glow { animation: none; } }
+
+/* Guide targets scroll clear of the sticky header; on phones the guide moves up while homeowner updates are showing */
+[data-guide] { scroll-margin-top: 11rem; scroll-margin-bottom: 7rem; }
+@media (max-width: 639px) { body:has([aria-label="Updates on your roof"]) .guide-coach { bottom: 12rem !important; } }
+
+/* ===================== Liquid glass (v2) — same palette; light, depth and motion only ===================== */
+/* 1. Liquid backdrop (from HyperFrames' aurora-drift): three blurred fields drifting independently, screen-blended */
+.liquid-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.lb-blob { position: absolute; border-radius: 50%; opacity: 0.6; will-change: transform; } /* pre-softened gradients: no per-frame blur */
+.dark .lb-blob { opacity: 0.75; }
+.lb-a { width: 58vmax; height: 44vmax; left: -14vmax; top: -12vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-brand) 30%, transparent), transparent); animation: lb-drift-a 38s ease-in-out infinite alternate; }
+.lb-b { width: 46vmax; height: 38vmax; right: -12vmax; top: 8vmax; background: radial-gradient(closest-side, color-mix(in srgb, #38bdf8 22%, transparent), transparent); animation: lb-drift-b 46s ease-in-out infinite alternate; }
+.lb-c { width: 62vmax; height: 46vmax; left: 18vmax; bottom: -22vmax; background: radial-gradient(closest-side, color-mix(in srgb, #14b8a6 24%, transparent), transparent); animation: lb-drift-c 54s ease-in-out infinite alternate; }
+.dark .lb-a { background: radial-gradient(closest-side, color-mix(in srgb, var(--color-brand) 55%, transparent), transparent); }
+.dark .lb-b { background: radial-gradient(closest-side, color-mix(in srgb, #38bdf8 22%, transparent), transparent); }
+.dark .lb-c { background: radial-gradient(closest-side, color-mix(in srgb, #0d9488 40%, transparent), transparent); }
+.lb-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, transparent 55%, color-mix(in srgb, var(--color-page) 70%, transparent) 100%); }
+@keyframes lb-drift-a { to { transform: translate3d(9vmax, 6vmax, 0) scale(1.12) rotate(8deg); } }
+@keyframes lb-drift-b { to { transform: translate3d(-8vmax, 9vmax, 0) scale(0.92) rotate(-10deg); } }
+@keyframes lb-drift-c { to { transform: translate3d(-6vmax, -8vmax, 0) scale(1.08) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .lb-blob { animation: none; } }
+/* Tab in the background: everything that moves stands still (battery) */
+.rl-paused .lb-blob, .rl-paused .hero::before { animation-play-state: paused; }
+
+/* 2. Glass surfaces: frosted, see-through panels with a light-catching edge and soft depth.
+      No live blur on cards: over the soft backdrop translucency reads the same and long pages stay smooth. */
+.surface {
+  position: relative; isolation: isolate; border-radius: 20px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--color-card) 82%, white 18%), color-mix(in srgb, var(--color-card) 70%, transparent));
+  border: 1px solid color-mix(in srgb, white 55%, var(--color-edge));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 -18px 38px rgba(255, 255, 255, 0.08) inset, 0 2px 6px rgba(15, 23, 42, 0.04), 0 18px 44px -24px rgba(15, 23, 42, 0.32);
+}
+.dark .surface {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--color-card) 74%, white 7%), color-mix(in srgb, var(--color-card) 62%, transparent));
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.10) inset, 0 -18px 38px rgba(255, 255, 255, 0.025) inset, 0 0 0 1px rgba(0, 0, 0, 0.25), 0 24px 50px -26px rgba(0, 0, 0, 0.85);
+}
+/* Specular rim: a thin highlight that runs round the top-left edge like light on glass */
+.surface::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0) 70%, color-mix(in srgb, var(--color-brand) 35%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0.55;
+}
+.dark .surface::after { background: linear-gradient(140deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 70%, color-mix(in srgb, var(--color-brand) 55%, transparent)); opacity: 0.8; }
+
+@property --mx { syntax: "<length>"; inherits: false; initial-value: -999px; }
+@property --my { syntax: "<length>"; inherits: false; initial-value: -999px; }
+/* 3. Interactive light: clickable glass follows the pointer with a soft glow (position set by GlassFX) */
+.lift { position: relative; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.25s ease; }
+.lift:hover { transform: translateY(-3px) scale(1.005); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 26px 50px -24px color-mix(in srgb, var(--color-brand) 45%, rgba(15, 23, 42, 0.5)); }
+.lift:active { transform: translateY(-1px) scale(0.995); transition-duration: 0.08s; }
+.lift::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
+  background: radial-gradient(240px circle at var(--mx) var(--my), color-mix(in srgb, var(--color-brand) 12%, transparent), transparent 65%);
+}
+.dark .lift::before { background: radial-gradient(240px circle at var(--mx) var(--my), color-mix(in srgb, #5eead4 10%, transparent), transparent 65%); }
+.glow-on.lift::before { opacity: 1; }
+
+/* 4. Liquid buttons: every brand button gets a glassy gradient, a light sheen that slides across on hover, and a soft press */
+:is(button, a).bg-brand {
+  position: relative; overflow: hidden; isolation: isolate;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, 0.12));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 -1px 0 rgba(0, 0, 0, 0.18) inset, 0 8px 20px -10px color-mix(in srgb, var(--color-brand) 85%, black);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.2s ease;
+}
+:is(button, a).bg-brand::after {
+  content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.35) 46%, rgba(255, 255, 255, 0.08) 54%, transparent 70%);
+  transform: translateX(-120%); transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is(button, a).bg-brand:hover:not(:disabled)::after { transform: translateX(120%); }
+:is(button, a).bg-brand:hover:not(:disabled) { filter: brightness(1.06) saturate(1.05); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 -1px 0 rgba(0, 0, 0, 0.18) inset, 0 12px 26px -10px color-mix(in srgb, var(--color-brand) 90%, black); }
+:is(button, a).bg-brand:active:not(:disabled) { transform: scale(0.97); }
+/* Outline / ghost buttons: clear glass */
+:is(button, a).border-edge:not(.bg-brand):not([class*="bg-"]) { background-color: color-mix(in srgb, var(--color-card) 55%, transparent); transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease; }
+:is(button, a).border-edge:not(.bg-brand):not([class*="bg-"]):hover { background-color: color-mix(in srgb, var(--color-card) 85%, transparent); border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-edge)); }
+:is(button, a).border-edge:not(.bg-brand):not([class*="bg-"]):active { transform: scale(0.98); }
+
+/* 5. Glass fields: translucent, soft inner shadow, brand glow on focus */
+:is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) {
+  background-color: color-mix(in srgb, var(--color-card) 70%, transparent);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) inset;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+:is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea):focus { background-color: var(--color-card); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand) 18%, transparent); }
+
+/* 6. Badges and pills read as small glass lozenges */
+.ring-inset.rounded-full { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset; }
+.dark .ring-inset.rounded-full { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset; }
+
+/* 7. Hero: the brand band gets a slow liquid light moving through it */
+.hero { border-radius: 24px; }
+.hero::before {
+  content: ""; position: absolute; inset: -40%; pointer-events: none; z-index: 0;
+  background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(255, 255, 255, 0.10) 60deg, transparent 120deg, rgba(94, 234, 212, 0.10) 220deg, transparent 300deg);
+  animation: hero-swirl 26s linear infinite;
+}
+.hero > * { position: relative; z-index: 1; }
+@keyframes hero-swirl { to { transform: rotate(360deg); } }
+
+/* 8. Reduced motion and print: keep the look, drop the movement; paper stays plain */
+@media (prefers-reduced-motion: reduce) {
+  .hero::before { animation: none; }
+  :is(button, a).bg-brand::after { display: none; }
+  .lift:hover, .lift:active { transform: none; }
+}
+@media print { .liquid-backdrop, .hero::before, .surface::after { display: none; } .surface { background: #fff; box-shadow: none; } }
+
+/* ===================== Glass frame layout (from the reference: floating icon rail, framed glass, outlined cards) ===================== */
+/* Floating side rail: a tall glass pill of round icon buttons; the current section is a filled brand circle */
+.side-rail {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.32));
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 20px 40px -20px rgba(15, 23, 42, 0.35);
+  -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+}
+.dark .side-rail { background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)); border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1) inset, 0 24px 48px -20px rgba(0, 0, 0, 0.8); }
+.rail-btn { color: var(--color-ink); transition: background-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease; }
+.rail-btn:hover { background: color-mix(in srgb, var(--color-brand) 12%, transparent); transform: scale(1.06); }
+.rail-btn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.rail-on, .rail-on:hover { color: #fff; background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.08)), var(--color-brand); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 8px 18px -8px color-mix(in srgb, var(--color-brand) 90%, black); }
+.rail-tip { background: var(--color-ink); color: var(--color-page); }
+
+/* The page sits in one big glass frame with a thin light edge (laptops and up) */
+@media (min-width: 1024px) {
+  .app-frame {
+    margin-top: 20px; margin-bottom: 28px; padding: 28px 28px 32px; border-radius: 32px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22));
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 40px 80px -40px rgba(15, 23, 42, 0.35);
+  }
+  .dark .app-frame { background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015)); border-color: rgba(255, 255, 255, 0.13); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 50px 90px -40px rgba(0, 0, 0, 0.9); }
 }
 
-.chips { scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
-@media (forced-colors: active) {
-  .btn-red, .btn-silver, .chip-3d, .nav-active, .elev { border: 2px solid ButtonText; }
-  .glow-red { background: Highlight; }
+/* Outlined glass cards (inside the frame): thin light edge, see-through fill, quiet shadow */
+.dark .surface { background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025)); border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 18px 40px -28px rgba(0, 0, 0, 0.8); }
+.surface { border-radius: 22px; }
+
+/* Big, light page titles; section titles sit above cards */
+main h1 { font-weight: 600; letter-spacing: -0.02em; }
+@media (min-width: 1024px) { main h1.text-2xl { font-size: 2rem; line-height: 2.4rem; } }
+.surface > header h2 { font-size: 1.0625rem; font-weight: 600; }
+
+/* Round outlined icon (stat strip and quick actions) */
+.ring-icon { display: grid; place-items: center; border-radius: 9999px; border: 1.5px solid color-mix(in srgb, var(--color-ink) 22%, transparent); background: color-mix(in srgb, var(--color-card) 40%, transparent); }
+.dark .ring-icon { border-color: rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.04); }
+
+/* Pill buttons and filters */
+:is(button, a):is(.bg-brand, .border-edge):not(.rounded-xl):not(.rounded-2xl):not(.rounded-3xl) { border-radius: 9999px; } /* buttons only — big link cards keep their corners */
+
+/* Rail: scrolls / tightens on short screens; the guide chip moves right of it */
+.side-rail { max-height: calc(100dvh - 2rem); overflow-y: auto; scrollbar-width: none; }
+@media (max-height: 760px) { .side-rail { gap: 0.25rem; } .side-rail .rail-btn { width: 2.5rem; height: 2.5rem; } }
+@media (min-width: 1024px) { .has-rail .guide-coach { left: 104px !important; } }
+/* Frame never touches the window edge between 1024 and 1280 */
+@media (min-width: 1024px) { .app-frame { margin-left: 20px; margin-right: 20px; } }
+@media (min-width: 1280px) { .app-frame { margin-left: auto; margin-right: auto; } }
+
+/* ===== Company colours: each business's banner and active icon wear its own brand (falls back to RoofLink teal) ===== */
+.has-rail .hero {
+  background:
+    radial-gradient(460px 220px at 102% -10%, color-mix(in srgb, var(--co2, transparent) 62%, transparent), transparent 68%),
+    radial-gradient(600px 220px at 85% -40px, rgba(255, 255, 255, 0.16), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--co, var(--color-brand)) 78%, black), var(--co, var(--color-brand)) 55%, color-mix(in srgb, var(--co, var(--color-brand)) 72%, #0b1220));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 -4px 0 var(--co2, transparent) inset, 0 24px 48px -28px color-mix(in srgb, var(--co, var(--color-brand)) 80%, black);
+}
+/* the second colour (e.g. Healeys red) runs as a slim accent along the banner's foot */
+.has-rail .hero::after {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, transparent 0%, var(--co2, transparent) 30%, var(--co2, transparent) 70%, transparent 100%);
+  background-size: 28px 28px, 28px 28px, 100% 3px;
+  background-position: 0 0, 0 0, 0 100%;
+  background-repeat: repeat, repeat, no-repeat;
+}
+.has-rail .rail-on, .has-rail .rail-on:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.08)), var(--co, var(--color-brand)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 0 0 2px color-mix(in srgb, var(--co2, transparent) 70%, transparent), 0 8px 18px -8px color-mix(in srgb, var(--co, var(--color-brand)) 90%, black); }
+
+/* ===================== Scene (Priscilla FIIT "Gym 3D" style): a real photo behind see-through glass =====================
+   Suppliers: a metal roof under a storm sky. System owner: a lit dormer on a metal roof. Roofers: a roofer on the
+   rafters. (components/SceneBackdrop.tsx sets
+   <html data-scene>.) Same palette: the photo is only light and depth; company colours tint its light pools.
+   Text always sits on tinted glass, or gets a soft halo where it sits straight on the photo, so it reads in both modes. */
+.scene { position: fixed; top: 0; left: 0; right: 0; height: 100lvh; z-index: -1; overflow: hidden; pointer-events: none; }
+:root[data-scene] .liquid-backdrop { display: none; }
+:root[data-scene] body { background: var(--s-base); }
+:root[data-scene="yard"] { --s-img: url(/bg/storm-roof.jpg); --s-pos: 55% 40%; } /* suppliers: metal roof under a storm sky */
+:root[data-scene="owner"] { --s-img: url(/bg/lit-dormer.jpg); --s-pos: 50% 36%; } /* system owner: the lit dormer on a metal roof */
+:root[data-scene="roof"] { --s-img: url(/bg/roof-tall.jpg); --s-pos: 50% 45%; } /* phones: the photo as taken */
+@media (min-aspect-ratio: 1/1) { :root[data-scene="roof"] { --s-img: url(/bg/roof-wide.jpg); --s-pos: 62% 50%; } } /* laptops: sky extended, roofer right of centre */
+:root[data-scene] {
+  --s-base: #dfe4e8;
+  --s-haze: linear-gradient(180deg, rgba(238, 241, 244, 0.84) 0%, rgba(238, 241, 244, 0.5) 26%, rgba(238, 241, 244, 0.32) 58%, rgba(238, 241, 244, 0.62) 100%);
+  --s-pool: color-mix(in srgb, var(--co, var(--color-brand)) 26%, transparent);
+  --s-pool-2: color-mix(in srgb, var(--co2, #38bdf8) 16%, transparent);
+  --s-panel: linear-gradient(160deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.5));
+  --s-edge: rgba(255, 255, 255, 0.85);
+  --s-blur: blur(20px) saturate(1.5);
+  --s-panel-sh: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 -12px 22px -16px rgba(15, 23, 42, 0.16) inset, 0 2px 6px rgba(15, 23, 42, 0.05), 0 26px 50px -26px rgba(15, 23, 42, 0.45);
+  --s-halo: rgba(238, 241, 244, 0.95);
+  --s-glow: 32%; /* how strongly tiles glow: softer by day */
+}
+:root[data-scene="roof"]:not(.dark) { /* a deep blue sky: lighter haze so its colour shows, still pale enough for dark text */
+  --s-base: #b8cbe0;
+  --s-haze: linear-gradient(180deg, rgba(238, 241, 244, 0.72) 0%, rgba(238, 241, 244, 0.38) 26%, rgba(238, 241, 244, 0.2) 58%, rgba(238, 241, 244, 0.5) 100%);
+}
+.dark:root[data-scene] {
+  --s-base: #0b1016;
+  --s-haze: linear-gradient(180deg, rgba(9, 13, 19, 0.94) 0%, rgba(9, 13, 19, 0.7) 8%, rgba(9, 13, 19, 0.5) 32%, rgba(9, 13, 19, 0.46) 62%, rgba(9, 13, 19, 0.82) 100%);
+  --s-pool: color-mix(in srgb, var(--co, var(--color-brand)) 30%, transparent);
+  --s-pool-2: color-mix(in srgb, var(--co2, #0d9488) 20%, transparent);
+  --s-panel: linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025)), linear-gradient(rgba(14, 19, 26, 0.66), rgba(14, 19, 26, 0.66));
+  --s-edge: rgba(255, 255, 255, 0.14);
+  --s-panel-sh: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 -14px 24px -18px rgba(0, 0, 0, 0.5) inset, 0 30px 60px -26px rgba(0, 0, 0, 0.85);
+  --s-halo: rgba(9, 13, 19, 0.92);
+  --s-glow: 55%;
+}
+/* The camera: each section looks at a different part of the photo and glides there when you move */
+.scene-cam { position: absolute; inset: -9%; transition: transform 1.3s cubic-bezier(0.6, 0.04, 0.2, 1); will-change: transform; }
+.scene-img { position: absolute; inset: 0; will-change: transform;
+  background: radial-gradient(42% 30% at 12% 80%, var(--s-pool), transparent 70%), radial-gradient(34% 26% at 90% 22%, var(--s-pool-2), transparent 70%), var(--s-img) var(--s-pos) / cover no-repeat; }
+.scene-haze { position: absolute; inset: 0; background: var(--s-haze); }
+@supports (animation-timeline: scroll()) {
+  .scene-img { animation: s-parallax linear both; animation-timeline: scroll(root); animation-range: 0px 1800px; }
+}
+@keyframes s-parallax { to { translate: 0 -40px; scale: 1.06; } }
+.scene[data-cam="orders"] .scene-cam { transform: translate3d(4.5%, 0.5%, 0) scale(1.1); }
+.scene[data-cam="deliveries"] .scene-cam { transform: translate3d(-4.5%, 0.5%, 0) scale(1.1); }
+.scene[data-cam="stock"] .scene-cam { transform: translate3d(0, 2.5%, 0) scale(1.2); }
+.scene[data-cam="money"] .scene-cam { transform: translate3d(3%, -1.5%, 0) scale(1.04); }
+.scene[data-cam="jobs"] .scene-cam { transform: translate3d(-3%, 2%, 0) scale(1.14); }
+.scene[data-cam="crew"] .scene-cam { transform: translate3d(2.5%, 3%, 0) scale(1.18); }
+.scene[data-cam="other"] .scene-cam { transform: translate3d(-2%, -1%, 0) scale(1.05); }
+.rl-paused .scene-img { animation-play-state: paused; }
+
+:root[data-scene] {
+  /* The big page frame is clear glass (no blur of its own, so cards don't blur twice) */
+  & .app-frame { background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)); border-color: rgba(255, 255, 255, 0.6); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 40px 80px -40px rgba(15, 23, 42, 0.3); }
+  &.dark .app-frame { background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01)); border-color: rgba(255, 255, 255, 0.12); }
+  /* Frosted glass panels: the photo blurred behind, a light edge and a bright top highlight */
+  & .surface { background: var(--s-panel); border-color: var(--s-edge); box-shadow: var(--s-panel-sh); }
+  /* the blur lives on a layer behind the panel (not the panel itself), so pop-ups inside a card still cover the screen;
+     clickable cards share that layer with their pointer glow */
+  & .surface::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 1; background: none; -webkit-backdrop-filter: var(--s-blur); backdrop-filter: var(--s-blur); }
+  & .surface.lift.glow-on::before { background: radial-gradient(240px circle at var(--mx) var(--my), color-mix(in srgb, var(--co, var(--color-brand)) 14%, transparent), transparent 65%); }
+  & .surface .surface { background: color-mix(in srgb, var(--color-card) 46%, transparent); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset; }
+  & .surface .surface::before { -webkit-backdrop-filter: none; backdrop-filter: none; } /* one blur layer only */
+  &.dark .surface .surface { background: rgba(255, 255, 255, 0.04); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset; }
+  /* Stat tiles: edged and haloed in their own colour (company colour, or red / amber / green by meaning) */
+  & .stat-tile { border-color: color-mix(in srgb, var(--tile-glow) 42%, var(--s-edge));
+    box-shadow: var(--s-panel-sh), inset 0 0 16px -8px color-mix(in srgb, var(--tile-glow) var(--s-glow), transparent), 0 0 22px -6px color-mix(in srgb, var(--tile-glow) var(--s-glow), transparent); }
+  & .stat-tile .ring-icon { border-color: color-mix(in srgb, var(--tile-glow) 55%, transparent); box-shadow: 0 0 14px -4px color-mix(in srgb, var(--tile-glow) var(--s-glow), transparent); }
+  /* Floating rail, header and pop-up cards stay a touch denser so they read over any part of the photo */
+  & .side-rail { background: var(--s-panel); border-color: var(--s-edge); }
+  /* Headings and small text straight on the photo get a soft halo in the photo's own light */
+  & main > :is(h1, p, div > h1, div > p, div > div > h1, div > div > p):not(.surface *) { text-shadow: 0 0 2px var(--s-halo), 0 0 8px var(--s-halo), 0 0 18px var(--s-halo); }
+  /* Pages assemble out of the depth of the scene (transform only, so the glass stays frosted while it moves) */
+  & main > :not([role="dialog"], [role="alertdialog"], [aria-modal="true"]) { animation: s-enter 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  & main > :nth-child(2) { animation-delay: 0.05s; } & main > :nth-child(3) { animation-delay: 0.1s; }
+  & main > :nth-child(4) { animation-delay: 0.15s; } & main > :nth-child(n + 5) { animation-delay: 0.2s; }
+}
+@keyframes s-enter { from { transform: perspective(1100px) translate3d(0, 30px, -100px) rotateX(8deg); } }
+/* Glass under a mouse: clickable panels light their edge in the company colour and tilt toward the pointer (GlassFX) */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-scene] .lift:hover { border-color: color-mix(in srgb, var(--co, var(--color-brand)) 55%, var(--s-edge));
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
+    box-shadow: var(--s-panel-sh), 0 0 30px -8px color-mix(in srgb, var(--co, var(--color-brand)) 55%, transparent);
+    transition: transform 0.12s linear, border-color 0.35s, box-shadow 0.35s; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-scene] .surface { background: var(--color-card); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-cam { transition: none; }
+  .scene-img { animation: none !important; transform: none !important; }
+  :root[data-scene] main > * { animation: none !important; }
+  :root[data-scene] .lift:hover { transform: none; }
 }
 
-/* ---------- dark mode (owner dashboard only; screens only, so printed reports stay black on white) ---------- */
-@media screen and (not (forced-colors: active)) {
-  /* the page edge, scrollbars and bounce area follow the theme from the very first paint (only pages that contain a dark dashboard) */
-  html:has([data-theme="dark"]) { color-scheme: dark; background-color: #0b0f16; }
-  html:has([data-theme="dark"]) body { background-color: #0b0f16; }
-  [data-theme="dark"] {
-    color-scheme: dark;
-    --color-silver: #0f131b;
-    --color-silver-soft: #1b2230;
-    --color-edge: #2b3446;
-    --color-steel: #a6b0c4;
-    --color-night: #e9edf5;
-    --color-ctrl: #6d788d;
-    --color-surface: #171d29;
-    --color-brand-tint: #3a1a1e;
-    --chart-grid: #2b3446;
-    --chart-neutral: #8fa0c0;
-    --chart-boost: brightness(1.35);
-  --color-amber-50: oklch(27.9% 0.077 45.635);
-  --color-amber-100: oklch(41.4% 0.112 45.904);
-  --color-amber-200: oklch(47.3% 0.137 46.201);
-  --color-amber-300: oklch(55.5% 0.163 48.998);
-  --color-amber-400: oklch(66.6% 0.179 58.318);
-  --color-amber-500: oklch(76.9% 0.188 70.08);
-  --color-amber-600: oklch(82.8% 0.189 84.429);
-  --color-amber-700: oklch(87.9% 0.169 91.605);
-  --color-amber-800: oklch(92.4% 0.12 95.746);
-  --color-amber-900: oklch(96.2% 0.059 95.617);
-  --color-amber-950: oklch(98.7% 0.022 95.277);
-  --color-emerald-50: oklch(26.2% 0.051 172.552);
-  --color-emerald-100: oklch(37.8% 0.077 168.94);
-  --color-emerald-200: oklch(43.2% 0.095 166.913);
-  --color-emerald-300: oklch(50.8% 0.118 165.612);
-  --color-emerald-400: oklch(59.6% 0.145 163.225);
-  --color-emerald-500: oklch(69.6% 0.17 162.48);
-  --color-emerald-600: oklch(76.5% 0.177 163.223);
-  --color-emerald-700: oklch(84.5% 0.143 164.978);
-  --color-emerald-800: oklch(90.5% 0.093 164.15);
-  --color-emerald-900: oklch(95% 0.052 163.051);
-  --color-emerald-950: oklch(97.9% 0.021 166.113);
-  --color-sky-50: oklch(29.3% 0.066 243.157);
-  --color-sky-100: oklch(39.1% 0.09 240.876);
-  --color-sky-200: oklch(44.3% 0.11 240.79);
-  --color-sky-300: oklch(50% 0.134 242.749);
-  --color-sky-400: oklch(58.8% 0.158 241.966);
-  --color-sky-500: oklch(68.5% 0.169 237.323);
-  --color-sky-600: oklch(74.6% 0.16 232.661);
-  --color-sky-700: oklch(82.8% 0.111 230.318);
-  --color-sky-800: oklch(90.1% 0.058 230.902);
-  --color-sky-900: oklch(95.1% 0.026 236.824);
-  --color-sky-950: oklch(97.7% 0.013 236.62);
-  --color-red-50: oklch(25.8% 0.092 26.042);
-  --color-red-100: oklch(39.6% 0.141 25.723);
-  --color-red-200: oklch(44.4% 0.177 26.899);
-  --color-red-300: oklch(50.5% 0.213 27.518);
-  --color-red-400: oklch(57.7% 0.245 27.325);
-  --color-red-500: oklch(63.7% 0.237 25.331);
-  --color-red-600: oklch(70.4% 0.191 22.216);
-  --color-red-700: oklch(80.8% 0.114 19.571);
-  --color-red-800: oklch(88.5% 0.062 18.334);
-  --color-red-900: oklch(93.6% 0.032 17.717);
-  --color-red-950: oklch(97.1% 0.013 17.38);
-  --color-violet-50: oklch(28.3% 0.141 291.089);
-  --color-violet-100: oklch(38% 0.189 293.745);
-  --color-violet-200: oklch(43.2% 0.232 292.759);
-  --color-violet-300: oklch(49.1% 0.27 292.581);
-  --color-violet-400: oklch(54.1% 0.281 293.009);
-  --color-violet-500: oklch(60.6% 0.25 292.717);
-  --color-violet-600: oklch(70.2% 0.183 293.541);
-  --color-violet-700: oklch(81.1% 0.111 293.571);
-  --color-violet-800: oklch(89.4% 0.057 293.283);
-  --color-violet-900: oklch(94.3% 0.029 294.588);
-  --color-violet-950: oklch(96.9% 0.016 293.756);
-  --color-stone-50: oklch(14.7% 0.004 49.25);
-  --color-stone-100: oklch(21.6% 0.006 56.043);
-  --color-stone-200: oklch(26.8% 0.007 34.298);
-  --color-stone-300: oklch(37.4% 0.01 67.558);
-  --color-stone-400: oklch(44.4% 0.011 73.639);
-  --color-stone-500: oklch(55.3% 0.013 58.071);
-  --color-stone-600: oklch(70.9% 0.01 56.259);
-  --color-stone-700: oklch(86.9% 0.005 56.366);
-  --color-stone-800: oklch(92.3% 0.003 48.717);
-  --color-stone-900: oklch(97% 0.001 106.424);
-  --color-stone-950: oklch(98.5% 0.001 106.423);
-  --color-orange-50: oklch(26.6% 0.079 36.259);
-  --color-orange-100: oklch(40.8% 0.123 38.172);
-  --color-orange-200: oklch(47% 0.157 37.304);
-  --color-orange-300: oklch(55.3% 0.195 38.402);
-  --color-orange-400: oklch(64.6% 0.222 41.116);
-  --color-orange-500: oklch(70.5% 0.213 47.604);
-  --color-orange-600: oklch(75% 0.183 55.934);
-  --color-orange-700: oklch(83.7% 0.128 66.29);
-  --color-orange-800: oklch(90.1% 0.076 70.697);
-  --color-orange-900: oklch(95.4% 0.038 75.164);
-  --color-orange-950: oklch(98% 0.016 73.684);
-    color: var(--color-night);
-  }
-  .admin-bg[data-theme="dark"], [data-theme="dark"] .admin-bg {
-    background-color: #0b0f16;
-    background-image:
-      radial-gradient(1200px 560px at 90% -10%, rgba(120, 140, 180, 0.12), transparent 65%),
-      radial-gradient(1000px 560px at -10% 110%, rgba(177, 16, 23, 0.14), transparent 65%),
-      linear-gradient(180deg, #10151e 0%, #0b0f16 100%);
-  }
-  /* the owner's picture stays, under a much heavier dark veil so light text stays readable on top */
-  [data-theme="dark"] .admin-photo::after {
-    background: linear-gradient(180deg, rgba(14, 18, 26, calc(0.72 + var(--veil, 0.3) * 0.25)), rgba(9, 12, 18, calc(0.76 + var(--veil, 0.3) * 0.22)));
-  }
-  [data-theme="dark"] .logo-light { display: none; }
-  [data-theme="dark"] .logo-dark { display: inline-block; }
-  [data-theme="dark"] .stage-text { color: color-mix(in srgb, var(--st), #ffffff 58%); }
-  [data-theme="dark"] .elev {
-    background: linear-gradient(180deg, #1d2432 0%, #161c28 100%);
-    border-color: rgba(64, 77, 103, 0.75);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 30px -18px rgba(0, 0, 0, 0.85);
-  }
-  [data-theme="dark"] .elev-hover:hover {
-    border-color: #4b5a78;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 4px rgba(0, 0, 0, 0.5), 0 22px 36px -16px rgba(0, 0, 0, 0.9);
-  }
-  [data-theme="dark"] .glass { background: rgba(18, 23, 33, 0.74); }
-  [data-theme="dark"] .side-surface { background: linear-gradient(180deg, #171d29 0%, #121722 100%); }
-  [data-theme="dark"] .btn-silver {
-    background: linear-gradient(180deg, #262f41 0%, #1c2332 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 16px -12px rgba(0, 0, 0, 0.8);
-  }
-  [data-theme="dark"] .btn-silver:hover:not(:disabled) { background: linear-gradient(180deg, #2d374b 0%, #222b3c 100%); }
-  [data-theme="dark"] .chip-3d {
-    background: linear-gradient(180deg, #262f41 0%, #1c2332 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.5);
-  }
-  [data-theme="dark"] .nav-active {
-    background: linear-gradient(180deg, #34202a 0%, #2a1a22 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 3px rgba(0, 0, 0, 0.5), 0 8px 16px -10px rgba(177, 16, 23, 0.55);
-  }
-  [data-theme="dark"] .well { box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6); }
-  [data-theme="dark"] .field-3d { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55); }
-  [data-theme="dark"] .field-3d:focus { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(255, 107, 114, 0.3); }
-  /* red text and links need a lighter red on a dark surface (4.5:1 or better) */
-  [data-theme="dark"] .text-brand, [data-theme="dark"] .hover\:text-brand:hover { color: #ff8a90; }
-  [data-theme="dark"] .border-brand { border-color: #ff8a90; }
-  [data-theme="dark"] ::placeholder { color: #8892a7; }
-  [data-theme="dark"] :focus-visible { outline-color: #e9edf5; }
-  [data-theme="dark"] .accent-brand, [data-theme="dark"] input[type="checkbox"], [data-theme="dark"] input[type="range"] { accent-color: #ff5a62; }
-  /* map */
-  [data-theme="dark"] .map-pin {
-    background: linear-gradient(180deg, #2a3347, #1c2332);
-    color: #e9edf5;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 6px rgba(0, 0, 0, 0.6), 0 10px 14px -8px rgba(0, 0, 0, 0.8);
-  }
-  [data-theme="dark"] .map-pin.is-sel {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--ct, var(--c)), white 12%), var(--ct, var(--c)));
-    color: #ffffff;
-  }
-  [data-theme="dark"] .map-pin .dot { box-shadow: 0 0 0 2px rgba(10, 14, 22, 0.9), 0 1px 3px rgba(0, 0, 0, 0.6); }
-  [data-theme="dark"] .leaflet-container { background: #0f131b; }
-  [data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.75); }
-  [data-theme="dark"] .leaflet-bar a,
-  [data-theme="dark"] .leaflet-bar a:hover,
-  [data-theme="dark"] .leaflet-popup-content-wrapper,
-  [data-theme="dark"] .leaflet-popup-tip { background: #171d29; color: #e9edf5; border-color: #2b3446; }
-  [data-theme="dark"] .leaflet-container .leaflet-control-attribution { background: rgba(15, 19, 27, 0.8); color: #a6b0c4; }
-  [data-theme="dark"] .leaflet-container .leaflet-control-attribution a { color: #c9d1e0; }
-  [data-theme="dark"] .leaflet-container .leaflet-bar a.leaflet-disabled { background: #121722; color: #6d788d; }
+/* Homeowner front page: the live map pops up once a roofer has accepted */
+.map-pop { animation: map-pop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both; transform-origin: 50% 0; }
+@keyframes map-pop { from { opacity: 0; transform: translateY(-10px) scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .map-pop { animation: none; } }
+
+/* Gold light running round a glass box (homeowner front page: Emergency / A quote) */
+@property --gold-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.gold-glow { position: relative; isolation: isolate; border: 1px solid rgba(255, 255, 255, 0.22); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 14px 30px -18px rgba(0, 0, 0, 0.6); transition: background-color 0.2s, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.gold-glow:hover { transform: translateY(-2px); }
+.gold-glow:active { transform: scale(0.985); }
+.gold-glow:focus-visible { outline: 2px solid #f5d27a; outline-offset: 3px; }
+.gold-glow::before, .gold-glow::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; padding: 2px;
+  background: conic-gradient(from var(--gold-a), rgba(212, 160, 23, 0.18) 0deg, rgba(212, 160, 23, 0.18) 150deg, rgba(212, 160, 23, 0.95) 220deg, #fff6d0 268deg, #f5d27a 290deg, rgba(212, 160, 23, 0.85) 320deg, rgba(212, 160, 23, 0.18) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: gold-run 3.6s linear infinite; }
+.gold-glow::after { inset: -7px; padding: 7px; filter: blur(9px); opacity: 0.95; z-index: -1; } /* the soft reflection around the edge */
+.gold-glow-2::before, .gold-glow-2::after { animation-delay: -1.8s; } /* the two boxes' lights never line up */
+.gold-on::before { padding: 2.5px; } .gold-on::after { opacity: 1; filter: blur(12px); }
+@keyframes gold-run { to { --gold-a: 360deg; } }
+.rl-paused .gold-glow::before, .rl-paused .gold-glow::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .gold-glow::before, .gold-glow::after { animation: none; --gold-a: 270deg; } }
+
+/* Homeowner request: an immersive full-screen flow in the request's own colour; each step slides in */
+.flow-pane { animation: flow-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.flow-quote { background: radial-gradient(900px 420px at 80% -10%, rgba(255, 255, 255, 0.14), transparent 70%), linear-gradient(160deg, #0b4439, #0f5c4d 45%, #0a2f28); }
+.flow-emergency { background: radial-gradient(900px 420px at 80% -10%, rgba(255, 255, 255, 0.12), transparent 70%), linear-gradient(160deg, #7f1d1d, #b42318 45%, #450a0a); }
+.flow-step { animation: flow-step 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes flow-in { from { opacity: 0; transform: scale(1.03); } }
+@keyframes flow-step { from { opacity: 0; transform: perspective(1100px) translate3d(26px, 0, -60px) rotateY(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .flow-pane, .flow-step { animation: none; } }
+
+/* ===================== Main page: clear glass boxes ===================== */
+/* 98% see-through: a 2% fill, a hairline edge and a light-catching top-left rim so each box still reads.
+   No blur, so the background shows through clearly. Used on the main (demo) page only. */
+.clear-glass {
+  position: relative; isolation: isolate;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(23, 32, 43, 0.16);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 14px 34px -26px rgba(15, 23, 42, 0.35);
 }
+.dark .clear-glass {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.10) inset, 0 18px 40px -28px rgba(0, 0, 0, 0.8);
+}
+.clear-glass::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.35));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0.5;
+}
+.dark .clear-glass::after { background: linear-gradient(140deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.12)); opacity: 0.9; }
+/* Clickable clear glass: lifts and its edge lights up; the fill stays 98% clear */
+.clear-glass-hover { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease; }
+.clear-glass-hover:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-brand) 60%, transparent); }
+.dark .clear-glass-hover:hover { border-color: rgba(94, 234, 212, 0.45); }
+.clear-glass-hover:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+/* The chosen demo: same clear glass, brighter brand edge */
+.clear-glass-on { border-color: color-mix(in srgb, var(--color-brand) 75%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-brand) 50%, transparent), 0 1px 0 rgba(255, 255, 255, 0.5) inset; }
+.dark .clear-glass-on { border-color: rgba(94, 234, 212, 0.6); box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.3), 0 1px 0 rgba(255, 255, 255, 0.12) inset; }
+@media (prefers-reduced-motion: reduce) { .clear-glass-hover, .clear-glass-hover:hover { transition: none; transform: none; } }
+@media print { .clear-glass { box-shadow: none; } .clear-glass::after { display: none; } }

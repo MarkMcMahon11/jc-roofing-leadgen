@@ -1,32 +1,34 @@
 {
-  "name": "jc-roofing-app",
+  "name": "rooflink-dg",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.129.0",
-    "leaflet": "^1.9.4",
+    "@anthropic-ai/sdk": "^0.131.0",
     "lucide-react": "^1.51.0",
+    "maplibre-gl": "^5.24.0",
     "next": "^16.3.8",
     "react": "19.2.8",
-    "react-calendly": "^4.4.0",
     "react-dom": "19.2.8",
+    "read-excel-file": "^9.3.10",
+    "server-only": "^0.0.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/leaflet": "^1.9.22",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.3.8",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3"
   }
 }

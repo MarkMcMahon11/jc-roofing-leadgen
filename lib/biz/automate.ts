@@ -1,0 +1,28 @@
+// The daily automatic run: payment chasing, review requests, yearly reminders and safety reminders for every roofing
+// company. Pure (mutates db); each step is idempotent, so running it twice in a day sends nothing new.
+import type { Db } from "../types";
+import { automateMoney } from "./money";
+import { automateRepeat } from "./repeat";
+import { automateSafety } from "./safety";
+import { notifyAlerts } from "./notify-alerts";
+
+/** Run everything; with `onlyOrg` (a roofing company pressing its own button) nothing touches other companies. */
+export type AutomationRun = { chases: number; customerMessages: number; safetyReminders: number; notifications: number };
+export function runAutomations(db: Db, now: number, onlyOrg?: string): AutomationRun {
+  if (onlyOrg) return scoped(db, onlyOrg, (view) => runAutomations(view, now));
+  const r = { chases: automateMoney(db, now), customerMessages: automateRepeat(db, now), safetyReminders: automateSafety(db, now) };
+  return { ...r, notifications: notifyAlerts(db, now) };
+}
+
+/** A view of the database holding only one company's records (same objects, so changes stick). */
+function scoped<R>(db: Db, orgId: string, fn: (view: Db) => R): R {
+  const mine = <T extends { rooferId: string }>(xs: T[]) => xs.filter((x) => x.rooferId === orgId);
+  const view: Db = {
+    ...db, orgs: db.orgs.filter((o) => o.id === orgId), jobs: mine(db.jobs), customers: mine(db.customers), workers: mine(db.workers),
+    timesheets: mine(db.timesheets), invoices: mine(db.invoices), hires: mine(db.hires), leftovers: mine(db.leftovers),
+  };
+  const r = fn(view);
+  db.messages = view.messages; // new messages / notifications were added to the view's lists
+  db.notifications = view.notifications;
+  return r;
+}
