@@ -54,7 +54,31 @@ export function remindersFor(db: Db, user: User, org: Org, now: number): Reminde
   return out;
 }
 
+/** Keys someone at this company ticked off today: those items are gone from everyone's list there until tomorrow. */
+export function tickedToday(db: Db, orgId: string, now: number) {
+  const day = ymd(now);
+  return new Set((db.reminderTicks ?? []).filter((t) => t.orgId === orgId && t.day === day).map((t) => t.key));
+}
+
+/** What's still waiting on this person: live from the data (a finished task drops off by itself), minus anything a teammate ticked off today. */
+export function openReminders(db: Db, user: User, org: Org, now: number): Reminder[] {
+  const ticked = tickedToday(db, org.id, now);
+  return remindersFor(db, user, org, now).filter((r) => !ticked.has(r.key));
+}
+
+/**
+ * Tick one item off for the whole company (the ✓ in the pop-up). Only items actually on this person's list can be
+ * ticked; ticks from earlier days are cleared out. Returns false when it's already gone (done or ticked by someone else).
+ */
+export function tickReminderIn(db: Db, user: User, org: Org, key: string, now: number) {
+  const day = ymd(now);
+  db.reminderTicks = (db.reminderTicks ?? []).filter((t) => t.day === day);
+  if (!openReminders(db, user, org, now).some((r) => r.key === key)) return false;
+  db.reminderTicks.push({ orgId: org.id, key, day, by: user.id, at: new Date(now).toISOString() });
+  return true;
+}
+
 /** For the page shell: reminders as of this request. */
 export function remindersNow(db: Db, user: User, org: Org) {
-  return remindersFor(db, user, org, Date.now());
+  return openReminders(db, user, org, Date.now());
 }

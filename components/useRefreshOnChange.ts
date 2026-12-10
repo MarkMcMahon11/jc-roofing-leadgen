@@ -2,10 +2,11 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-/** Re-render the page from the server only when the data has changed (checked every `ms` while the tab is visible). */
-export function useRefreshOnChange(ms: number) {
+/** Re-render the page from the server only when the data has changed (checked every `ms` while the tab is visible and `on`). */
+export function useRefreshOnChange(ms: number, on = true) {
   const router = useRouter();
   useEffect(() => {
+    if (!on) return;
     let last: string | null = null;
     const check = async () => {
       if (document.visibilityState !== "visible") return;
@@ -20,5 +21,5 @@ export function useRefreshOnChange(ms: number) {
     const back = () => { if (document.visibilityState === "visible") void check(); };
     document.addEventListener("visibilitychange", back);
     return () => { clearInterval(i); document.removeEventListener("visibilitychange", back); };
-  }, [ms, router]);
+  }, [ms, on, router]);
 }

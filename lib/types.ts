@@ -173,6 +173,7 @@ export type Db = {
   moneyChecks: MoneyCheck[]; // owner's verdicts on Money watch findings (audit trail)
   conversations: Conversation[]; // two-way messages: company ↔ company, roofer ↔ homeowner (see lib/biz/inbox.ts)
   loginCodes: LoginCode[]; // one-time sign-in codes sent by text (see lib/phone-login.ts); only a hash of each code is kept
+  reminderTicks: ReminderTick[]; // "Waiting on you" items someone ticked off today — hidden for the whole company (see lib/reminders.ts)
   counters: { order: number; po: number; id: number; invoice?: number };
 };
 
@@ -340,4 +341,6 @@ export type ChatMessage = { id: string; at: string; from: Party; by: string; nam
 export type Conversation = { id: string; a: Party; b: Party; messages: ChatMessage[]; seen: Record<string, string>; updatedAt: string };
 
 /** A one-time sign-in code texted to a mobile. Only a hash of the code is stored; it expires and allows a few tries. */
+/** One "Waiting on you" item ticked ✓ by someone: gone from everyone's list at that company for the rest of the (UK) day. */
+export type ReminderTick = { orgId: string; key: string; day: string; by: string; at: string };
 export type LoginCode = { id: string; phone: string; userId: string; hash: string; createdAt: string; expiresAt: string; attempts: number; ip?: string };

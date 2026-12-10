@@ -36,6 +36,6 @@ export function supplierAlerts(db: Db, supplierId: string, now: number): Supplie
   for (const p of db.purchaseOrders.filter((p) => p.supplierId === supplierId && p.status === "sent" && p.stage === "on_the_way" && (p.etaAt ?? p.expectedAt ?? "9").slice(0, 10) <= today))
     out.push({ text: `🚛 ${p.id} from ${p.vendor} is on the road to you today — clear the bays and book it in when it's unloaded`, href: "/s/deliveries#in", level: "action", roles: ["manager", "counter", "yard"] });
   const unchecked = mine.filter((o) => o.status === "dispatched" && now - Date.parse(o.updatedAt) > 10 * 3_600_000);
-  if (unchecked.length) out.push({ text: `${unchecked.length} deliver${unchecked.length === 1 ? "y" : "ies"} still out on the van after 10 h — mark delivered with photo`, href: "/s/deliveries", level: "action", roles: ["manager", "driver"] });
+  if (unchecked.length) out.push({ text: `${unchecked.length} deliver${unchecked.length === 1 ? "y" : "ies"} still out on the van after 10 h — get it signed for and mark it delivered`, href: "/s/deliveries", level: "action", roles: ["manager", "driver"] });
   return out;
 }
