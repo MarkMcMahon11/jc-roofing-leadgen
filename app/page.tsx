@@ -17,7 +17,7 @@ export default async function Home() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold uppercase tracking-wider text-brand">D&amp;G Roof Network · demo</p>
+        <p className="text-sm font-semibold uppercase tracking-wider text-brand">D&amp;G Roof Network OS · demo</p>
         <Link href="/login" className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-brand hover:bg-brand-tint">📱 Staff sign-in</Link>
       </div>
       {open && (

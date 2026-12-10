@@ -15,7 +15,7 @@ export default async function Join({ params }: { params: Promise<{ token: string
       <div className="rounded-2xl border border-edge bg-card p-6 shadow-sm">
         <div className="mb-4 grid size-12 place-items-center rounded-xl text-lg font-bold text-white" style={{ background: org.color }}>{org.short.slice(0, 2).toUpperCase()}</div>
         <h1 className="text-2xl font-bold">Hi {w.name.split(" ")[0]} 👋</h1>
-        <p className="mt-2 text-[15px]">{org.name.replace(" (demo)", "")} has invited you to their D&amp;G Roof Network app. You&apos;ll see the jobs you&apos;re on, get told when you&apos;re assigned, clock in on site and sign the RAMS.</p>
+        <p className="mt-2 text-[15px]">{org.name.replace(" (demo)", "")} has invited you to their D&amp;G Roof Network OS app. You&apos;ll see the jobs you&apos;re on, get told when you&apos;re assigned, clock in on site and sign the RAMS.</p>
         <form action={claimInvite.bind(null, token)} className="mt-5">
           <button className="min-h-12 w-full rounded-lg bg-brand px-4 font-semibold text-white">Join {org.short}</button>
         </form>

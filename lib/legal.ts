@@ -3,7 +3,7 @@
 // Bumping LEGAL_VERSION makes everyone see the "Your privacy & our agreement" pop-up again.
 import type { Role } from "./types";
 
-export const APP_NAME = "D&G Roof Network";
+export const APP_NAME = "D&G Roof Network OS";
 export const LEGAL_VERSION = "2026-10-11";
 /** Where this device remembers its acceptance: { version, at, consents }. */
 export const LEGAL_STORAGE_KEY = "rooflink-legal-accepted";

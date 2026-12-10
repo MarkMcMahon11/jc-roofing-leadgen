@@ -27,7 +27,7 @@ export function directUrl(link: string): URL {
 
 async function fetchLimited(url: URL, hops = 0): Promise<{ bytes: Buffer; type: string }> {
   if (hops > 4) throw new Error("Too many redirects on that link.");
-  const r = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { "User-Agent": "RoofLink-import" } });
+  const r = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12000), headers: { "User-Agent": "DG-Roof-Network-OS-import" } });
   if (r.status >= 300 && r.status < 400) {
     const next = new URL(r.headers.get("location") ?? "", url);
     if (next.protocol !== "https:" || !ALLOWED.some((re) => re.test(next.hostname))) throw new Error("That link redirects somewhere we can't read. Download the file and upload it instead.");

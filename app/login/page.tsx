@@ -9,7 +9,7 @@ import { DEMO_PHONES } from "@/lib/biz/staff";
 import { PhoneSignIn } from "@/components/PhoneSignIn";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Sign in · D&G Roof Network", robots: { index: false } };
+export const metadata: Metadata = { title: "Sign in · D&G Roof Network OS", robots: { index: false } };
 
 /** Staff sign in with their mobile and a code by text. The demo lists its sample numbers (never real ones). */
 export default async function Login() {

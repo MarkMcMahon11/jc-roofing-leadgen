@@ -141,7 +141,7 @@ export function automateSafety(db: Db, now: number): number {
     for (const { worker, e } of insuranceAlerts(db, org.id, now, INSURANCE_WARN_DAYS)) send(`subcontractor insurance expiring ${worker.insuranceExpires}`, worker.id, `${worker.name}'s public liability insurance ${expiryText(e)}. Ask for the new certificate before they're back on site.`);
     for (const h of db.hires.filter((x) => x.rooferId === org.id)) {
       const idle = hireIdle(db, h, now);
-      if (idle) send("idle hire", h.id, `${h.item} from ${h.company} is still on hire but its job finished ${idle.days} day${idle.days === 1 ? "" : "s"} ago — costing £${h.dailyRate}/day. Off-hire it in D&G Roof Network.`);
+      if (idle) send("idle hire", h.id, `${h.item} from ${h.company} is still on hire but its job finished ${idle.days} day${idle.days === 1 ? "" : "s"} ago — costing £${h.dailyRate}/day. Off-hire it in D&G Roof Network OS.`);
     }
   }
   return n;

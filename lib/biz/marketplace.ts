@@ -1,5 +1,5 @@
 // "Find a verified roofer": homeowners ask for a roofer; the request goes to the nearest verified roofers with a free crew.
-// Verified = proven by real work on RoofLink (finished jobs, guarantees, safety records), not by paying to be listed.
+// Verified = proven by real work on the D&G Roof Network (finished jobs, guarantees, safety records), not by paying to be listed.
 import type { Db, Job, JobType, Org, ServiceRequest } from "../types";
 import { bookings } from "./assign";
 import { milesBetween } from "../geo";
@@ -19,7 +19,7 @@ export const jobTypeLabel = (t: JobType) => JOB_TYPES.find((x) => x.type === t)?
 /** Photos a homeowner can attach to one request. */
 export const MAX_REQUEST_PHOTOS = 6;
 
-const MIN_DONE = 3; // a roofer needs this many finished jobs on RoofLink to be listed
+const MIN_DONE = 3; // a roofer needs this many finished jobs on the network to be listed
 const DAY = 86_400_000;
 const LONDON = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
 const ymd = (t: number) => LONDON.format(t);

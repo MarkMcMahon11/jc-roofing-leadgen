@@ -1,4 +1,4 @@
-# RoofLink D&G — Supplier OS
+# D&G Roof Network OS
 
 Roofing companies in Dumfries & Galloway order materials straight into their supplier's system (pilot: Healeys Roofing Supplies, Dumfries).
 The yard picks against a checklist, roofers approve any substitute, the driver records proof of delivery, and the roofer checks it in on site.

@@ -102,7 +102,7 @@ export function RecordDoc({ db, r, back }: { db: Db; r: RecordRow; back: string 
         </section>
 
         <footer className="mt-6 border-t border-edge pt-3 text-xs text-mute">
-          Recorded by {userName(db, s.by)} on D&amp;G Roof Network, {when(s.at)}. A copy is kept in the records of {keepers}. Document {r.no}.
+          Recorded by {userName(db, s.by)} on D&amp;G Roof Network OS, {when(s.at)}. A copy is kept in the records of {keepers}. Document {r.no}.
         </footer>
       </article>
     </div>

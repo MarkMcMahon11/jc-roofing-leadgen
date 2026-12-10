@@ -11,7 +11,7 @@ export default async function Guide() {
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold">What&apos;s new &amp; how to use it</h1>
-      <p className="mb-4 max-w-3xl text-sm text-mute">D&amp;G Roof Network now runs the whole business, not just materials. Here&apos;s each new feature in a minute, with the steps to use it.</p>
+      <p className="mb-4 max-w-3xl text-sm text-mute">D&amp;G Roof Network OS now runs the whole business, not just materials. Here&apos;s each new feature in a minute, with the steps to use it.</p>
       <nav className="mb-5 flex flex-wrap gap-2" aria-label="Features">
         {list.map((f) => <a key={f.id} href={`#${f.id}`} className={btnGhost}>{f.title}</a>)}
       </nav>

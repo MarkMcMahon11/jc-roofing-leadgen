@@ -78,7 +78,7 @@ export function YourData({ who }: { who: LegalWho }) {
       if (!r.ok) { setMsg(r.error); return; }
       server = r.data;
     }
-    const blob = new Blob([JSON.stringify({ app: "D&G Roof Network", onThisDevice: { legalAcceptance: saved }, ...(server ? { heldOnServer: server } : {}) }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "D&G Roof Network OS", onThisDevice: { legalAcceptance: saved }, ...(server ? { heldOnServer: server } : {}) }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "dg-roof-network-my-data.json";
