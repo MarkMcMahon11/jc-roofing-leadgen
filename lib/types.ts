@@ -202,6 +202,11 @@ export type Db = {
   conversations: Conversation[]; // two-way messages: company ↔ company, roofer ↔ homeowner (see lib/biz/inbox.ts)
   loginCodes: LoginCode[]; // one-time sign-in codes sent by text (see lib/phone-login.ts); only a hash of each code is kept
   reminderTicks: ReminderTick[]; // "Waiting on you" items someone ticked off today — hidden for the whole company (see lib/reminders.ts)
+  vehicles: Vehicle[]; // roofers' vans (lib/biz/fleet.ts) — brought over from the JC Roofing app
+  vanServices: VanService[];
+  fines: Fine[];
+  expenses: Expense[]; // running costs: fuel, insurance, tax, repairs, fines… (feed Profit)
+  fleetSeeded?: boolean; // demo only: JC Roofing's sample vans added (once)
   counters: { order: number; po: number; id: number; invoice?: number };
 };
 
@@ -267,6 +272,8 @@ export type Worker = {
   cis?: { status: "gross" | "net20" | "net30"; utr: string }; // subcontractors only
   cards: { type: string; number: string; expires: string }[]; // CSCS, IPAF, PASMA, first aid…
   insuranceExpires?: string; // subcontractors' own public liability
+  drives?: boolean; // allowed to drive company vans
+  licence?: { expires?: string; points?: number; checkedAt?: string }; // photocard licence; points and the last DVLA check
   active: boolean;
   invite?: { token: string; createdAt: string }; // link for the employee to make their own account
 };
@@ -376,3 +383,34 @@ export type Conversation = { id: string; a: Party; b: Party; messages: ChatMessa
 /** One "Waiting on you" item ticked ✓ by someone: gone from everyone's list at that company for the rest of the (UK) day. */
 export type ReminderTick = { orgId: string; key: string; day: string; by: string; at: string };
 export type LoginCode = { id: string; phone: string; userId: string; hash: string; createdAt: string; expiresAt: string; attempts: number; ip?: string };
+
+// ---- Vans, servicing, fines and running costs (brought over from the JC Roofing app). Dates are "YYYY-MM-DD". ----
+export type VehicleStatus = "in_use" | "at_yard" | "in_garage" | "off_road";
+export type Vehicle = {
+  id: string; rooferId: string; reg: string; make: string; model: string; year?: number;
+  kind: "Van" | "Pickup" | "Tipper" | "Flatbed" | "Car"; fuel: "Diesel" | "Petrol" | "Electric" | "Hybrid";
+  status: VehicleStatus; mileage: number; mileageAt?: string;
+  nextServiceMiles?: number; nextServiceDate?: string;
+  docs: { mot: string; tax: string; insurance: string; breakdown?: string }; // expiry / renewal dates
+  driverId?: string; // usual driver (worker id)
+  notes?: string; createdAt: string;
+};
+export type ServiceType = "service" | "mot" | "repair" | "tyres" | "bodywork" | "equipment";
+export type VanService = {
+  id: string; rooferId: string; vehicleId: string; type: ServiceType; description: string; garage: string;
+  date: string; status: "booked" | "in" | "done"; cost: number; mileage?: number; doneAt?: string; expenseId?: string;
+};
+export type FineStatus = "to_name" | "named" | "paid" | "appealed" | "recharged";
+export type Fine = {
+  id: string; rooferId: string; vehicleId: string; workerId?: string; // who was driving
+  date: string; ref: string; type: "parking" | "speeding" | "bus_lane" | "congestion" | "other";
+  description: string; location: string; points: number; amount: number;
+  nameBy: string; discountBy?: string; // 28 days to name the driver; usually 14 days at the reduced rate
+  status: FineStatus; expenseId?: string; pointsAdded?: boolean;
+};
+export type ExpenseCategory = "fuel" | "repairs" | "insurance" | "road_tax" | "mot" | "tyres" | "parking" | "equipment" | "fines" | "phones" | "premises" | "other";
+export type Expense = {
+  id: string; rooferId: string; date: string; category: ExpenseCategory; amount: number; // £ inc VAT, as paid
+  description: string; vehicleId?: string; method?: "card" | "fuel_card" | "bank" | "cash";
+  by: string; at: string; auto?: "service" | "fine"; // written by the van service / fine screens
+};

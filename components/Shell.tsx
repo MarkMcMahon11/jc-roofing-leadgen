@@ -29,8 +29,9 @@ const ROOFER_NAV: Group[] = [
   { label: "Enquiries", items: [{ href: "/r/enquiries", label: "Enquiries", roles: OO }, { href: "/r/quote-page", label: "Quote page", roles: OO }] },
   { label: "Schedule", items: [{ href: "/r/schedule", label: "Schedule" }] },
   { label: "Crew & time", items: [{ href: "/r/timesheets", label: "Hours & pay", roles: ["owner"] }, { href: "/r/clock", label: "Clock in", roles: STAFF }, { href: "/r/hours", label: "My hours", roles: STAFF }, { href: "/r/assign", label: "Crew", roles: OO }, { href: "/r/timesheets", label: "Timesheets", roles: ["office"] }, { href: "/r/team", label: "Team", roles: ["owner"] }] },
+  { label: "Vans", items: [{ href: "/r/vans", label: "Vans", roles: OO }, { href: "/r/fines", label: "Fines", roles: OO }] },
   { label: "Materials", items: [{ href: "/r/find", label: "Find materials" }, { href: "/r/orders", label: "Orders" }, { href: "/r/deliveries", label: "Deliveries" }, { href: "/r/hire", label: "Hire", roles: ["owner"] }] },
-  { label: "Money", items: [{ href: "/r/money", label: "Money", roles: ["owner"] }, { href: "/r/profit", label: "Profit", roles: ["owner"] }, { href: "/r/spend", label: "Spend", roles: ["owner"] }, { href: "/r/money/watch", label: "🛡️ Money watch", roles: ["owner"] }] }, // money is the owner's only
+  { label: "Money", items: [{ href: "/r/money", label: "Money", roles: ["owner"] }, { href: "/r/profit", label: "Profit", roles: ["owner"] }, { href: "/r/spend", label: "Spend", roles: ["owner"] }, { href: "/r/costs", label: "Running costs", roles: ["owner"] }, { href: "/r/money/watch", label: "🛡️ Money watch", roles: ["owner"] }] }, // money is the owner's only
   { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Sent automatically", roles: ["owner"] } /* message bodies carry invoice amounts */] },
   { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
   { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },

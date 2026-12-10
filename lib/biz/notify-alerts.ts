@@ -2,6 +2,7 @@
 import type { Db, Role } from "../types";
 import { supplierAlerts } from "./supplier-alerts";
 import { safetyAlerts } from "./safety";
+import { fleetAlerts } from "./fleet";
 import { moneyAlerts } from "./money";
 import { profitAlerts } from "./profit";
 import { ymd } from "../format";
@@ -25,6 +26,7 @@ export function notifyAlerts(db: Db, now: number): number {
       for (const a of safetyAlerts(db, o.id, now)) push(o.id, { ...a, level: a.level as "warning", roles: /^\/r\/(team|hire)/.test(a.href) ? ["owner"] : undefined });
       for (const a of [...moneyAlerts(db, o.id, now), ...profitAlerts(db, o.id, now)]) push(o.id, { ...a, level: a.level as "warning", roles: ["owner"] }); // money is the owner's only
       for (const a of siteAlerts(db, o, now)) push(o.id, { text: a.text, href: a.href, level: a.level, roles: ["owner", "office"] });
+      for (const a of fleetAlerts(db, o.id, now)) push(o.id, { ...a, roles: ["owner", "office"] }); // vans, fines, drivers' licences
     }
   }
   // keep each company's list tidy: newest 300

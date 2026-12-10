@@ -4,6 +4,7 @@ import { customerOf } from "@/lib/biz/common";
 import { shiftCost } from "@/lib/biz/clock";
 import { jobProfit, LOW_MARGIN, orderCost, profitAlerts } from "@/lib/biz/profit";
 import { clock, dateOnly, gbp, ymd } from "@/lib/format";
+import { costsBetween, EXPENSE_CAT } from "@/lib/biz/fleet";
 import { Card, Empty, Stat, Table } from "@/components/ui";
 
 const DAY = 86_400_000;
@@ -34,6 +35,9 @@ export default async function ProfitPage() {
   const split = labourMonth + materialsMonth;
   const labourShare = split ? (labourMonth / split) * 100 : 0;
   const alerts = profitAlerts(db, org.id, now);
+  // Running costs over the same 60 days (fuel, insurance, van repairs, fines…) come off the jobs' profit
+  const running = costsBetween(db, org.id, ymd(since), ymd(now));
+  const left = profit - running.total;
 
   return (
     <div className="space-y-5">
@@ -45,6 +49,15 @@ export default async function ProfitPage() {
         <Stat label="Best job" value={best ? pctTxt(best.p.marginPct) : "—"} sub={best ? `${best.job.ref} · ${best.job.title}` : undefined} href={best ? `/r/jobs/${best.job.id}` : undefined} />
         <Stat label="Worst job" value={worst ? pctTxt(worst.p.marginPct) : "—"} tone={worst && worst.p.marginPct < LOW_MARGIN ? "bad" : undefined} sub={worst ? `${worst.job.ref} · ${worst.job.title}` : undefined} href={worst ? `/r/jobs/${worst.job.id}` : undefined} />
       </div>
+
+      <Card title="After running costs · last 60 days" action={<Link href="/r/costs" className="text-sm text-brand">Running costs →</Link>}>
+        <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+          <div><dt className="text-mute">Profit on finished jobs</dt><dd className="text-lg font-semibold tabular">{gbp(profit)}</dd></div>
+          <div><dt className="text-mute">Running costs</dt><dd className="text-lg font-semibold tabular">− {gbp(running.total)}</dd>{running.byCat.length > 0 && <dd className="text-xs text-mute">{running.byCat.slice(0, 3).map(([c, n]) => `${EXPENSE_CAT[c]} ${gbp(n)}`).join(" · ")}</dd>}</div>
+          <div><dt className="text-mute">What&apos;s left</dt><dd className={`text-lg font-bold tabular ${left < 0 ? "text-bad" : "text-good"}`}>{gbp(left)}</dd></div>
+        </dl>
+        <p className="mt-2 text-xs text-mute">Before tax, and before the wages of anyone not booked to a job. Add fuel, insurance and other costs on the Running costs page.</p>
+      </Card>
 
       {alerts.length > 0 && (
         <Card title="Needs a look">

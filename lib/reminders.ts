@@ -2,6 +2,7 @@
 import type { Db, Org, User } from "./types";
 import { supplierAlerts } from "./biz/supplier-alerts";
 import { safetyAlerts } from "./biz/safety";
+import { fleetAlerts } from "./biz/fleet";
 import { moneyAlerts } from "./biz/money";
 import { workDays } from "./biz/weatherwatch";
 import { ymd } from "./format";
@@ -50,6 +51,8 @@ export function remindersFor(db: Db, user: User, org: Org, now: number): Reminde
   if (user.role === "owner" || user.role === "office") {
     if (user.role === "owner") for (const a of moneyAlerts(db, org.id, now)) if (a.level !== "info") out.push({ key: `money|${a.href}|${a.text.replace(/[\d£,.]+/g, "#")}`, text: a.text, href: a.href, level: a.level === "warning" ? "warning" : "action" });
     for (const a of safetyAlerts(db, org.id, now)) if (a.level === "warning" && (user.role === "owner" || !/^\/r\/(team|hire)/.test(a.href))) out.push({ key: `safety|${a.href}|${a.text.replace(/\d+/g, "#")}`, text: a.text, href: a.href, level: "warning" });
+    // Vans: MOT / tax / insurance / service, fines to name, drivers' licences
+    for (const a of fleetAlerts(db, org.id, now)) if (a.level !== "info") out.push({ key: `fleet|${a.href}|${a.text.replace(/\d+/g, "#")}`, text: a.text, href: a.href, level: a.level });
   }
   return out;
 }
