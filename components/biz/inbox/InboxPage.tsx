@@ -6,7 +6,7 @@ import { Thread, type ThreadMsg } from "./Thread";
 import type { Db, Party } from "@/lib/types";
 
 const short = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const kindOf = (db: Db, p: Party) => (p.kind === "home" ? "Customer" : db.orgs.find((o) => o.id === p.id)?.kind === "supplier" ? "Supplier" : "Roofing company");
+const kindOf = (db: Db, p: Party) => (p.kind === "home" ? "Customer" : p.kind === "applicant" ? "Looking for work · network feed" : db.orgs.find((o) => o.id === p.id)?.kind === "supplier" ? "Supplier" : "Roofing company");
 
 export function InboxPage({ me, params }: { me: Me; params: { c?: string; to?: string } }) {
   const { db, org, user } = me;

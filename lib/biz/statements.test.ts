@@ -20,7 +20,7 @@ function db(orders: Order[]): Db {
   return {
     version: 1, rev: 1, seededAt: "", movements: [], purchaseOrders: [], notifications: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [],
     legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [], conversations: [], loginCodes: [], reminderTicks: [],
-    vehicles: [], vanServices: [], fines: [], expenses: [], outsideSuppliers: [], outsideOrders: [], statements: [], customers: [], jobs: [],
+    vehicles: [], vanServices: [], fines: [], expenses: [], outsideSuppliers: [], outsideOrders: [], statements: [], applicants: [], customers: [], jobs: [],
     orgs: [
       { id: "s1", kind: "supplier", name: "Healeys Roofing Supplies", short: "Healeys", town: "Dumfries", phone: "01387 000000", color: "#000", terms: 30 },
       { id: "r1", kind: "roofer", name: "JC Roofing", short: "JC", town: "Dumfries", phone: "07000 000001", color: "#000" },

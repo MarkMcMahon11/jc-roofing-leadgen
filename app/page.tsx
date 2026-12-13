@@ -7,6 +7,8 @@ import { ActButton } from "@/components/ActButton";
 import { DemoTab } from "@/components/DemoTab";
 import { btn } from "@/components/ui";
 import type { Db } from "@/lib/types";
+import { feedStats } from "@/lib/biz/recruit";
+import { clock } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -109,7 +111,21 @@ function DemoOne({ db }: { db: Db }) {
           <span className="font-semibold text-brand group-hover:underline">Open {jc.short}&apos;s quote page →</span>
         </Link>
       )}
+      <CareersLink looking={feedStats(db, clock()).looking} />
     </>
+  );
+}
+
+function CareersLink({ looking }: { looking: number }) {
+  return (
+    <Link href="/careers" className="clear-glass clear-glass-hover group mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-5 py-4 text-ink">
+      <span className="min-w-0 flex-1 basis-64">
+        <span className="block text-xs font-semibold uppercase tracking-wider text-mute">Roofing careers · {looking} looking for work now</span>
+        <span className="mt-0.5 block font-semibold">Keen to get into roofing? Apply once, every local roofer sees it</span>
+        <span className="block text-sm text-mute">Apprentices, labourers and roofers apply in 3 minutes. Their application goes on the network feed, and roofing companies message them straight from it.</span>
+      </span>
+      <span className="font-semibold text-brand group-hover:underline">Open the careers page →</span>
+    </Link>
   );
 }
 
@@ -140,6 +156,7 @@ function DemoTwo({ db }: { db: Db }) {
           <span className="clear-glass inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-brand">Open the homeowner view →</span>
         </div>
       </Link>
+      <div className="mb-5 [&>a]:mt-0"><CareersLink looking={feedStats(db, clock()).looking} /></div>
       <div className="grid gap-5 md:grid-cols-2">
         <Link href="/demo/suppliers" className="clear-glass clear-glass-hover group block overflow-hidden rounded-2xl text-ink">
           <div className="bg-brand px-5 py-6 text-white">

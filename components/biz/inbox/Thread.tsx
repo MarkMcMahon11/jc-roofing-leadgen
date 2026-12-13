@@ -1,17 +1,17 @@
 "use client";
-// One conversation: messages (newest at the bottom) and a box to reply. Used by company staff and by homeowners.
+// One conversation: messages (newest at the bottom) and a box to reply. Used by company staff, homeowners and applicants.
 import { useEffect, useRef, useState } from "react";
-import { markSeen, markSeenHome, sendHomeMessage, sendMessage } from "@/lib/biz/inbox-actions";
+import { markSeen, markSeenApplicant, markSeenHome, sendApplicantMessage, sendHomeMessage, sendMessage } from "@/lib/biz/inbox-actions";
 import { useRefreshOnChange } from "@/components/useRefreshOnChange";
 import { useSave } from "@/components/biz/safety/useSave";
 
 export type ThreadMsg = { id: string; at: string; mine: boolean; name: string; text: string }; // mine: sent from my side; name: "You" or who sent it
-type Target = { kind: "staff"; key: string } | { kind: "home"; rooferId: string };
+type Target = { kind: "staff"; key: string } | { kind: "home"; rooferId: string } | { kind: "applicant"; orgId: string };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export function Thread({ conversationId, title, subtitle, messages, unread, to }: { conversationId?: string; title: string; subtitle?: string; messages: ThreadMsg[]; unread: number; to: Target }) {
-  const [text, setText] = useState("");
+export function Thread({ conversationId, title, subtitle, messages, unread, to, draft }: { conversationId?: string; title: string; subtitle?: string; messages: ThreadMsg[]; unread: number; to: Target; draft?: string }) {
+  const [text, setText] = useState(draft ?? ""); // draft: a suggested first message, ready to edit
   const { pending, err, run } = useSave();
   const box = useRef<HTMLDivElement>(null);
   useRefreshOnChange(8_000);
@@ -20,13 +20,13 @@ export function Thread({ conversationId, title, subtitle, messages, unread, to }
   // Opened with unread messages: mark them read (only then, so reading doesn't trigger refreshes for everyone)
   useEffect(() => {
     if (!conversationId || unread === 0) return;
-    void (to.kind === "home" ? markSeenHome(conversationId) : markSeen(conversationId));
+    void (to.kind === "home" ? markSeenHome(conversationId) : to.kind === "applicant" ? markSeenApplicant(conversationId) : markSeen(conversationId));
   }, [conversationId, unread, to.kind]);
 
   const send = () => {
     const body = text.trim();
     if (!body) return;
-    run(() => (to.kind === "home" ? sendHomeMessage(to.rooferId, body) : sendMessage(to.key, body)), () => setText(""));
+    run(() => (to.kind === "home" ? sendHomeMessage(to.rooferId, body) : to.kind === "applicant" ? sendApplicantMessage(to.orgId, body) : sendMessage(to.key, body)), () => setText(""));
   };
 
   return (

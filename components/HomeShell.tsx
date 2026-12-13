@@ -48,7 +48,7 @@ export async function HomeShell({ children, active }: { children: React.ReactNod
       {me && <HomeNotices events={events} homeownerId={me.id} />}
       <GuideCoach bottom="bottom-4" who={me?.id} />
       <footer className="mx-auto max-w-5xl px-4 pb-24 text-xs text-mute">
-        <Link href="/legal" className="inline-flex min-h-10 items-center underline">Privacy protected · Legal &amp; privacy</Link> · Roofers are listed for their record of finished work on the D&amp;G Roof Network — never because they paid.
+        <Link href="/legal" className="inline-flex min-h-10 items-center underline">Privacy protected · Legal &amp; privacy</Link> · Roofers are listed for their record of finished work on the D&amp;G Roof Network — never because they paid. · <Link href="/careers" className="inline-flex min-h-10 items-center underline">Looking for roofing work? Apply</Link>
       </footer>
     </div>
   );

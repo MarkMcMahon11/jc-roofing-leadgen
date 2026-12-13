@@ -219,6 +219,8 @@ export type Db = {
   outsideSeeded?: boolean; // demo only: JC's sample outside supplier and orders added (once)
   statements: Statement[]; // suppliers' monthly trade statements to roofing companies (lib/biz/statements.ts)
   statementsSeeded?: boolean; // demo only: last months' sample statements added (once)
+  applicants: Applicant[]; // people looking for roofing work, on the network feed (lib/biz/recruit.ts)
+  applicantsSeeded?: boolean; // demo only: sample applicants added (once)
   counters: { order: number; po: number; id: number; invoice?: number; statement?: number };
 };
 
@@ -333,6 +335,29 @@ export type StatementOrder = {
   net: number;
 };
 
+/**
+ * Someone looking for roofing work, from the public "Start a roofing career" page (/careers). No login: their browser
+ * holds a private key (also in the private link texted to them). Roofing companies see them on the network feed.
+ */
+export type Applicant = {
+  id: string; key: string;
+  name: string; phone: string; email: string; town: string;
+  ageBand: "16-17" | "18-24" | "25+";
+  role: "apprentice" | "labourer" | "roofer"; // what they're after
+  experience: "none" | "under1" | "1to3" | "3plus";
+  skills: string[]; tickets: string[]; // ids from SKILLS / TICKETS in lib/biz/recruit.ts
+  hours: "full" | "part" | "either"; start: "now" | "2weeks" | "month";
+  travel: number; // miles they'll travel to work
+  about: string; // their pitch, in their own words
+  showPhone: boolean; // companies may see their mobile (otherwise messages through the app only)
+  status: "open" | "paused" | "hired";
+  hiredBy?: string; hiredAt?: string; // hiredBy: a company on the network, or "elsewhere"
+  createdAt: string; updatedAt: string; expiresAt: string; // on the feed for 90 days, then hidden until they renew
+  consentVersion: string; ipHash?: string;
+  picks: Record<string, { stage: "shortlist" | "contacted" | "interview" | "hired" | "not_now"; at: string; by: string; note?: string }>; // each company's own list, private to it
+  seenBy?: string[]; // companies that opened the full profile (the applicant sees how many)
+};
+
 export type Hire = {
   id: string; rooferId: string; item: string; company: string; jobId?: string;
   onHire: string; offHire?: string; dailyRate: number;
@@ -407,7 +432,7 @@ export type HeldOrder = {
 export type MoneyCheck = { key: string; orgId: string; verdict: "ok" | "investigate"; by: string; at: string; note?: string };
 
 /** One side of a conversation: a company (its office staff share one inbox) or a homeowner. */
-export type Party = { kind: "org"; id: string } | { kind: "home"; id: string };
+export type Party = { kind: "org"; id: string } | { kind: "home"; id: string } | { kind: "applicant"; id: string };
 export type ChatMessage = { id: string; at: string; from: Party; by: string; name: string; text: string }; // by: user id, or the homeowner's id
 /** Two parties writing to each other. `seen` holds, per party ("org:healeys", "home:h_1"), when they last read it. */
 export type Conversation = { id: string; a: Party; b: Party; messages: ChatMessage[]; seen: Record<string, string>; updatedAt: string };

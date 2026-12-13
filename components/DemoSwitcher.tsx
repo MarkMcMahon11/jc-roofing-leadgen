@@ -26,7 +26,7 @@ export async function DemoSwitcher({ current }: { current?: string }) {
       <Link href="/" className="inline-flex min-h-10 items-center gap-1 rounded-full bg-amber-900 px-3 text-xs font-bold text-amber-50 hover:bg-amber-800">← Main page</Link>
       <span className="flex items-center gap-1 rounded-full bg-amber-100/80 p-0.5 ring-1 ring-amber-300/70" role="group" aria-label="Which demo">
         {DEMO_IDS.map((d) => (
-          <form key={d} action={switchDemo.bind(null, d, current !== "home")} title={DEMO_LABEL[d].blurb}>
+          <form key={d} action={switchDemo.bind(null, d, current !== "home" && current !== "careers")} title={DEMO_LABEL[d].blurb}>
             <DemoChip label={DEMO_LABEL[d].name} on={demo === d} />
           </form>
         ))}

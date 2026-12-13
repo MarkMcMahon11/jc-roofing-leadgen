@@ -34,7 +34,7 @@ out with `DEMO_MODE=off` and the keys above (`lib/deliver.ts`). WhatsApp message
 
 ## Scheduled runs (`vercel.json`)
 - `/api/cron/morning` 06:00 UTC — crew get their job for today and tomorrow, the owner a short briefing (companies that switched "Morning texts" on).
-- `/api/cron/daily` 07:00 UTC — payment chases (invoices and suppliers' monthly statements, which are also drafted here on the 1st), review requests, yearly reminders, safety and van reminders, weather warnings, notifications.
+- `/api/cron/daily` 07:00 UTC — payment chases (invoices and suppliers' monthly statements, which are also drafted here on the 1st), review requests, yearly reminders, safety and van reminders, weather warnings, notifications, and job applications past 90 days (hidden) or 180 days (deleted).
 
 ## Brought over from the JC Roofing app
 This repository used to hold JC Roofing's own website and back office (its history is still in git). Those parts now live
@@ -74,3 +74,4 @@ inside the OS, for every roofing company, without doubling up on what the networ
 - `docs/payments.md`: how money moves on the platform, and the Stripe steps (on hold for now).
 - `docs/reminders.md`: who chases unpaid bills, by text and email, and what is needed to send them for real.
 - `docs/trade-statements.md`: suppliers' monthly statements to roofing companies.
+- `docs/recruitment.md`: roofing careers. People apply once at /careers and roofing companies reach them from the Network feed.

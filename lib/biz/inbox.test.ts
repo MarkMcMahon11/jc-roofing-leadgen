@@ -56,9 +56,11 @@ describe("messages: sample conversations and unread counts", () => {
     expect(unreadIn(fiona[0], orgParty("jc"))).toBe(1);
   });
 
-  it("Demo 2 has the Healeys ↔ JC Roofing conversation but no customer conversation", () => {
+  it("Demo 2 has the Healeys ↔ JC Roofing conversation, one with someone looking for work, and no customer conversation", () => {
     const db = seedDb(NOW);
-    expect(db.conversations.map((c) => c.id)).toEqual(["cv_1"]);
+    expect(db.conversations.filter((c) => c.a.kind !== "applicant" && c.b.kind !== "applicant").map((c) => c.id)).toEqual(["cv_1"]);
+    expect(db.conversations.filter((c) => c.b.kind === "applicant" || c.a.kind === "applicant").length).toBe(1);
+    expect(db.conversations.some((c) => c.a.kind === "home" || c.b.kind === "home")).toBe(false);
     expect(unreadTotal(db, orgParty("healeys"))).toBe(1);
   });
 });

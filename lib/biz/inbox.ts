@@ -1,7 +1,8 @@
 // Two-way messages. A company's office staff share one inbox (supplier: manager + counter; roofer: owner + office);
-// a homeowner has their own. Who may write to whom follows real dealings only:
+// a homeowner and someone looking for roofing work (an applicant) each have their own. Who may write to whom:
 //  - supplier ↔ roofer: they have orders between them, or the roofer has the supplier as preferred / trusted;
-//  - roofer ↔ homeowner: the homeowner sent that roofer a request it hasn't declined or withdrawn from.
+//  - roofer ↔ homeowner: the homeowner sent that roofer a request it hasn't declined or withdrawn from;
+//  - roofer ↔ applicant: any roofer may write to someone on the network feed; the applicant answers (see allowed()).
 // Pure functions: the actions in inbox-actions.ts re-check all of this on the server before every write.
 import type { Conversation, Db, Org, Party, Role } from "../types";
 
@@ -9,8 +10,9 @@ export const partyKey = (p: Party) => `${p.kind}:${p.id}`;
 export const sameParty = (a: Party, b: Party) => a.kind === b.kind && a.id === b.id;
 export const orgParty = (id: string): Party => ({ kind: "org", id });
 export const homeParty = (id: string): Party => ({ kind: "home", id });
+export const applicantParty = (id: string): Party => ({ kind: "applicant", id });
 export function parseParty(key: string): Party | null {
-  const m = /^(org|home):([A-Za-z0-9_-]{1,40})$/.exec(key);
+  const m = /^(org|home|applicant):([A-Za-z0-9_-]{1,40})$/.exec(key);
   return m ? { kind: m[1] as Party["kind"], id: m[2] } : null;
 }
 
@@ -19,7 +21,9 @@ export const INBOX_ROLES: Role[] = ["manager", "counter", "owner", "office"];
 export const canUseInbox = (role: Role) => INBOX_ROLES.includes(role);
 
 export const partyName = (db: Db, p: Party) =>
-  p.kind === "org" ? (db.orgs.find((o) => o.id === p.id)?.name ?? "A company") : (db.homeowners.find((h) => h.id === p.id)?.name.replace(/ \(demo\)$/, "") ?? "A homeowner");
+  p.kind === "org" ? (db.orgs.find((o) => o.id === p.id)?.name ?? "A company")
+    : p.kind === "applicant" ? (db.applicants.find((a) => a.id === p.id)?.name ?? "An applicant")
+      : (db.homeowners.find((h) => h.id === p.id)?.name.replace(/ \(demo\)$/, "") ?? "A homeowner");
 
 /** Who a company may write to: the companies it deals with, and (roofers) the homeowners who asked it for work. */
 export function contactsFor(db: Db, org: Org): Party[] {
@@ -49,6 +53,14 @@ export function roofersForHome(db: Db, homeownerId: string): string[] {
 
 export const allowed = (db: Db, from: Party, to: Party) => {
   if (sameParty(from, to)) return false;
+  // Recruitment: a roofing company may write to anyone on the network feed (and keep talking once it has);
+  // the applicant may only answer companies that wrote to them first.
+  if (from.kind === "applicant") return to.kind === "org" && db.applicants.some((a) => a.id === from.id) && !!convoWith(db, from, to);
+  if (to.kind === "applicant") {
+    const a = db.applicants.find((x) => x.id === to.id);
+    const org = from.kind === "org" ? db.orgs.find((o) => o.id === from.id) : undefined;
+    return !!a && org?.kind === "roofer" && (a.status === "open" || !!convoWith(db, from, to));
+  }
   if (from.kind === "home") return to.kind === "org" && roofersForHome(db, from.id).includes(to.id);
   const org = db.orgs.find((o) => o.id === from.id);
   return !!org && contactsFor(db, org).some((p) => sameParty(p, to));

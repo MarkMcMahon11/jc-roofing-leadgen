@@ -17,6 +17,7 @@ import { defaultQuotePage } from "./quotepage";
 import { seedFleet } from "./biz/fleet";
 import { seedOutside } from "./biz/outside";
 import { seedStatements } from "./biz/statements";
+import { seedApplicants } from "./biz/recruit";
 
 /**
  * Storage for the network document, two ways (same functions either way):
@@ -47,7 +48,7 @@ const isDb = (v: unknown): v is Db => {
 };
 
 /** Documents saved before a feature existed get its empty lists, so old data keeps working. */
-const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations", "loginCodes", "reminderTicks", "vehicles", "vanServices", "fines", "expenses", "outsideSuppliers", "outsideOrders", "statements"] as const;
+const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations", "loginCodes", "reminderTicks", "vehicles", "vanServices", "fines", "expenses", "outsideSuppliers", "outsideOrders", "statements", "applicants"] as const;
 function withDefaults(d: Db): Db {
   for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
   // Real companies' brand colours (Healeys: blue with a touch of red) — fixes data saved with the old colours
@@ -69,6 +70,8 @@ function withDefaults(d: Db): Db {
   if (jc && !d.outsideSeeded) { seedOutside(d, jc.id, Date.now()); d.outsideSeeded = true; } // + a local merchant that isn't on the network
   // Demo only, once: suppliers' last two months of trade statements (from the sample order history), for data saved before them
   if (demoMode() && !d.statementsSeeded) { if (!d.statements.length) seedStatements(d, Date.now()); d.statementsSeeded = true; }
+  // Demo only, once: people looking for roofing work on the network feed, and a hire as news
+  if (demoMode() && !d.applicantsSeeded) { if (!d.applicants.length) seedApplicants(d, Date.now()); d.applicantsSeeded = true; }
   // Demo only: keep sample hours up to yesterday so the hours pages show a real working week (repeatable, ids fixed)
   if (demoMode()) topUpDemoShifts(d, Date.now());
   return d;

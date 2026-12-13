@@ -35,7 +35,7 @@ const ROOFER_NAV: Group[] = [
   { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Sent automatically", roles: ["owner"] } /* message bodies carry invoice amounts */] },
   { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
   { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },
-  { label: "Messages", items: [{ href: "/r/inbox", label: "Messages", roles: OO }] },
+  { label: "Messages", items: [{ href: "/r/inbox", label: "Messages", roles: OO }, { href: "/r/feed", label: "Network feed", roles: OO }] },
   { label: "Records", items: [{ href: "/r/records", label: "Records" }, { href: "/r/activity", label: "Activity", roles: OO }] },
   { label: "Ask Foreman", items: [{ href: "/r/foreman", label: "Ask Foreman" }] },
 ];
