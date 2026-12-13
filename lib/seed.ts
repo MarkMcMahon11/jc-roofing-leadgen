@@ -16,6 +16,7 @@ import { announceFeatures } from "./biz/features";
 import { runAutomations } from "./biz/automate";
 import { seedStatements } from "./biz/statements";
 import { seedApplicants } from "./biz/recruit";
+import { seedPosts } from "./biz/posts";
 import { demoMode } from "./session";
 
 export const SUPPLIER_ID = "healeys";
@@ -325,7 +326,7 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
       ...SUPS.filter((s) => s.id !== SUPPLIER_ID).map((s, i) => ({ id: `PO-${2006 + i}`, supplierId: s.id, vendor: i % 2 ? "IKO" : "Marley", lines: [i % 2 ? { sku: "MB-1F", qty: 40 } : { sku: "TL-MOD-SG", qty: 600 }], status: "sent" as const, stage: "on_the_way" as const, createdAt: new Date(now - 4 * DAY).toISOString(), confirmedAt: new Date(now - 3 * DAY).toISOString(), dispatchedAt: new Date(now - (60 + i * 50) * 60_000).toISOString(), expectedAt: ymd(now), by: uid(s.id, "manager") })),
     ],
     notifications: [],
-    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [], conversations: [], loginCodes: [], reminderTicks: [], vehicles: [], vanServices: [], fines: [], expenses: [], outsideSuppliers: [], outsideOrders: [], statements: [], applicants: [],
+    customers: [], jobs: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [], legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [], conversations: [], loginCodes: [], reminderTicks: [], vehicles: [], vanServices: [], fines: [], expenses: [], outsideSuppliers: [], outsideOrders: [], statements: [], applicants: [], posts: [],
     counters: { order: orderNo, po: 2005 + SUPS.length - 1, id: idNo },
   };
   seedBiz(db, now);
@@ -383,6 +384,8 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
   db.statementsSeeded = true;
   if (demoMode()) seedApplicants(db, now); // sample people looking for work: never in a real company's data
   db.applicantsSeeded = true;
+  if (demoMode()) seedPosts(db, now); // sample deals and news on the Network feed
+  db.postsSeeded = true;
   runAutomations(db, now); // so the demo already shows chases, review requests and reminders in Messages
   announceFeatures(db, new Date(now).toISOString());
   for (const sp of SUPS) db.notifications.push({ id: `nf_${sp.id}_manufacturers`, at: new Date(now).toISOString(), orgId: sp.id, roles: ["manager", "counter", "yard"], text: "New: Manufacturers & inbound tracking — every lorry coming to your yard from Marley, Welsh Slate, Cupa, BSW and the rest on a live map, with what's on board, which bay it goes to and which roofers are waiting on it. Press “Lorry has left” when the manufacturer tells you, and the yard and waiting roofers are told.", href: "/s/manufacturers", level: "info", readBy: [] });

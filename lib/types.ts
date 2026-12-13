@@ -221,6 +221,8 @@ export type Db = {
   statementsSeeded?: boolean; // demo only: last months' sample statements added (once)
   applicants: Applicant[]; // people looking for roofing work, on the network feed (lib/biz/recruit.ts)
   applicantsSeeded?: boolean; // demo only: sample applicants added (once)
+  posts: Post[]; // the Network feed: suppliers' deals and news from companies and the network (lib/biz/posts.ts)
+  postsSeeded?: boolean; // demo only: sample posts added (once)
   counters: { order: number; po: number; id: number; invoice?: number; statement?: number };
 };
 
@@ -492,4 +494,30 @@ export type OutsideOrder = {
   sends: string[]; // when the link was sent (first send + resends)
   log: { at: string; text: string }[];
   createdAt: string; by: string; // who sent it (name)
+};
+
+/** A supplier's deal on the Network feed. Orders placed while it runs get the discount as a credit on the monthly statement. */
+export type PostDeal = {
+  skus: string[]; // the supplier's own products it covers
+  off: { kind: "percent"; value: number } | { kind: "price"; value: number } | { kind: "none" }; // price: £ per unit ex VAT (one product only); none: e.g. free delivery
+  endsOn: string; // YYYY-MM-DD (UK): the last day orders get it
+  endedAt?: string; // the supplier ended it early
+};
+
+/** A post on the Network feed: a supplier's deal, or news from a company or from the network itself. */
+export type Post = {
+  id: string;
+  orgId: string; // who posted it (a supplier, a roofing company, or the platform)
+  by: string; // user id
+  byName: string;
+  kind: "deal" | "news";
+  title: string;
+  body: string;
+  link?: string; // https only
+  createdAt: string;
+  deal?: PostDeal;
+  useful: string[]; // companies that found it useful (one tap per company)
+  reports?: { orgId: string; at: string; why: string }[];
+  removed?: { at: string; by: string; why?: string }; // taken down by the poster or the network
+  sample?: boolean; // demo only: made-up example content, shown with a "Sample" label
 };

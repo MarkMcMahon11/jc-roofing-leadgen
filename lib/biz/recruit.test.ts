@@ -21,7 +21,7 @@ function db(applicants: Applicant[] = []): Db {
   return {
     version: 1, rev: 1, seededAt: "", movements: [], purchaseOrders: [], notifications: [], workers: [], timesheets: [], invoices: [], hires: [], leftovers: [], messages: [],
     legalAcceptances: [], dataRequests: [], homeowners: [], serviceRequests: [], heldOrders: [], moneyChecks: [], conversations: [], loginCodes: [], reminderTicks: [],
-    vehicles: [], vanServices: [], fines: [], expenses: [], outsideSuppliers: [], outsideOrders: [], statements: [], applicants, customers: [], jobs: [], products: [], orders: [],
+    vehicles: [], vanServices: [], fines: [], expenses: [], outsideSuppliers: [], outsideOrders: [], statements: [], applicants, posts: [], customers: [], jobs: [], products: [], orders: [],
     orgs: [
       { id: "s1", kind: "supplier", name: "Healeys Roofing Supplies", short: "Healeys", town: "Dumfries", phone: "", color: "#000" },
       { id: "jc", kind: "roofer", name: "JC Roofing", short: "JC", town: "Dumfries", phone: "", color: "#000" },

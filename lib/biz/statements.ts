@@ -5,6 +5,7 @@ import { DAY, effectiveLines, shippedAt } from "../engine";
 import { gbp, ymd } from "../format";
 import { queueMessage } from "./common";
 import { r2, VAT_RATE } from "./money";
+import { dealCredits } from "./posts";
 
 export const DEFAULT_TERMS = 30; // days to pay a statement, unless the supplier sets its own
 export const STATEMENT_CHASES = [7, 14, 30] as const;
@@ -105,7 +106,9 @@ export function makeStatement(db: Db, supplierId: string, rooferId: string, peri
   if (!ready.length) return null;
   const orders = ready.map((o) => statementOrder(db, o)).sort((a, b) => a.date.localeCompare(b.date) || a.orderId.localeCompare(b.orderId));
   db.counters.statement = Math.max(db.counters.statement ?? 1000, maxStatementNo(db)) + 1;
-  const st: Statement = { id, supplierId, rooferId, number: `ST-${db.counters.statement}`, period, createdAt: nowIso, status: "draft", orders, adjustments: [], chases: [] };
+  // Deals the supplier ran on the feed: what each order saved goes on as its own credit line
+  const credits = ready.flatMap((o) => dealCredits(db, o).map((c) => ({ desc: `Deal: ${c.title} · ${c.qty} × ${c.name} (order ${o.id})`, amount: -c.amount })));
+  const st: Statement = { id, supplierId, rooferId, number: `ST-${db.counters.statement}`, period, createdAt: nowIso, status: "draft", orders, adjustments: credits, chases: [] };
   db.statements.push(st);
   return st;
 }

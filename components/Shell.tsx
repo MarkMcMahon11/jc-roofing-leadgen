@@ -46,12 +46,12 @@ const SUPPLIER_NAV: Group[] = [
   { label: "Stock", items: [{ href: "/s/stock", label: "Yard stock" }, { href: "/s/reorder", label: "Reorder", roles: ["manager"] }, { href: "/s/import", label: "Import", roles: ["manager"] }] },
   { label: "Manufacturers", items: [{ href: "/s/manufacturers", label: "Manufacturers", roles: ["manager", "counter", "yard"] }] },
   { label: "Sales", items: [{ href: "/s/sales", label: "Sales", roles: ["manager"] }, { href: "/s/statements", label: "Statements", roles: ["manager"] }, { href: "/s/watch", label: "🛡️ Money watch", roles: ["manager"] }] },
-  { label: "Messages", items: [{ href: "/s/inbox", label: "Messages", roles: ["manager", "counter"] }] },
+  { label: "Messages", items: [{ href: "/s/inbox", label: "Messages", roles: ["manager", "counter"] }, { href: "/s/feed", label: "Network feed", roles: ["manager", "counter"] }] },
   { label: "Records", items: [{ href: "/s/records", label: "Records" }] },
   { label: "Ask Foreman", items: [{ href: "/s/foreman", label: "Ask Foreman" }] },
 ];
 const ADMIN_NAV: Group[] = [
-  { label: "Network", items: [{ href: "/admin", label: "Network" }] },
+  { label: "Network", items: [{ href: "/admin", label: "Network" }, { href: "/admin/feed", label: "Network feed" }] },
   { label: "All activity", items: [{ href: "/admin/activity", label: "All activity" }] },
   { label: "All orders", items: [{ href: "/admin/orders", label: "All orders" }] },
   { label: "Records", items: [{ href: "/admin/records", label: "All records" }] },
