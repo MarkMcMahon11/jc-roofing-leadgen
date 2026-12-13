@@ -12,7 +12,13 @@ export type Org = {
   accent?: string; // second brand colour (e.g. Healeys: blue with a touch of red)
   quotePage?: QuotePage; // roofer's own public instant-quote page (/quote/<id>) — see lib/quotepage.ts
   crewDayTexts?: boolean; // roofer: each morning, crew get their job for today / tomorrow and the owner a briefing (lib/biz/crewday.ts)
+  bank?: BankDetails; // shown on invoices and trade statements so customers can pay by transfer
+  terms?: number; // supplier: days a roofing company has to pay a monthly trade statement (default 30)
+  statementsDone?: string; // supplier: last month (YYYY-MM) the daily run made draft statements for, so it only does it once
 };
+
+/** Where customers send a bank transfer. Kept on the company and printed on its invoices and statements. */
+export type BankDetails = { name: string; sortCode: string; account: string };
 
 /** A roofer's own instant-quote page: their prices, the area they cover and how far ahead they're booked. */
 export type QuotePage = {
@@ -211,7 +217,9 @@ export type Db = {
   outsideSuppliers: OutsideSupplier[]; // suppliers a roofer uses who aren't on the network yet (lib/biz/outside.ts)
   outsideOrders: OutsideOrder[]; // orders sent to them as a private link by text / email
   outsideSeeded?: boolean; // demo only: JC's sample outside supplier and orders added (once)
-  counters: { order: number; po: number; id: number; invoice?: number };
+  statements: Statement[]; // suppliers' monthly trade statements to roofing companies (lib/biz/statements.ts)
+  statementsSeeded?: boolean; // demo only: last months' sample statements added (once)
+  counters: { order: number; po: number; id: number; invoice?: number; statement?: number };
 };
 
 /** One person's agreement to the privacy notice / terms (and, for owners and managers, the SA + DPA for their company). */
@@ -302,6 +310,27 @@ export type Invoice = {
   vat: "standard" | "reverse_charge" | "none"; // reverse charge = construction services to a VAT-registered contractor
   issuedAt: string; dueAt: string; paidAt?: string; paidVia?: string;
   chases: { at: string; stage: "7" | "14" | "30"; channel: string }[];
+};
+
+/**
+ * A supplier's monthly trade statement to one roofing company: every order that left the yard that month, priced when
+ * the statement was made (so later price changes don't alter it), plus any credits or extra charges the supplier adds.
+ */
+export type Statement = {
+  id: string; supplierId: string; rooferId: string; number: string;
+  period: string; // YYYY-MM, the month the goods went out
+  createdAt: string; status: "draft" | "sent";
+  issuedAt?: string; dueAt?: string; // set when sent; due = issued + the supplier's terms
+  orders: StatementOrder[];
+  adjustments: { desc: string; amount: number }[]; // £ ex VAT; negative = credit (returns, goodwill)
+  paidAt?: string; paidVia?: string; // the supplier confirms the money arrived
+  rooferSaysPaid?: { at: string; by: string; method: string }; // the roofer's "we've paid", for the supplier to confirm
+  chases: { at: string; stage: "7" | "14" | "30"; channel: string }[];
+};
+export type StatementOrder = {
+  orderId: string; date: string; jobRef: string; siteAddress: string; // date = when it left the yard (YYYY-MM-DD)
+  items: { sku: string; name: string; unit: string; qty: number; price: number; amount: number }[]; // price £ ex VAT
+  net: number;
 };
 
 export type Hire = {

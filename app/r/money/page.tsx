@@ -3,6 +3,8 @@ import { requireMe } from "@/lib/auth";
 import { invoiceState, invoiceTotal, KIND_LABEL, moneyTotals, VAT_LABEL } from "@/lib/biz/money";
 import { clock, dateOnly, gbp } from "@/lib/format";
 import { Badge, Card, Empty, Stat, btnGhost } from "@/components/ui";
+import { PaymentSettings } from "@/components/biz/statements/StatementActions";
+import { owedToSuppliers } from "@/lib/biz/statements";
 
 const FILTERS = [["all", "All"], ["unpaid", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"]] as const;
 type F = (typeof FILTERS)[number][0];
@@ -14,6 +16,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
   const { db, org } = await requireMe("roofer", ["owner"]);
   const now = clock();
   const t = moneyTotals(db, org.id, now);
+  const sup = owedToSuppliers(db, org.id, now);
   const cust = new Map(db.customers.filter((c) => c.rooferId === org.id).map((c) => [c.id, c]));
   const jobs = new Map(db.jobs.filter((j) => j.rooferId === org.id).map((j) => [j.id, j]));
   const rows = db.invoices.filter((i) => i.rooferId === org.id).map((i) => ({ i, s: invoiceState(i, now), total: invoiceTotal(i), c: cust.get(i.customerId), j: jobs.get(i.jobId) }))
@@ -73,6 +76,16 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
           </ul>
         )}
       </Card>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card title="Your bank details">
+          <p className="mb-2 text-sm text-mute">Printed on your invoices so customers can pay by transfer.{org.bank ? "" : " Until you add them, invoices ask customers to call you for them."}</p>
+          <PaymentSettings bank={org.bank} />
+        </Card>
+        <Card title="What you owe suppliers">
+          <p className="text-sm">{sup.count ? <><b>{gbp(sup.total)}</b> on {sup.count} statement{sup.count === 1 ? "" : "s"}{sup.overdue ? <>, <b className="text-bad">{sup.overdue} overdue</b></> : ""}.</> : "Nothing owed on statements."}</p>
+          <Link href="/r/statements" className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-brand">Supplier statements →</Link>
+        </Card>
+      </div>
     </div>
   );
 }

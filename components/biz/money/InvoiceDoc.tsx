@@ -55,7 +55,11 @@ export function InvoiceDoc({ db, inv, now, payLink }: { db: Db; inv: Invoice; no
         <section className="mt-5 grid grid-cols-1 gap-3 border-t border-edge pt-4 text-sm sm:grid-cols-2">
           <div>
             <div className="font-semibold">Pay by bank transfer</div>
-            <div className="text-mute">Account name: {org ? companyName(org) : "—"}<br />Sort code: 00-00-00 · Account: 00000000 <i>(bank details placeholder)</i><br />Reference: {inv.number}</div>
+            {org?.bank ? (
+              <div className="text-mute">Account name: {org.bank.name}<br />Sort code: {org.bank.sortCode} · Account: {org.bank.account}<br />Reference: {inv.number}</div>
+            ) : (
+              <div className="text-mute">Reference: {inv.number}. Ask {org ? companyName(org) : "us"}{org?.phone ? ` on ${org.phone}` : ""} for our bank details.</div>
+            )}
           </div>
           <div>
             <div className="font-semibold">Pay by card</div>
