@@ -34,7 +34,7 @@ out with `DEMO_MODE=off` and the keys above (`lib/deliver.ts`). WhatsApp message
 
 ## Scheduled runs (`vercel.json`)
 - `/api/cron/morning` 06:00 UTC — crew get their job for today and tomorrow, the owner a short briefing (companies that switched "Morning texts" on).
-- `/api/cron/daily` 07:00 UTC — payment chases, review requests, yearly reminders, safety and van reminders, weather warnings, notifications.
+- `/api/cron/daily` 07:00 UTC — payment chases (invoices and suppliers' monthly statements, which are also drafted here on the 1st), review requests, yearly reminders, safety and van reminders, weather warnings, notifications.
 
 ## Brought over from the JC Roofing app
 This repository used to hold JC Roofing's own website and back office (its history is still in git). Those parts now live
@@ -69,3 +69,8 @@ inside the OS, for every roofing company, without doubling up on what the networ
 - `lib/store.ts` — one JSON document per demo (file locally, Supabase `kv` row with compare-and-swap in production); `lib/demo.ts` picks which
 - `lib/importer.ts`, `lib/import-sources.ts`, `lib/import-actions.ts` — bring in an existing stock list (link / file / paste / photo)
 - `app/s` supplier, `app/r` roofer portal, `app/admin` system owner console
+
+## Plain-English notes
+- `docs/payments.md`: how money moves on the platform, and the Stripe steps (on hold for now).
+- `docs/reminders.md`: who chases unpaid bills, by text and email, and what is needed to send them for real.
+- `docs/trade-statements.md`: suppliers' monthly statements to roofing companies.

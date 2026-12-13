@@ -53,7 +53,7 @@ export function findInvoiceByToken(db: Db, token: string): Invoice | undefined {
   if (!/^[a-f0-9]{24}$/.test(token)) return undefined;
   return db.invoices.find((i) => invoiceToken(i) === token);
 }
-export const invoiceLink = (inv: Pick<Invoice, "id">) => `${(process.env.APP_URL ?? "").replace(/\/$/, "")}/i/${invoiceToken(inv)}`;
+export const invoiceLink = (inv: Pick<Invoice, "id">) => `${(process.env.PUBLIC_SITE_URL ?? process.env.APP_URL ?? "").replace(/\/+$/, "")}/i/${invoiceToken(inv)}`;
 
 // ---------------- Per job ----------------
 

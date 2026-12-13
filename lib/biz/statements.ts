@@ -120,7 +120,7 @@ export function makeStatements(db: Db, supplierId: string, period: string, nowIs
 
 const nameOf = (o: Org | undefined, fallback: string) => o?.name.replace(/ \(demo\)$/, "") ?? fallback;
 const ownerOf = (db: Db, orgId: string) => db.users.find((u) => u.orgId === orgId && u.role === "owner");
-const appUrl = (path: string) => `${(process.env.APP_URL ?? "").replace(/\/$/, "")}${path}`;
+const appUrl = (path: string) => `${(process.env.PUBLIC_SITE_URL ?? process.env.APP_URL ?? "").replace(/\/+$/, "")}${path}`;
 
 /** In-app notice for the roofing company's owner, plus a text to their phone (or the company's). Returns channels used. */
 function tellRoofer(db: Db, st: Statement, text: string, reason: string, nowIso: string, level: "info" | "action" | "warning" = "action"): string[] {
