@@ -3,7 +3,7 @@ import { requireMe } from "@/lib/auth";
 import { companyName } from "@/lib/biz/common";
 import { periodLabel, prevPeriod, statementState, statementTotal, statementTotals, unbilled, DEFAULT_TERMS } from "@/lib/biz/statements";
 import { clock, dateOnly, gbp } from "@/lib/format";
-import { Badge, Card, Empty, Stat } from "@/components/ui";
+import { Badge, btnGhost, Card, Empty, Stat } from "@/components/ui";
 import { MakeStatements, PaymentSettings } from "@/components/biz/statements/StatementActions";
 
 const FILTERS = [["draft", "Drafts"], ["unpaid", "Unpaid"], ["overdue", "Overdue"], ["paid", "Paid"], ["all", "All"]] as const;
@@ -79,6 +79,10 @@ export default async function Statements({ searchParams }: { searchParams: Promi
             <p className="mb-2 text-sm text-mute">For a month that&apos;s ended. Anything not billed yet goes on, so nothing is missed or billed twice.</p>
             <MakeStatements months={months} drafts={t.drafts} />
             {held.length > 0 && <p className="mt-3 text-sm text-warn">{held.length} order{held.length === 1 ? " is" : "s are"} held back with an open problem ({held.slice(0, 3).map((o) => o.id).join(", ")}{held.length > 3 ? "…" : ""}). {held.length === 1 ? "It goes" : "They go"} on the next statement once sorted.</p>}
+          </Card>
+          <Card title="Into Sage">
+            <p className="mb-2 text-sm text-mute">Download each month&apos;s statements and payments as one file for Sage 50, so you don&apos;t type them in twice.</p>
+            <Link href="/s/statements/sage" className={btnGhost}>Sage export</Link>
           </Card>
           <Card title="Bank details and terms">
             <p className="mb-2 text-sm text-mute">Printed on every statement so roofers can pay by transfer. Roofers get {org.terms ?? DEFAULT_TERMS} days to pay unless you change it.</p>

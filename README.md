@@ -73,6 +73,6 @@ inside the OS, for every roofing company, without doubling up on what the networ
 ## Plain-English notes
 - `docs/payments.md`: how money moves on the platform, and the Stripe steps (on hold for now).
 - `docs/reminders.md`: who chases unpaid bills, by text and email, and what is needed to send them for real.
-- `docs/trade-statements.md`: suppliers' monthly statements to roofing companies.
+- `docs/trade-statements.md`: suppliers' monthly statements to roofing companies, and the monthly Sage export.
 - `docs/recruitment.md`: roofing careers. People apply once at /careers and roofing companies reach them from the Network feed.
 - `docs/network-feed.md`: the Network feed. Supplier deals (saving credited on the monthly statement), trade news, Useful, Report and take-downs.

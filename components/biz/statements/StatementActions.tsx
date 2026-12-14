@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { Result } from "@/lib/act";
 import {
   addAdjustment, chaseStatement, deleteDraft, makeStatements, markStatementPaid, markStatementUnpaid, rejectPaidClaim,
-  savePaymentSettings, sayStatementPaid, sendAllDrafts, sendStatement,
+  saveSageSettings, savePaymentSettings, sayStatementPaid, sendAllDrafts, sendStatement,
 } from "@/lib/biz/statement-actions";
 import { btnDanger, btnGhost, btnPrimary, field, input, label } from "@/components/ui";
 
@@ -149,5 +149,39 @@ export function SayPaid({ id }: { id: string }) {
       <button type="button" className={btnGhost} onClick={() => window.print()}>Print / PDF</button>
       {status}
     </div>
+  );
+}
+
+/** Supplier manager: the codes Sage uses — nominal codes, and each roofing company's account reference. */
+export function SageCodes({ sales, bank, rows }: { sales: string; bank: string; rows: { id: string; name: string; ref: string; saved: boolean }[] }) {
+  const { run, pending, status } = useRun();
+  const [codes, setCodes] = useState({ sales, bank });
+  const [refs, setRefs] = useState<Record<string, string>>(() => Object.fromEntries(rows.map((r) => [r.id, r.ref])));
+  const unsaved = rows.filter((r) => !r.saved).length;
+  const clean = (s: string) => s.toUpperCase().replace(/\s+/g, "").slice(0, 8);
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(() => saveSageSettings({ ...codes, refs }), "Saved. Every download uses these codes from now on."); }}>
+      <div className="grid grid-cols-2 gap-2">
+        <div><label className={label} htmlFor="sg-sales">Sales nominal code</label><input id="sg-sales" className={input} inputMode="numeric" value={codes.sales} onChange={(e) => setCodes({ ...codes, sales: e.target.value.replace(/\D/g, "").slice(0, 8) })} /></div>
+        <div><label className={label} htmlFor="sg-bank">Bank nominal code</label><input id="sg-bank" className={input} inputMode="numeric" value={codes.bank} onChange={(e) => setCodes({ ...codes, bank: e.target.value.replace(/\D/g, "").slice(0, 8) })} /></div>
+      </div>
+      <p className="text-xs text-mute">Sage&apos;s usual codes are 4000 for sales and 1200 for the bank. Use your own if your accountant set different ones up.</p>
+      {rows.length > 0 && (
+        <fieldset className="min-w-0 space-y-2 border-t border-edge pt-3">
+          <legend className="text-sm font-semibold">Account reference in Sage</legend>
+          <p className="text-xs text-mute">If a company already has an account in your Sage, type its reference here so its statements land on that account.{unsaved ? (unsaved === rows.length ? " These are our suggestions until you save." : ` ${unsaved} ${unsaved === 1 ? "is" : "are"} still our suggestion until you save.`) : ""}</p>
+          <ul className="divide-y divide-edge">
+            {rows.map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 py-1.5">
+                <label htmlFor={`sg-${r.id}`} className="min-w-0 flex-1 truncate text-sm">{r.name}{!r.saved && <span className="ml-1.5 text-xs text-mute">(suggested)</span>}</label>
+                <input id={`sg-${r.id}`} className={field("w-32 shrink-0 font-mono uppercase")} value={refs[r.id] ?? ""} onChange={(e) => setRefs({ ...refs, [r.id]: clean(e.target.value) })} autoComplete="off" spellCheck={false} />
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
+      <button type="submit" className={btnPrimary} disabled={pending}>Save codes</button>
+      {status}
+    </form>
   );
 }

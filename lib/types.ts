@@ -15,6 +15,14 @@ export type Org = {
   bank?: BankDetails; // shown on invoices and trade statements so customers can pay by transfer
   terms?: number; // supplier: days a roofing company has to pay a monthly trade statement (default 30)
   statementsDone?: string; // supplier: last month (YYYY-MM) the daily run made draft statements for, so it only does it once
+  sage?: SageSettings; // supplier: codes for the Sage export (lib/biz/sage.ts)
+};
+
+/** Supplier: the codes its Sage accounts use, so statements and payments import straight in (lib/biz/sage.ts). */
+export type SageSettings = {
+  sales?: string; // nominal code statements are posted to (Sage default 4000, Sales)
+  bank?: string; // nominal code payments go into (Sage default 1200, Bank current account)
+  refs?: Record<string, string>; // roofing company id → its customer account reference in Sage (up to 8 letters / numbers)
 };
 
 /** Where customers send a bank transfer. Kept on the company and printed on its invoices and statements. */

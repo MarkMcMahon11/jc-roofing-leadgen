@@ -274,7 +274,7 @@ export function csvCell(v: string | number | undefined): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 export const csv = (rows: (string | number | undefined)[][]) => rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
-const ukDate = (isoOrYmd: string) => { const [y, m, d] = isoOrYmd.length > 10 ? ymd(Date.parse(isoOrYmd)).split("-") : isoOrYmd.split("-"); return `${d}/${m}/${y}`; };
+export const ukDate = (isoOrYmd: string) => { const [y, m, d] = isoOrYmd.length > 10 ? ymd(Date.parse(isoOrYmd)).split("-") : isoOrYmd.split("-"); return `${d}/${m}/${y}`; };
 
 const XERO_TAX: Record<Invoice["vat"], string> = { standard: "20% (VAT on Income)", reverse_charge: "Domestic Reverse Charge @ 20% (VAT on Income)", none: "No VAT" };
 const QB_TAX: Record<Invoice["vat"], string> = { standard: "20.0% S", reverse_charge: "20.0% RC CIS", none: "No VAT" };

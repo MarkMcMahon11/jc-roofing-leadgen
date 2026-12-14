@@ -6,6 +6,8 @@ import {
   STATEMENT_PAY_METHODS, statementTotal,
 } from "./statements";
 import type { Db, Org, User } from "../types";
+import { companyName } from "./common";
+import { SAGE_DEFAULTS, SAGE_NOMINAL, SAGE_REF, sageCustomers } from "./sage";
 
 const ID = z.string().min(1).max(40);
 
@@ -163,5 +165,40 @@ export async function savePaymentSettings(input: z.input<typeof Settings>): Prom
     const digits = v.sortCode.replace(/\D/g, "");
     o.bank = filled ? { name: v.bankName, sortCode: `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4, 6)}`, account: v.account } : undefined;
     if (org.kind === "supplier" && v.terms !== undefined) o.terms = v.terms;
+  });
+}
+
+// ---------------- Sage codes (supplier) ----------------
+
+const SageInput = z.object({
+  sales: z.string().trim().max(8),
+  bank: z.string().trim().max(8),
+  refs: z.record(z.string().max(40), z.string().trim().max(8)).refine((r) => Object.keys(r).length <= 500, "Too many companies."),
+});
+/** The codes Healeys' Sage uses: sales and bank nominal codes, and each roofing company's account reference. */
+export async function saveSageSettings(input: z.input<typeof SageInput>): Promise<Result> {
+  const p = SageInput.safeParse(input);
+  if (!p.success) return fail("Codes are up to 8 letters or numbers.");
+  const v = p.data;
+  const sales = v.sales || SAGE_DEFAULTS.sales, bank = v.bank || SAGE_DEFAULTS.bank;
+  if (!SAGE_NOMINAL.test(sales) || !SAGE_NOMINAL.test(bank)) return fail("Nominal codes are numbers, like 4000 or 1200.");
+  if (sales === bank) return fail("Sales and bank need different nominal codes.");
+  return act((db, { user, org }) => {
+    supplierManager(user, org);
+    const o = db.orgs.find((x) => x.id === org.id)!;
+    const trading = new Map(sageCustomers(db, org.id).map((c) => [c.id, c]));
+    const refs: Record<string, string> = {};
+    const seen = new Map<string, string>();
+    for (const [id, raw] of Object.entries(v.refs)) {
+      const c = trading.get(id);
+      if (!c) continue; // not one of this supplier's customers: ignore
+      const ref = raw.toUpperCase();
+      if (!ref) continue; // left empty: the app's suggestion is used
+      if (!SAGE_REF.test(ref)) no(`${companyName(c)}: account references are up to 8 letters or numbers, like JCROOF01.`);
+      if (seen.has(ref)) no(`${ref} is used for both ${seen.get(ref)} and ${companyName(c)}. Each company needs its own.`);
+      seen.set(ref, companyName(c));
+      refs[id] = ref;
+    }
+    o.sage = { sales, bank, refs };
   });
 }
