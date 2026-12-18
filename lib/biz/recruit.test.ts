@@ -24,7 +24,7 @@ function db(applicants: Applicant[] = []): Db {
     vehicles: [], vanServices: [], fines: [], expenses: [], outsideSuppliers: [], outsideOrders: [], statements: [], applicants, posts: [], customers: [], jobs: [], products: [], orders: [],
     orgs: [
       { id: "s1", kind: "supplier", name: "Healeys Roofing Supplies", short: "Healeys", town: "Dumfries", phone: "", color: "#000" },
-      { id: "jc", kind: "roofer", name: "JC Roofing", short: "JC", town: "Dumfries", phone: "", color: "#000" },
+      { id: "cairn", kind: "roofer", name: "Cairn Campbell", short: "Cairn Campbell", town: "Dumfries", phone: "", color: "#000" },
       { id: "st", kind: "roofer", name: "Stranraer Roofing (demo)", short: "SR", town: "Stranraer", phone: "", color: "#000" },
       { id: "an", kind: "roofer", name: "Annan Roofing", short: "AR", town: "Annan", phone: "", color: "#000" },
     ],
@@ -62,9 +62,9 @@ describe("the application form", () => {
 describe("who hears about a new application", () => {
   it("tells roofing companies within the distance the applicant will travel, not suppliers or far-off firms", () => {
     const d = db([applicant("a1")]);
-    expect(nearbyRoofers(d, d.applicants[0]).map((o) => o.id).sort()).toEqual(["an", "jc"]); // Annan ~15 miles, Stranraer ~70
+    expect(nearbyRoofers(d, d.applicants[0]).map((o) => o.id).sort()).toEqual(["an", "cairn"]); // Annan ~15 miles, Stranraer ~70
     expect(announce(d, d.applicants[0], iso(NOW))).toBe(2);
-    expect(d.notifications.map((n) => n.orgId).sort()).toEqual(["an", "jc"]);
+    expect(d.notifications.map((n) => n.orgId).sort()).toEqual(["an", "cairn"]);
     expect(d.notifications[0].href).toBe("/r/feed/a1");
     expect(d.notifications[0].text).toContain("Ryan M.");
     expect(d.notifications[0].text).not.toContain("Murray");
@@ -77,13 +77,13 @@ describe("the network feed", () => {
       applicant("a1", { createdAt: iso(NOW - 2 * DAY) }),
       applicant("a2", { name: "Callum Bell", phone: "07700900103", role: "labourer", town: "Annan", createdAt: iso(NOW - DAY) }),
       applicant("a3", { name: "Old Timer", phone: "07700900109", expiresAt: iso(NOW - 1) }),
-      applicant("a4", { name: "Not Wanted", phone: "07700900108", createdAt: iso(NOW - 3 * DAY), picks: { jc: { stage: "not_now", at: iso(NOW), by: "Jamie" } } }),
+      applicant("a4", { name: "Not Wanted", phone: "07700900108", createdAt: iso(NOW - 3 * DAY), picks: { cairn: { stage: "not_now", at: iso(NOW), by: "Jamie" } } }),
     ]);
-    const feed = feedFor(d, org(d, "jc"), NOW);
+    const feed = feedFor(d, org(d, "cairn"), NOW);
     expect(feed.map((i) => i.a.id)).toEqual(["a2", "a1"]);
     expect(feed[0].kind === "applicant" && feed[0].isNew).toBe(true);
-    expect(feedFor(d, org(d, "jc"), NOW, { role: "labourer" }).map((i) => i.a.id)).toEqual(["a2"]);
-    expect(feedFor(d, org(d, "jc"), NOW, { shortlist: true })).toEqual([]); // "not for us" isn't a shortlist
+    expect(feedFor(d, org(d, "cairn"), NOW, { role: "labourer" }).map((i) => i.a.id)).toEqual(["a2"]);
+    expect(feedFor(d, org(d, "cairn"), NOW, { shortlist: true })).toEqual([]); // "not for us" isn't a shortlist
     expect(feedFor(d, org(d, "st"), NOW).map((i) => i.a.id)).toEqual(["a2", "a1", "a4"]); // another company still sees a4
     expect(feedFor(d, org(d, "st"), NOW, { near: true })).toEqual([]); // Stranraer is too far for both
     expect(isLive(d.applicants[2], NOW)).toBe(false);
@@ -92,13 +92,13 @@ describe("the network feed", () => {
 
   it("a company's shortlist and stage are its own", () => {
     const d = db([applicant("a1")]);
-    setStage(d, d.applicants[0], org(d, "jc"), "shortlist", "Jamie", iso(NOW), "Good on the phone");
-    expect(feedFor(d, org(d, "jc"), NOW, { shortlist: true }).length).toBe(1);
+    setStage(d, d.applicants[0], org(d, "cairn"), "shortlist", "Jamie", iso(NOW), "Good on the phone");
+    expect(feedFor(d, org(d, "cairn"), NOW, { shortlist: true }).length).toBe(1);
     expect(feedFor(d, org(d, "an"), NOW, { shortlist: true }).length).toBe(0);
-    setStage(d, d.applicants[0], org(d, "jc"), "interview", "Jamie", iso(NOW));
-    expect(d.applicants[0].picks.jc).toMatchObject({ stage: "interview", note: "Good on the phone" }); // note kept
-    setStage(d, d.applicants[0], org(d, "jc"), null, "Jamie", iso(NOW));
-    expect(d.applicants[0].picks.jc).toBeUndefined();
+    setStage(d, d.applicants[0], org(d, "cairn"), "interview", "Jamie", iso(NOW));
+    expect(d.applicants[0].picks.cairn).toMatchObject({ stage: "interview", note: "Good on the phone" }); // note kept
+    setStage(d, d.applicants[0], org(d, "cairn"), null, "Jamie", iso(NOW));
+    expect(d.applicants[0].picks.cairn).toBeUndefined();
   });
 });
 
@@ -106,14 +106,14 @@ describe("messaging someone on the feed", () => {
   it("any roofing company can write first; the applicant can only answer; suppliers can't", () => {
     const d = db([applicant("a1")]);
     const me = applicantParty("a1");
-    expect(allowed(d, orgParty("jc"), me)).toBe(true);
+    expect(allowed(d, orgParty("cairn"), me)).toBe(true);
     expect(allowed(d, orgParty("s1"), me)).toBe(false);
-    expect(allowed(d, me, orgParty("jc"))).toBe(false); // nobody has written yet
-    convo(d, "a1", "jc");
-    expect(allowed(d, me, orgParty("jc"))).toBe(true);
+    expect(allowed(d, me, orgParty("cairn"))).toBe(false); // nobody has written yet
+    convo(d, "a1", "cairn");
+    expect(allowed(d, me, orgParty("cairn"))).toBe(true);
     expect(allowed(d, me, orgParty("an"))).toBe(false);
     d.applicants[0].status = "paused";
-    expect(allowed(d, orgParty("jc"), me)).toBe(true); // already talking: can carry on
+    expect(allowed(d, orgParty("cairn"), me)).toBe(true); // already talking: can carry on
     expect(allowed(d, orgParty("an"), me)).toBe(false); // hidden: no new companies
   });
 });
@@ -122,14 +122,14 @@ describe("hiring", () => {
   it("takes them off the feed, texts them, tells the other interested companies, and shows as network news", () => {
     const d = db([applicant("a1")]);
     convo(d, "a1", "an");
-    setStage(d, d.applicants[0], org(d, "jc"), "shortlist", "Jamie", iso(NOW - DAY));
-    expect(interestedIn(d, d.applicants[0]).sort()).toEqual(["an", "jc"]);
-    setStage(d, d.applicants[0], org(d, "jc"), "hired", "Jamie", iso(NOW));
+    setStage(d, d.applicants[0], org(d, "cairn"), "shortlist", "Jamie", iso(NOW - DAY));
+    expect(interestedIn(d, d.applicants[0]).sort()).toEqual(["an", "cairn"]);
+    setStage(d, d.applicants[0], org(d, "cairn"), "hired", "Jamie", iso(NOW));
     const a = d.applicants[0];
-    expect(a).toMatchObject({ status: "hired", hiredBy: "jc" });
+    expect(a).toMatchObject({ status: "hired", hiredBy: "cairn" });
     expect(d.messages.some((m) => m.to === "07700900101" && m.body.includes("Congratulations"))).toBe(true);
-    expect(d.notifications.filter((n) => n.orgId === "an").map((n) => n.text)).toEqual(["Ryan M. has found work with JC Roofing and is off the feed."]);
-    expect(d.notifications.some((n) => n.orgId === "jc")).toBe(false);
+    expect(d.notifications.filter((n) => n.orgId === "an").map((n) => n.text)).toEqual(["Ryan M. has found work with Cairn Campbell and is off the feed."]);
+    expect(d.notifications.some((n) => n.orgId === "cairn")).toBe(false);
     const news = feedFor(d, org(d, "st"), NOW);
     expect(news.map((i) => i.kind)).toEqual(["hired"]);
     expect(feedFor(d, org(d, "st"), NOW + 31 * DAY)).toEqual([]); // news fades after 30 days
@@ -150,7 +150,7 @@ describe("the daily run", () => {
       applicant("a2", { name: "Gone Away", phone: "07700900107", status: "paused", updatedAt: iso(NOW - 181 * DAY) }),
       applicant("a3", { name: "Still Here", phone: "07700900106", status: "paused", updatedAt: iso(NOW - 10 * DAY) }),
     ]);
-    convo(d, "a2", "jc");
+    convo(d, "a2", "cairn");
     expect(automateRecruit(d, NOW)).toEqual({ expired: 1, deleted: 1 });
     expect(d.applicants.map((a) => [a.id, a.status])).toEqual([["a1", "paused"], ["a3", "paused"]]);
     expect(d.conversations).toEqual([]);
@@ -167,7 +167,7 @@ describe("demo data", () => {
     expect(live.length).toBe(5);
     expect(d.applicants.every((a) => /^07700900\d{3}$/.test(a.phone))).toBe(true); // Ofcom's drama range
     expect(d.applicants.some((a) => a.status === "hired")).toBe(true);
-    expect(feedFor(d, org(d, "jc"), NOW, { shortlist: true }).length).toBeGreaterThanOrEqual(2);
+    expect(feedFor(d, org(d, "cairn"), NOW, { shortlist: true }).length).toBeGreaterThanOrEqual(2);
     expect(d.conversations.length).toBeGreaterThanOrEqual(1);
   });
 });

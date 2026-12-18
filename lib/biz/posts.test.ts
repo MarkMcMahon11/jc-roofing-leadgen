@@ -23,7 +23,7 @@ function db(orders: Order[] = [], posts: Post[] = []): Db {
     orgs: [
       { id: "s1", kind: "supplier", name: "Healeys Roofing Supplies", short: "Healeys", town: "Dumfries", phone: "", color: "#000" },
       { id: "s2", kind: "supplier", name: "Nithside Roofing Supplies (demo)", short: "Nithside", town: "Dumfries", phone: "", color: "#000" },
-      { id: "r1", kind: "roofer", name: "JC Roofing", short: "JC", town: "Dumfries", phone: "", color: "#000" },
+      { id: "r1", kind: "roofer", name: "Cairn Campbell", short: "Cairn Campbell", town: "Dumfries", phone: "", color: "#000" },
       { id: "r2", kind: "roofer", name: "Annan Roofing", short: "AR", town: "Annan", phone: "", color: "#000" },
       { id: "p", kind: "platform", name: "D&G Roof Network", short: "D&G Roof Network", town: "Dumfries", phone: "", color: "#000" },
     ],

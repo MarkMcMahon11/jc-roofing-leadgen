@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Imports send a spreadsheet or a (shrunk) photo to a server action. Vercel caps request bodies at ~4.5 MB anyway.
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // The demo roofer was JC Roofing until 18 Dec 2026, now Cairn Campbell: old quote-page links still work
+  async redirects() {
+    return [{ source: "/quote/jc", destination: "/quote/cairn", permanent: false }];
+  },
   async headers() {
     return [
       {

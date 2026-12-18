@@ -93,7 +93,7 @@ export function DeliverForm({ id, facts, items }: HandoverProps) {
         submit={(v) => deliverSigned(id, v)}
         config={{
           title: "Sign for delivery", intro: "Hand the phone to the person receiving it.", facts, items,
-          nameLabel: "Who's receiving it?", rolePlaceholder: "e.g. Site foreman, JC Roofing",
+          nameLabel: "Who's receiving it?", rolePlaceholder: "e.g. Site foreman, Cairn Campbell",
           unsigned: { label: "Nobody there to sign?", reasonLabel: "Where did you leave it, and why no signature?", reasonPlaceholder: "e.g. Nobody on site — left on pallets at the side of the house", needsPhoto: true },
           submitLabel: "Confirm delivery", done: "✓ Delivered and signed for — the roofer, crew and your manager have been told.",
         }}
@@ -110,7 +110,7 @@ export function CollectForm({ id, facts, items }: HandoverProps) {
       submit={(v) => collectSigned(id, v)}
       config={{
         title: "Sign for collection", intro: "Hand the screen to the person collecting.", facts, items,
-        nameLabel: "Who's collecting?", rolePlaceholder: "e.g. Driver, JC Roofing",
+        nameLabel: "Who's collecting?", rolePlaceholder: "e.g. Driver, Cairn Campbell",
         submitLabel: "Confirm collection", done: "✓ Collected and signed for — the roofer has been told.",
       }}
     />

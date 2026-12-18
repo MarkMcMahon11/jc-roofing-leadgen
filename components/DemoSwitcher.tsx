@@ -3,16 +3,16 @@ import { openCompany, openCustomer, switchDemo } from "@/lib/actions";
 import { currentDemo, DEMO_IDS, DEMO_LABEL } from "@/lib/demo";
 import { DemoChip } from "./DemoChip";
 
-// Demo 1 is just Healeys, JC Roofing and their customer; Demo 2 is the whole network with the system owner.
+// Demo 1 is just Healeys, Cairn Campbell and their customer; Demo 2 is the whole network with the system owner.
 const JUMPS = {
   "1": [
     { id: "healeys", label: "Healeys · supplier" },
-    { id: "jc", label: "JC Roofing · roofer" },
+    { id: "cairn", label: "Cairn Campbell · roofer" },
   ],
   "2": [
     { id: "rooflink", label: "System owner" },
     { id: "healeys", label: "Healeys · supplier" },
-    { id: "jc", label: "JC Roofing · roofer" },
+    { id: "cairn", label: "Cairn Campbell · roofer" },
   ],
 } as const;
 

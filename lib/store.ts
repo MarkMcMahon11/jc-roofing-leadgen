@@ -7,12 +7,15 @@ import { topUpDemoShifts } from "./biz/demo-shifts";
 import { applyDemoPhones, applyRealTeams, ensureStaff } from "./biz/staff";
 import { applyDemoSignoffs } from "./records";
 
-/** Brand colours of the real companies on the network. */
-const BRANDS: Record<string, { color: string; accent?: string }> = { healeys: { color: "#1d4fa0", accent: "#d42027" }, jc: { color: "#b11017" } };
+/** Brand colours of the real companies on the network (Cairn Campbell: blue and white). */
+const BRANDS: Record<string, { color: string; accent?: string }> = { healeys: { color: "#1d4fa0", accent: "#d42027" }, cairn: { color: CAIRN_BLUE } };
+/** public/brands/cairn-campbell.png is 1456 × 400. */
+const CAIRN_LOGO_ASPECT = 1456 / 400;
 import { demoMode } from "./session";
+import { renamedFromJc } from "./rename-jc";
 import { currentDemo, type DemoId } from "./demo";
 import type { Db } from "./types";
-import { seedDb } from "./seed";
+import { CAIRN_BLUE, seedDb } from "./seed";
 import { defaultQuotePage } from "./quotepage";
 import { seedFleet } from "./biz/fleet";
 import { seedOutside } from "./biz/outside";
@@ -28,7 +31,7 @@ import { seedPosts } from "./biz/posts";
  * A missing document is created from the demo seed.
  *
  * There is one document per demo (see lib/demo.ts): "rooflink" is the full network (Demo 2, and the only document
- * when DEMO_MODE=off), "rooflink-demo1" is Healeys + JC Roofing + one customer (Demo 1). Each request uses the demo
+ * when DEMO_MODE=off), "rooflink-demo1" is Healeys + Cairn Campbell + one customer (Demo 1). Each request uses the demo
  * picked on the main page.
  */
 const DEMO_HOST = !!process.env.VERCEL;
@@ -50,7 +53,8 @@ const isDb = (v: unknown): v is Db => {
 
 /** Documents saved before a feature existed get its empty lists, so old data keeps working. */
 const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations", "loginCodes", "reminderTicks", "vehicles", "vanServices", "fines", "expenses", "outsideSuppliers", "outsideOrders", "statements", "applicants", "posts"] as const;
-function withDefaults(d: Db): Db {
+function withDefaults(saved: Db): Db {
+  const d = demoMode() ? renamedFromJc(saved) : saved;
   for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];
   // Real companies' brand colours (Healeys: blue with a touch of red) — fixes data saved with the old colours
   for (const o of d.orgs ?? []) { const b = BRANDS[o.id]; if (b && (o.color !== b.color || o.accent !== b.accent)) Object.assign(o, b); }
@@ -60,15 +64,14 @@ function withDefaults(d: Db): Db {
   if (demoMode() && !d.staffNamed) { ensureStaff(d); d.staffNamed = true; }
   // Demo only: real companies show their own people (Healeys: Chris, Josh, Leroy, Rab), also in data saved before that
   if (demoMode()) { applyRealTeams(d); applyDemoPhones(d); applyDemoSignoffs(d); } // + sample signed records for the Records library
-  // Demo only: JC Roofing's own logo and instant-quote page (brought over from their website), switched on once
-  const jc = demoMode() ? d.orgs?.find((o) => o.id === "jc") : undefined;
-  if (jc && !jc.logo) jc.logo = { src: "/brands/jc-roofing.png", aspect: 512 / 198, plate: "light", scale: 1, updatedAt: "2026-12-10T09:00:00.000Z", by: "JC Roofing" };
-  if (jc && !jc.quotePage) jc.quotePage = defaultQuotePage(true);
-  if (jc && !jc.phone) jc.phone = "07808 528293"; // JC's public number from their website, for the quote page's call buttons
-  // Demo only, once: JC's sample vans, garage visits, fines and running costs (made-up plates; dates relative to today)
-  if (jc && !d.fleetSeeded) { seedFleet(d, jc.id, Date.now()); d.fleetSeeded = true; }
-  if (jc && jc.crewDayTexts === undefined) jc.crewDayTexts = true; // morning texts to the crew (queued only — the demo never sends)
-  if (jc && !d.outsideSeeded) { seedOutside(d, jc.id, Date.now()); d.outsideSeeded = true; } // + a local merchant that isn't on the network
+  // Demo only: Cairn Campbell's logo (blue and white) and instant-quote page, switched on once
+  const cairn = demoMode() ? d.orgs?.find((o) => o.id === "cairn") : undefined;
+  if (cairn && !cairn.logo) cairn.logo = { src: "/brands/cairn-campbell.png", aspect: CAIRN_LOGO_ASPECT, plate: "light", scale: 1, updatedAt: "2026-12-18T09:00:00.000Z", by: "Cairn Campbell" };
+  if (cairn && !cairn.quotePage) cairn.quotePage = defaultQuotePage(true);
+  // Demo only, once: Cairn's sample vans, garage visits, fines and running costs (made-up plates; dates relative to today)
+  if (cairn && !d.fleetSeeded) { seedFleet(d, cairn.id, Date.now()); d.fleetSeeded = true; }
+  if (cairn && cairn.crewDayTexts === undefined) cairn.crewDayTexts = true; // morning texts to the crew (queued only — the demo never sends)
+  if (cairn && !d.outsideSeeded) { seedOutside(d, cairn.id, Date.now()); d.outsideSeeded = true; } // + a local merchant that isn't on the network
   // Demo only, once: suppliers' last two months of trade statements (from the sample order history), for data saved before them
   if (demoMode() && !d.statementsSeeded) { if (!d.statements.length) seedStatements(d, Date.now()); d.statementsSeeded = true; }
   // Demo only, once: people looking for roofing work on the network feed, and a hire as news

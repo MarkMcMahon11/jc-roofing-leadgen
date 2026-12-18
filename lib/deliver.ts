@@ -1,5 +1,5 @@
 import "server-only";
-// Sends the queued automatic messages for real (brought over from the JC Roofing app): texts through Twilio, emails
+// Sends the queued automatic messages for real (brought over from the original roofer app): texts through Twilio, emails
 // through Resend. Only for a real company — never in the open demo, where anyone can type any number — and only with
 // the provider keys set. Everything else stays "queued" in Sent automatically, exactly as before.
 import { after } from "next/server";
@@ -28,7 +28,7 @@ export function toE164(p: string): string | null {
   return /^\+447\d{9}$/.test(n) ? n : null; // mobiles only: landlines can't take texts
 }
 
-/** "JC Roofing via D&G Roof Network <hello@…>" from RESEND_FROM ("Name <address>" or a bare address). */
+/** "Cairn Campbell via D&G Roof Network <hello@…>" from RESEND_FROM ("Name <address>" or a bare address). */
 export function fromHeader(orgName: string, from: string) {
   const addr = from.match(/<([^>]+)>/)?.[1] ?? from;
   const name = orgName.replace(/ \(demo\)$/, "").replace(/["<>\r\n]/g, "").trim();

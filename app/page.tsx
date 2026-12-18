@@ -52,19 +52,19 @@ function RestartButton({ demo }: { demo: DemoId }) {
 /** Demo 1: Healeys, one roofing company and one of their customers. */
 function DemoOne({ db }: { db: Db }) {
   const healeys = db.orgs.find((o) => o.id === "healeys");
-  const jc = db.orgs.find((o) => o.id === "jc");
+  const cairn = db.orgs.find((o) => o.id === "cairn");
   const customer = db.homeowners.find((h) => h.id === "h_1");
   const first = customer?.name.split(" ")[0] ?? "The customer";
   const cards: { key: string; action: () => Promise<void>; color: string; role: string; name: string; place: string; text: string; cta: string }[] = [];
   if (healeys) cards.push({ key: "s", action: openCompany.bind(null, healeys.id), color: healeys.color, role: "Supplier", name: healeys.name, place: healeys.town,
-    text: "Orders from JC Roofing coming in, the pick list, deliveries to site with proof, yard stock and reorders from the manufacturers.", cta: `Open ${healeys.short}` });
-  if (jc) cards.push({ key: "r", action: openCompany.bind(null, jc.id), color: jc.color, role: "Roofing company", name: jc.name, place: jc.town,
-    text: `${first}'s quote request, jobs, ordering materials from Healeys, deliveries to site, crew and money.`, cta: `Open ${jc.short}` });
+    text: "Orders from Cairn Campbell coming in, the pick list, deliveries to site with proof, yard stock and reorders from the manufacturers.", cta: `Open ${healeys.short}` });
+  if (cairn) cards.push({ key: "r", action: openCompany.bind(null, cairn.id), color: cairn.color, role: "Roofing company", name: cairn.name, place: cairn.town,
+    text: `${first}'s quote request, jobs, ordering materials from Healeys, deliveries to site, crew and money.`, cta: `Open ${cairn.short}` });
   if (customer) cards.push({ key: "c", action: openCustomer, color: "var(--color-brand-dark)", role: "Customer", name: customer.name.replace(/\s*\(demo\)$/, ""), place: `${customer.address}, ${customer.town}`,
-    text: "Asked JC Roofing for a quote to re-slate the roof. Sees the quote, chooses the materials and follows the job and the delivery.", cta: `Open ${first}'s view` });
+    text: "Asked Cairn Campbell for a quote to re-slate the roof. Sees the quote, chooses the materials and follows the job and the delivery.", cta: `Open ${first}'s view` });
   const steps: [string, string][] = [
-    ["Customer", `${first} asks JC Roofing for a quote to re-slate the roof`],
-    ["JC Roofing", "Sends the quote, wins the job and orders the slates straight into Healeys' system"],
+    ["Customer", `${first} asks Cairn Campbell for a quote to re-slate the roof`],
+    ["Cairn Campbell", "Sends the quote, wins the job and orders the slates straight into Healeys' system"],
     ["Healeys", "The yard picks the order and the driver delivers it to site, with who signed for it"],
     ["Customer", "Sees the materials arrive and the job move along, without phoning anyone"],
   ];
@@ -101,14 +101,14 @@ function DemoOne({ db }: { db: Db }) {
           </form>
         ))}
       </div>
-      {jc?.quotePage?.on && (
-        <Link href={`/quote/${jc.id}`} className="clear-glass clear-glass-hover group mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-5 py-4 text-ink">
+      {cairn?.quotePage?.on && (
+        <Link href={`/quote/${cairn.id}`} className="clear-glass clear-glass-hover group mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-5 py-4 text-ink">
           <span className="min-w-0 flex-1 basis-64">
-            <span className="block text-xs font-semibold uppercase tracking-wider text-mute">New customer · {jc.short}&apos;s website</span>
+            <span className="block text-xs font-semibold uppercase tracking-wider text-mute">New customer · {cairn.short}&apos;s website</span>
             <span className="mt-0.5 block font-semibold">Get a roof price in 2 minutes and book a free inspection</span>
-            <span className="block text-sm text-mute">JC Roofing&apos;s instant-quote page, now part of the OS: the lead lands in JC&apos;s Enquiries and becomes a job.</span>
+            <span className="block text-sm text-mute">Cairn Campbell&apos;s instant-quote page, now part of the OS: the lead lands in Cairn&apos;s Enquiries and becomes a job.</span>
           </span>
-          <span className="font-semibold text-brand group-hover:underline">Open {jc.short}&apos;s quote page →</span>
+          <span className="font-semibold text-brand group-hover:underline">Open {cairn.short}&apos;s quote page →</span>
         </Link>
       )}
       <CareersLink looking={feedStats(db, clock()).looking} />
@@ -175,7 +175,7 @@ function DemoTwo({ db }: { db: Db }) {
           </div>
           <div className="px-5 py-4">
             <p className="text-sm text-mute">Roofers: find materials across every supplier, order for each job, track deliveries, check them in, see spend.</p>
-            <p className="mt-3 font-semibold text-roof group-hover:underline dark:text-[#f87171]">See roofing companies →</p>
+            <p className="mt-3 font-semibold text-roof group-hover:underline dark:text-[#8ab8e6]">See roofing companies →</p>
           </div>
         </Link>
       </div>

@@ -25,7 +25,7 @@ describe("homeowner material choices", () => {
   it("splits an order across suppliers when none has enough", () => {
     const o = (supplierId: string, left: number, trusted: boolean, miles: number) => ({ supplierId, name: supplierId, short: supplierId, color: "#000", town: "", price: 1, left, onOrder: 0, miles, trusted, unit: "x" });
     const offers = new Map([["A", [o("near", 30, false, 2), o("far", 50, false, 20)]]]);
-    const d = draftOrders([{ sku: "A", name: "A", unit: "x", needed: 70, delivered: 0, coming: 0, short: 70 }], offers, db.orgs.find((x) => x.id === "jc")!);
+    const d = draftOrders([{ sku: "A", name: "A", unit: "x", needed: 70, delivered: 0, coming: 0, short: 70 }], offers, db.orgs.find((x) => x.id === "cairn")!);
     const total = d.flatMap((x) => x.lines).reduce((t, l) => t + l.qty, 0);
     expect(total).toBe(70);
     expect(d.length).toBe(2);

@@ -30,7 +30,7 @@ For a supplier that keeps its books in **Sage 50 Accounts** (the version install
 - **One line per statement, for the whole statement.** VAT is 20% (tax code T1), so the balance in Sage matches the app to the penny. Payments use tax code T9. The statement number (like ST-1004) is the reference on both, so allocating is easy.
 - **Codes:**
   - Sales goes to nominal 4000 and the bank to 1200 (Sage's own defaults) unless you set your own.
-  - Each roofing company gets an **account reference** of up to 8 letters or numbers. The app suggests one from the name (JC Roofing → JCROOFIN).
+  - Each roofing company gets an **account reference** of up to 8 letters or numbers. The app suggests one from the name (Cairn Campbell → CAIRNCAM).
   - If a company already has an account in your Sage, type its reference in, then **Save codes**. Two companies can't share one.
 - **Customer list:** a second download with every roofing company that trades with you (reference, name, town, contact, phone), for Sage's *Customer records* import. Use it for companies not yet in Sage.
 - **Importing:**

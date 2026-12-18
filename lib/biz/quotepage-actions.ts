@@ -1,5 +1,5 @@
 "use server";
-// A roofer's own instant-quote page (/quote/<roofer id>), brought over from the JC Roofing app. The customer gets a
+// A roofer's own instant-quote page (/quote/<roofer id>), brought over from the original roofer app. The customer gets a
 // price from that roofer's own prices, the lead lands straight in the roofer's Enquiries (sent to them only, never to
 // other roofers), and the customer can book a free inspection into the roofer's diary themselves.
 import { cookies, headers } from "next/headers";

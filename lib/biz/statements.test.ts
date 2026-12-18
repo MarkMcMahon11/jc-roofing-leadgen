@@ -23,7 +23,7 @@ function db(orders: Order[]): Db {
     vehicles: [], vanServices: [], fines: [], expenses: [], outsideSuppliers: [], outsideOrders: [], statements: [], applicants: [], posts: [], customers: [], jobs: [],
     orgs: [
       { id: "s1", kind: "supplier", name: "Healeys Roofing Supplies", short: "Healeys", town: "Dumfries", phone: "01387 000000", color: "#000", terms: 30 },
-      { id: "r1", kind: "roofer", name: "JC Roofing", short: "JC", town: "Dumfries", phone: "07000 000001", color: "#000" },
+      { id: "r1", kind: "roofer", name: "Cairn Campbell", short: "Cairn Campbell", town: "Dumfries", phone: "07000 000001", color: "#000" },
       { id: "r2", kind: "roofer", name: "Solway Roofing (demo)", short: "SR", town: "Annan", phone: "", color: "#000" },
     ],
     users: [{ id: "u1", orgId: "r1", name: "Jamie", role: "owner", phone: "+447000000002" }, { id: "u2", orgId: "s1", name: "Chris", role: "manager" }],

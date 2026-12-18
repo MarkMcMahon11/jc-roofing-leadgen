@@ -58,7 +58,7 @@ describe("emergency call-out reminders", () => {
   const crew = db.users.find((u) => u.orgId === roofer.id && u.role === "crew") ?? db.users.find((u) => u.orgId === roofer.id)!;
   const visit = new Date(now - 60 * 60_000).toISOString();
   db.serviceRequests.push({ id: "sr-e", token: "e", homeownerId: "h", kind: "emergency", jobType: "repair", town: "Dumfries", address: "1 A St", description: "", createdAt: new Date(now - 2 * 3_600_000).toISOString(), status: "accepted", offers: [{ rooferId: roofer.id, status: "accepted", jobId: "j-e", visitAt: visit }], timeline: [] });
-  db.jobs.push({ id: "j-e", rooferId: roofer.id, customerId: "c", ref: "JC-999", title: "Roof repair", type: "repair", status: "booked", address: "1 A St", town: "Dumfries", quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: visit, photos: [], requestId: "sr-e", notes: "" });
+  db.jobs.push({ id: "j-e", rooferId: roofer.id, customerId: "c", ref: "CC-999", title: "Roof repair", type: "repair", status: "booked", address: "1 A St", town: "Dumfries", quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: visit, photos: [], requestId: "sr-e", notes: "" });
   const keys = () => tasksFor(db, crew, roofer).filter((t) => t.key.endsWith("|j-e")).map((t) => t.key.split("|")[0]);
 
   it("asks the crew to tap arrived 30 min after the expected time, then to mark it made safe within 4 hours", () => {
@@ -80,13 +80,13 @@ describe("emergency call-out reminders", () => {
 describe("crew named on an emergency get it, the owner only if they don't act", () => {
   const now = Date.parse("2026-10-17T14:00:00Z");
   const db = seedDb(now);
-  const roofer = db.orgs.find((o) => o.id === "jc")!;
-  const crewUser = db.users.find((u) => u.orgId === "jc" && u.role === "crew")!;
-  crewUser.workerId ??= db.workers.find((w) => w.rooferId === "jc")!.id;
-  const owner = db.users.find((u) => u.orgId === "jc" && u.role === "owner")!;
+  const roofer = db.orgs.find((o) => o.id === "cairn")!;
+  const crewUser = db.users.find((u) => u.orgId === "cairn" && u.role === "crew")!;
+  crewUser.workerId ??= db.workers.find((w) => w.rooferId === "cairn")!.id;
+  const owner = db.users.find((u) => u.orgId === "cairn" && u.role === "owner")!;
   const visit = new Date(now - 10 * 60_000).toISOString();
-  db.serviceRequests.push({ id: "sr-c", token: "c", homeownerId: "h", kind: "emergency", jobType: "repair", town: "Dumfries", address: "1 A St", description: "", createdAt: visit, status: "accepted", offers: [{ rooferId: "jc", status: "accepted", jobId: "j-c", visitAt: visit }], timeline: [] });
-  db.jobs.push({ id: "j-c", rooferId: "jc", customerId: "c", ref: "JC-998", title: "Roof repair", type: "repair", status: "booked", address: "1 A St", town: "Dumfries", quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [crewUser.workerId!], createdAt: visit, photos: [], notes: "" });
+  db.serviceRequests.push({ id: "sr-c", token: "c", homeownerId: "h", kind: "emergency", jobType: "repair", town: "Dumfries", address: "1 A St", description: "", createdAt: visit, status: "accepted", offers: [{ rooferId: "cairn", status: "accepted", jobId: "j-c", visitAt: visit }], timeline: [] });
+  db.jobs.push({ id: "j-c", rooferId: "cairn", customerId: "c", ref: "CC-998", title: "Roof repair", type: "repair", status: "booked", address: "1 A St", town: "Dumfries", quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [crewUser.workerId!], createdAt: visit, photos: [], notes: "" });
   it("squad leader gets 'arrived' on time; the owner gets it as an escalation an hour later", () => {
     const c = tasksFor(db, crewUser, roofer).find((t) => t.key === "arrive|j-c")!;
     const o = tasksFor(db, owner, roofer).find((t) => t.key === "arrive|j-c")!;

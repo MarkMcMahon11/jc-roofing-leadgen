@@ -3,6 +3,7 @@ import "server-only";
 // customer, with a quoted job in their Jobs list. Shared by the marketplace and the quote page.
 import { nextId, no } from "../act";
 import { jobTypeLabel } from "./marketplace";
+import { jobPrefix } from "../format";
 import type { Customer, Db, Job, Org, RequestOffer, ServiceRequest } from "../types";
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
@@ -16,7 +17,7 @@ export function openJob(db: Db, req: ServiceRequest, offer: RequestOffer, org: O
   db.customers.push(c);
   const n = Math.max(300, ...db.jobs.filter((j) => j.rooferId === org.id).map((j) => Number(j.ref.match(/-(\d+)$/)?.[1] ?? 0))) + 1;
   const job: Job = {
-    id: nextId(db, "j"), rooferId: org.id, customerId: c.id, ref: `${org.id.slice(0, 3).toUpperCase()}-${n}`, title: jobTypeLabel(req.jobType), type: req.jobType,
+    id: nextId(db, "j"), rooferId: org.id, customerId: c.id, ref: `${jobPrefix(org)}-${n}`, title: jobTypeLabel(req.jobType), type: req.jobType,
     requestId: req.id, status: "quoted", address: req.address, town: req.town, quoteValue: 0, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: now, photos: [],
     notes: `${req.kind === "emergency" ? "EMERGENCY — " : ""}${req.source === "page" ? "From your quote page" : "From Find a verified roofer"}: ${req.description}${price(req)}`.slice(0, 2000),
     log: [{ at: now, by, text: logText }],

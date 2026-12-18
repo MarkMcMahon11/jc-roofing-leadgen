@@ -34,7 +34,7 @@ shown. The feed shows "Ryan M."; the full name shows when a company opens the ap
 - Sending a message moves them to "Contacted" and texts them. Replies land on the profile and in **Messages**, so
   anyone in the office can pick it up.
 - Marking someone **Hired** takes them off the feed, texts them congratulations, and tells the other companies that
-  were talking to them. The feed shows it as network news for 30 days ("Kyle J. has started work with JC Roofing").
+  were talking to them. The feed shows it as network news for 30 days ("Kyle J. has started work with Cairn Campbell").
 
 ## Rules that keep it clean
 
@@ -59,7 +59,7 @@ outbox). Real texts need the same switches as invoice reminders: Twilio and Rese
 ## Demo data
 
 Both demos have five sample people looking for work (Ryan, Sophie, Callum, Aidan and Darren) and one hire shown as
-network news (Kyle). In Demo 1, JC Roofing has shortlisted Ryan and is at interview stage with Aidan, with a short
+network news (Kyle). In Demo 1, Cairn Campbell has shortlisted Ryan and is at interview stage with Aidan, with a short
 conversation. The phone numbers are from Ofcom's range kept for TV and film (07700 900xxx), so they never reach anyone.
 
 ## Ideas for later (not built)

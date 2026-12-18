@@ -4,11 +4,11 @@ import { COMPACT_ROOFER, seedDb, SUPPLIER_ID } from "./seed";
 
 const NOW = Date.parse("2026-11-13T12:00:00Z");
 
-describe("Demo 1 seed (Healeys, JC Roofing and one customer)", () => {
+describe("Demo 1 seed (Healeys, Cairn Campbell and one customer)", () => {
   const db = seedDb(NOW, { compact: true });
 
-  it("has only Healeys, JC Roofing and the system owner", () => {
-    expect(db.orgs.map((o) => o.id).sort()).toEqual(["healeys", "jc", "rooflink"]);
+  it("has only Healeys, Cairn Campbell and the system owner", () => {
+    expect(db.orgs.map((o) => o.id).sort()).toEqual(["cairn", "healeys", "rooflink"]);
     const ids = new Set(db.orgs.map((o) => o.id));
     expect(db.users.every((u) => ids.has(u.orgId))).toBe(true);
   });
@@ -35,7 +35,7 @@ describe("Demo 1 seed (Healeys, JC Roofing and one customer)", () => {
     expect(db.purchaseOrders.some((p) => p.auto && p.status === "draft")).toBe(true);
   });
 
-  it("has one customer, whose quote request goes to JC Roofing only", () => {
+  it("has one customer, whose quote request goes to Cairn Campbell only", () => {
     expect(db.homeowners.map((h) => h.id)).toEqual(["h_1"]);
     expect(db.serviceRequests).toHaveLength(1);
     expect(db.serviceRequests[0]).toMatchObject({ homeownerId: "h_1", kind: "quote", status: "open" });

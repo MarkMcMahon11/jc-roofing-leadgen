@@ -172,7 +172,7 @@ export function OrderBuilder({ jobs, initialJob, catalog: single, catalogs, offe
                 </select>
               </div>
             )}
-            <div><label className={label} htmlFor="jr">Job reference</label><input id="jr" className={input} value={f.jobRef} onChange={(e) => setF({ ...f, jobRef: e.target.value })} placeholder="e.g. JC-514 Smith re-slate" /></div>
+            <div><label className={label} htmlFor="jr">Job reference</label><input id="jr" className={input} value={f.jobRef} onChange={(e) => setF({ ...f, jobRef: e.target.value })} placeholder="e.g. CC-514 Smith re-slate" /></div>
             <div className="flex gap-2" role="radiogroup" aria-label="Delivery or collect">
               {(["delivery", "collect"] as const).map((x) => (
                 <button key={x} role="radio" aria-checked={f.fulfilment === x} className={`${f.fulfilment === x ? btnPrimary : btnGhost} flex-1`} onClick={() => setF({ ...f, fulfilment: x })}>{x === "delivery" ? "Deliver to site" : "Collect from yard"}</button>

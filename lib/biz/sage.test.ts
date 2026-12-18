@@ -15,8 +15,8 @@ function db(statements: Statement[], sage?: Org["sage"]): { d: Db; sup: Org } {
   const d = {
     orgs: [
       sup,
-      { id: "r1", kind: "roofer", name: "JC Roofing", short: "JC", town: "Dumfries", phone: "07000 000001", color: "#000" },
-      { id: "r2", kind: "roofer", name: "JC Roofing & Building", short: "JCB", town: "Lockerbie", phone: "07000 000002", color: "#000" },
+      { id: "r1", kind: "roofer", name: "Cairn Campbell", short: "Cairn Campbell", town: "Dumfries", phone: "07000 000001", color: "#000" },
+      { id: "r2", kind: "roofer", name: "Cairn Campbell & Building", short: "CCB", town: "Lockerbie", phone: "07000 000002", color: "#000" },
       { id: "r3", kind: "roofer", name: "Solway Roofing (demo)", short: "SR", town: "Annan", phone: "", color: "#000" },
       { id: "r4", kind: "roofer", name: "Never Traded Ltd", short: "NT", town: "Castle Douglas", phone: "", color: "#000" },
     ],
@@ -29,7 +29,7 @@ function db(statements: Statement[], sage?: Org["sage"]): { d: Db; sup: Org } {
 
 describe("Sage account references", () => {
   it("guesses one from the name, up to 8 capitals", () => {
-    expect(suggestRef("JC Roofing")).toBe("JCROOFIN");
+    expect(suggestRef("Cairn Campbell")).toBe("CAIRNCAM");
     expect(suggestRef("Solway Roofing (demo)")).toBe("SOLWAYRO");
     expect(suggestRef("A1")).toBe("A1");
     expect(suggestRef("—")).toBe("CUSTOMER");
@@ -39,12 +39,12 @@ describe("Sage account references", () => {
     const { d, sup } = db([st("1", "r1", {}), st("2", "r2", {})]);
     const refs = sageRefs(d, sup);
     expect([...refs.keys()].sort()).toEqual(["r1", "r2", "r3"]); // r3 has an order; r4 nothing
-    expect(refs.get("r1")).toEqual({ ref: "JCROOFIN", saved: false });
-    expect(refs.get("r2")).toEqual({ ref: "JCROOFI2", saved: false }); // same first 8 letters: numbered, not a clash
-    const saved = db([st("1", "r1", {}), st("2", "r2", {})], { refs: { r2: "JCROOFIN" } });
+    expect(refs.get("r1")).toEqual({ ref: "CAIRNCAM", saved: false });
+    expect(refs.get("r2")).toEqual({ ref: "CAIRNCA2", saved: false }); // same first 8 letters: numbered, not a clash
+    const saved = db([st("1", "r1", {}), st("2", "r2", {})], { refs: { r2: "CAIRNCAM" } });
     const again = sageRefs(saved.d, saved.sup);
-    expect(again.get("r2")).toEqual({ ref: "JCROOFIN", saved: true });
-    expect(again.get("r1")?.ref).toBe("JCROOFI2"); // the guess steps around the saved one
+    expect(again.get("r2")).toEqual({ ref: "CAIRNCAM", saved: true });
+    expect(again.get("r1")?.ref).toBe("CAIRNCA2"); // the guess steps around the saved one
   });
 });
 
@@ -72,17 +72,17 @@ describe("Sage 50 audit-trail file", () => {
     const lines = sageAuditCsv(d, sup, "2026-11").trim().split("\r\n");
     expect(lines[0]).toBe("Type,Account Reference,Nominal A/C Ref,Department Code,Date,Reference,Details,Net Amount,Tax Code,Tax Amount");
     expect(lines.slice(1)).toEqual([
-      "SI,JCROOFIN,4010,,01/11/2026,ST-1,Trade statement October 2026,900.00,T1,180.00",
-      "SC,JCROOFIN,4010,,01/11/2026,ST-3,Trade statement October 2026,200.00,T1,40.00",
+      "SI,CAIRNCAM,4010,,01/11/2026,ST-1,Trade statement October 2026,900.00,T1,180.00",
+      "SC,CAIRNCAM,4010,,01/11/2026,ST-3,Trade statement October 2026,200.00,T1,40.00",
       "SI,SOLWAY01,4010,,30/11/2026,ST-2,Trade statement October 2026,1000.00,T1,200.00",
       "SA,SOLWAY01,1210,,03/11/2026,ST-5,Payment for ST-5 by Cheque,1200.00,T9,0.00",
-      "SA,JCROOFIN,1210,,20/11/2026,ST-1,Payment for ST-1 by Bank transfer,1080.00,T9,0.00",
+      "SA,CAIRNCAM,1210,,20/11/2026,ST-1,Payment for ST-1 by Bank transfer,1080.00,T9,0.00",
     ]);
   });
 
   it("uses Sage's usual codes until the supplier sets its own, and is just headings for an empty month", () => {
     const { d, sup } = db(month);
-    expect(sageAuditCsv(d, sup, "2026-12")).toContain("SI,JCROOFIN,4000,,01/12/2026,ST-6");
+    expect(sageAuditCsv(d, sup, "2026-12")).toContain("SI,CAIRNCAM,4000,,01/12/2026,ST-6");
     expect(sageAuditCsv(d, sup, "2026-08").trim().split("\r\n")).toHaveLength(1);
   });
 });
@@ -92,7 +92,7 @@ describe("Sage customer list", () => {
     const { d, sup } = db([st("1", "r1", {})]);
     expect(sageCustomersCsv(d, sup).trim().split("\r\n")).toEqual([
       "Account Reference,Account Name,Street1,Street2,Town,County,Post Code,Contact Name,Telephone",
-      "JCROOFIN,JC Roofing,,,Dumfries,,,Jamie,07000 000001",
+      "CAIRNCAM,Cairn Campbell,,,Dumfries,,,Jamie,07000 000001",
       "SOLWAYRO,Solway Roofing,,,Annan,,,,",
     ]);
   });

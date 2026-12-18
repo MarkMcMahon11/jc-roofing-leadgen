@@ -1,4 +1,4 @@
-// A roofer's own instant-quote page (/quote/<roofer id>), brought over from the JC Roofing app: the customer answers a
+// A roofer's own instant-quote page (/quote/<roofer id>), brought over from the original roofer app: the customer answers a
 // few questions, sees a price range straight away from the roofer's own prices, and books a free inspection.
 // Pure: safe for the browser and the server. The server works the price out again itself — never trusts the browser's.
 import type { JobType, PageEstimate, QuoteMaterial, QuotePage, QuotePrices } from "./types";
@@ -51,7 +51,7 @@ export const PRICE_FIELDS: { key: keyof QuotePrices; label: string; unit: string
   { key: "solarPerKw", label: "Solar panels", unit: "/kW" },
 ];
 
-/** JC Roofing's prices — the starting point for any roofer who switches their page on (they change them after). */
+/** Starting prices for any roofer who switches their page on (they change them after). */
 export const DEFAULT_MATERIALS: QuoteMaterial[] = [
   { id: "natural-slate", label: "Natural slate", blurb: "Traditional look, lasts 100+ years", colours: ["Blue-grey", "Charcoal", "Heather"], ratePerM2: 165, kind: "slate" },
   { id: "welsh-slate", label: "Welsh slate", blurb: "Premium heritage look", colours: ["Blue-grey", "Purple", "Green"], ratePerM2: 210, kind: "slate" },
@@ -72,7 +72,7 @@ export type PageQuoteInput = {
   material?: string; colour?: string; repairIssue?: string; flatSize?: string; gutterWork?: string; chimneys?: string; chimneyScope?: string; solarSize?: string; notes?: string;
 };
 
-// ---- Pricing (JC Roofing's rules) ----
+// ---- Pricing (the roofer's own prices, worked out by these rules) ----
 const niceRound = (n: number) => (n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100);
 const GUTTER_M: Record<PropertyType, number> = { tenement: 18, semi: 22, detached: 38, bungalow: 32 };
 const CLEAN_FACTOR: Record<PropertyType, number> = { tenement: 0.9, semi: 1, detached: 1.4, bungalow: 1.2 };

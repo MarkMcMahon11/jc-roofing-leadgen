@@ -10,7 +10,7 @@ import { ShareLink } from "@/components/biz/ShareLink";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Quote page" };
 
-/** Owner/office: the roofer's own instant-quote page (brought over from the JC Roofing website) — settings and results. */
+/** Owner/office: the roofer's own instant-quote page (brought over from the original roofer website) — settings and results. */
 export default async function QuotePageSettings() {
   const { db, org } = await requireMe("roofer", ["owner", "office"]);
   const p = pageOf(org);

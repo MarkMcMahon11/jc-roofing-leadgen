@@ -113,11 +113,11 @@ export function applyRealTeams(db: Db) {
 
 /**
  * Demo only: mobiles for signing in by text code, from Ofcom's range for TV and drama (07700 900xxx), which never
- * reaches a real phone. Healeys' and JC Roofing's people, so the sign-in can be shown in either demo.
+ * reaches a real phone. Healeys' and Cairn Campbell's people, so the sign-in can be shown in either demo.
  */
 export const DEMO_PHONES: Record<string, string> = {
   "h-manager": "+447700900101", "h-counter": "+447700900102", "h-yard": "+447700900103", "h-driver": "+447700900104",
-  "jc-owner": "+447700900201", "jc-office": "+447700900202", "jc-crew": "+447700900203",
+  "cairn-owner": "+447700900201", "cairn-office": "+447700900202", "cairn-crew": "+447700900203",
 };
 /** Give the demo people above their number when they don't have one (never a number someone else already uses). */
 export function applyDemoPhones(db: Db) {

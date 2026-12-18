@@ -20,7 +20,7 @@ export default async function Login() {
     ? db.users.filter((u) => u.phone && demoNumbers.has(u.phone)).flatMap((u) => {
         const org = db.orgs.find((o) => o.id === u.orgId);
         if (!org) return [];
-        const generic = u.name.startsWith(org.short); // e.g. "JC Roofing owner": show the company, then the role
+        const generic = u.name.startsWith(org.short); // e.g. "Cairn Campbell owner": show the company, then the role
         return [{ name: generic ? org.short : u.name, detail: generic ? ROLE_LABEL[u.role] : `${ROLE_LABEL[u.role]} · ${org.short}`, phone: ukDisplay(u.phone!) }];
       })
     : [];

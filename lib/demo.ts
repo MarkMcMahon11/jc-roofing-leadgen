@@ -4,7 +4,7 @@ import { demoMode } from "./session";
 
 /**
  * Two demos side by side, each with its own data document, switched on the main page:
- *  1 — Healeys, one roofing company (JC Roofing) and one of their customers: the whole chain and nothing else.
+ *  1 — Healeys, one roofing company (Cairn Campbell) and one of their customers: the whole chain and nothing else.
  *  2 — the full D&G network: 5 suppliers, 20 roofing companies, homeowners and the system owner.
  * With DEMO_MODE=off there is no switch: everything reads and writes the one real document (the Demo 2 one).
  */

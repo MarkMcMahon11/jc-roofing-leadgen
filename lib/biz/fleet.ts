@@ -1,4 +1,4 @@
-// Vans, servicing, fines, driving licences and running costs — brought over from the JC Roofing app and joined up with
+// Vans, servicing, fines, driving licences and running costs — brought over from the original roofer app and joined up with
 // the network: the usual driver is a crew member, deadlines feed the "Waiting on you" list and notifications, and
 // running costs feed Profit. Pure (no server calls), so it is easy to test.
 import type { Db, Expense, ExpenseCategory, Fine, FineStatus, ServiceType, Vehicle, VehicleStatus, Worker } from "../types";
@@ -104,7 +104,7 @@ export function costsBetween(db: Db, rooferId: string, from: string, to: string)
 }
 export const vanCosts = (db: Db, vehicleId: string, since: string) => db.expenses.filter((e) => e.vehicleId === vehicleId && e.date >= since).reduce((s, e) => s + e.amount, 0);
 
-// ---- Demo only: JC Roofing's sample vans (made-up plates, prices and dates, relative to today) ----
+// ---- Demo only: Cairn Campbell's sample vans (made-up plates, prices and dates, relative to today) ----
 export function seedFleet(db: Db, rooferId: string, now: number) {
   const T = ymd(now);
   const d = (n: number) => plusDays(T, n);
@@ -114,33 +114,33 @@ export function seedFleet(db: Db, rooferId: string, now: number) {
   crew.forEach((w, i) => { w.drives = i !== 4; if (w.drives) w.licence = { expires: d([420, 25, 800, 1200, 600, 900][i % 6]), points: [0, 3, 0, 6, 0, 9][i % 6], checkedAt: d(i === 2 ? -200 : -40) }; });
   const ins = d(160);
   const vans: Vehicle[] = [
-    { id: "v_jc1", rooferId, reg: "SN70 XKR", make: "Ford", model: "Transit Custom", year: 2020, kind: "Van", fuel: "Diesel", status: "in_use", mileage: 61240, nextServiceMiles: 65000, nextServiceDate: d(40), docs: { mot: d(120), tax: d(200), insurance: ins, breakdown: d(75) }, driverId: drv(0), createdAt: at },
-    { id: "v_jc2", rooferId, reg: "SH19 JCP", make: "Mercedes-Benz", model: "Sprinter pick-up", year: 2019, kind: "Pickup", fuel: "Diesel", status: "in_use", mileage: 88410, nextServiceMiles: 90000, nextServiceDate: d(15), docs: { mot: d(12), tax: d(100), insurance: ins, breakdown: d(75) }, driverId: drv(2), notes: "Hoist thorough examination (LOLER) due with the next service.", createdAt: at },
-    { id: "v_jc3", rooferId, reg: "SK22 TRV", make: "Vauxhall", model: "Vivaro", year: 2022, kind: "Van", fuel: "Diesel", status: "in_use", mileage: 28900, nextServiceMiles: 30000, nextServiceDate: d(70), docs: { mot: d(400), tax: d(250), insurance: ins, breakdown: d(75) }, driverId: drv(1), createdAt: at },
-    { id: "v_jc4", rooferId, reg: "SV68 LDG", make: "Vauxhall", model: "Vivaro", year: 2018, kind: "Van", fuel: "Diesel", status: "in_garage", mileage: 76300, nextServiceMiles: 75000, nextServiceDate: d(-20), docs: { mot: d(50), tax: d(20), insurance: ins, breakdown: d(75) }, driverId: drv(3), createdAt: at },
+    { id: "v_cc1", rooferId, reg: "SN70 XKR", make: "Ford", model: "Transit Custom", year: 2020, kind: "Van", fuel: "Diesel", status: "in_use", mileage: 61240, nextServiceMiles: 65000, nextServiceDate: d(40), docs: { mot: d(120), tax: d(200), insurance: ins, breakdown: d(75) }, driverId: drv(0), createdAt: at },
+    { id: "v_cc2", rooferId, reg: "SH19 CMP", make: "Mercedes-Benz", model: "Sprinter pick-up", year: 2019, kind: "Pickup", fuel: "Diesel", status: "in_use", mileage: 88410, nextServiceMiles: 90000, nextServiceDate: d(15), docs: { mot: d(12), tax: d(100), insurance: ins, breakdown: d(75) }, driverId: drv(2), notes: "Hoist thorough examination (LOLER) due with the next service.", createdAt: at },
+    { id: "v_cc3", rooferId, reg: "SK22 TRV", make: "Vauxhall", model: "Vivaro", year: 2022, kind: "Van", fuel: "Diesel", status: "in_use", mileage: 28900, nextServiceMiles: 30000, nextServiceDate: d(70), docs: { mot: d(400), tax: d(250), insurance: ins, breakdown: d(75) }, driverId: drv(1), createdAt: at },
+    { id: "v_cc4", rooferId, reg: "SV68 LDG", make: "Vauxhall", model: "Vivaro", year: 2018, kind: "Van", fuel: "Diesel", status: "in_garage", mileage: 76300, nextServiceMiles: 75000, nextServiceDate: d(-20), docs: { mot: d(50), tax: d(20), insurance: ins, breakdown: d(75) }, driverId: drv(3), createdAt: at },
   ];
   db.vehicles.push(...vans);
-  const ex = (id: string, date: string, category: ExpenseCategory, amount: number, description: string, vehicleId?: string, auto?: Expense["auto"]): Expense => ({ id, rooferId, date, category, amount, description, vehicleId, by: "JC Roofing", at, ...(auto ? { auto } : {}) });
+  const ex = (id: string, date: string, category: ExpenseCategory, amount: number, description: string, vehicleId?: string, auto?: Expense["auto"]): Expense => ({ id, rooferId, date, category, amount, description, vehicleId, by: "Cairn Campbell", at, ...(auto ? { auto } : {}) });
   const svc = (id: string, vehicleId: string, type: ServiceType, description: string, garage: string, day: number, status: "booked" | "in" | "done", cost: number, mileage: number) => {
     db.vanServices.push({ id, rooferId, vehicleId, type, description, garage, date: d(day), status, cost, mileage, ...(status === "done" ? { doneAt: d(day), expenseId: `x_${id}` } : {}) });
     if (status === "done") db.expenses.push(ex(`x_${id}`, d(day), type === "mot" ? "mot" : type === "tyres" ? "tyres" : "repairs", cost, `${SERVICE_TYPE[type]}: ${description}`, vehicleId, "service"));
   };
-  svc("vs_jc1", "v_jc1", "service", "Full service and oil change", "Dumfries Van Centre", -62, "done", 285, 56200);
-  svc("vs_jc2", "v_jc3", "tyres", "Two new rear tyres", "Kwik Tyres Dumfries", -45, "done", 420, 24500);
-  svc("vs_jc3", "v_jc2", "bodywork", "Tailgate and side rail repair", "Galloway Truck & Van", -31, "done", 220, 85900);
-  svc("vs_jc4", "v_jc4", "repair", "Front brake discs and pads", "Galloway Truck & Van", -3, "in", 540, 76300);
-  svc("vs_jc5", "v_jc2", "mot", "MOT test", "Dumfries Van Centre", 9, "booked", 55, 88900);
-  svc("vs_jc6", "v_jc1", "service", "Service (65,000 miles)", "Dumfries Van Centre", 30, "booked", 295, 64500);
+  svc("vs_cc1", "v_cc1", "service", "Full service and oil change", "Dumfries Van Centre", -62, "done", 285, 56200);
+  svc("vs_cc2", "v_cc3", "tyres", "Two new rear tyres", "Kwik Tyres Dumfries", -45, "done", 420, 24500);
+  svc("vs_cc3", "v_cc2", "bodywork", "Tailgate and side rail repair", "Galloway Truck & Van", -31, "done", 220, 85900);
+  svc("vs_cc4", "v_cc4", "repair", "Front brake discs and pads", "Galloway Truck & Van", -3, "in", 540, 76300);
+  svc("vs_cc5", "v_cc2", "mot", "MOT test", "Dumfries Van Centre", 9, "booked", 55, 88900);
+  svc("vs_cc6", "v_cc1", "service", "Service (65,000 miles)", "Dumfries Van Centre", 30, "booked", 295, 64500);
   const fine = (id: string, vehicleId: string, workerId: string | undefined, day: number, ref: string, type: Fine["type"], description: string, location: string, points: number, amount: number, status: FineStatus, reduced = true): Fine =>
     ({ id, rooferId, vehicleId, ...(workerId ? { workerId } : {}), date: d(day), ref, type, description, location, points, amount, nameBy: d(day + 28), ...(reduced ? { discountBy: d(day + 14) } : {}), status, ...(status === "named" && points ? { pointsAdded: true } : {}) });
   db.fines.push(
-    fine("f_jc1", "v_jc2", drv(2), -12, "DG24881920", "parking", "Parked on double yellow lines", "Church Crescent, Dumfries", 0, 70, "to_name"),
-    fine("f_jc2", "v_jc1", drv(0), -20, "SP-554021", "speeding", "40 mph in a 30 limit (fixed penalty)", "A75 near Annan", 3, 100, "named", false),
-    fine("f_jc3", "v_jc3", undefined, -24, "GCC-30993317", "bus_lane", "Drove in a bus lane during its hours", "Hope Street, Glasgow", 0, 60, "to_name"),
-    fine("f_jc4", "v_jc3", undefined, -70, "DG24773305", "parking", "Parking beyond paid time", "Buccleuch Street, Dumfries", 0, 50, "paid"),
+    fine("f_cc1", "v_cc2", drv(2), -12, "DG24881920", "parking", "Parked on double yellow lines", "Church Crescent, Dumfries", 0, 70, "to_name"),
+    fine("f_cc2", "v_cc1", drv(0), -20, "SP-554021", "speeding", "40 mph in a 30 limit (fixed penalty)", "A75 near Annan", 3, 100, "named", false),
+    fine("f_cc3", "v_cc3", undefined, -24, "GCC-30993317", "bus_lane", "Drove in a bus lane during its hours", "Hope Street, Glasgow", 0, 60, "to_name"),
+    fine("f_cc4", "v_cc3", undefined, -70, "DG24773305", "parking", "Parking beyond paid time", "Buccleuch Street, Dumfries", 0, 50, "paid"),
   );
-  db.expenses.push(ex("x_f_jc4", d(-60), "fines", 50, "Fine DG24773305 (SK22 TRV)", "v_jc3", "fine"));
-  db.fines.find((f) => f.id === "f_jc4")!.expenseId = "x_f_jc4";
+  db.expenses.push(ex("x_f_cc4", d(-60), "fines", 50, "Fine DG24773305 (SK22 TRV)", "v_cc3", "fine"));
+  db.fines.find((f) => f.id === "f_cc4")!.expenseId = "x_f_cc4";
   // A few months of the everyday running costs
   for (let m = 0; m < 3; m++) {
     const base = -m * 30;

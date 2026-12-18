@@ -12,6 +12,8 @@ export const gbp = (n: number) => (n >= 1000 ? GBP0 : GBP2).format(n);
 export const num = (n: number) => NUM.format(n);
 /** Calendar date in the UK (not the server's own timezone). */
 export const ymd = (t: number | Date = Date.now()) => YMD.format(new Date(t));
+/** A roofer's job-reference prefix: its own code ("CC" → CC-512), else the first letters of its id ("SOL-…"). */
+export const jobPrefix = (o: { id: string; code?: string }) => o.code ?? o.id.slice(0, 3).toUpperCase();
 
 export function ago(iso: string, now = Date.now()) {
   const m = Math.round((now - Date.parse(iso)) / 60000);

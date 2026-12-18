@@ -6,7 +6,7 @@ import { automateSafety, daysBetween, expiry, hireCost, hireDays, hireIdle, rams
 const NOW = Date.parse("2026-10-08T12:00:00Z");
 const DAY = 86_400_000;
 const job = (over: Partial<Job> = {}): Job => ({
-  id: "jx", rooferId: "jc", customerId: "c", ref: "T-1", title: "t", type: "reslate", status: "in_progress", address: "1 Main St", town: "Dumfries",
+  id: "jx", rooferId: "cairn", customerId: "c", ref: "T-1", title: "t", type: "reslate", status: "in_progress", address: "1 Main St", town: "Dumfries",
   quoteValue: 1, labourDaysQuoted: 1, days: 1, crewIds: [], createdAt: "2026-10-01T00:00:00Z", photos: [], notes: "", ...over,
 });
 
@@ -52,7 +52,7 @@ describe("expiry windows", () => {
 describe("plant hire", () => {
   it("costs days on hire × rate and flags idle hire on finished jobs", () => {
     const db = seedDb(NOW);
-    const h: Hire = { id: "hx", rooferId: "jc", item: "Tower", company: "P", onHire: "2026-10-01", dailyRate: 40 };
+    const h: Hire = { id: "hx", rooferId: "cairn", item: "Tower", company: "P", onHire: "2026-10-01", dailyRate: 40 };
     expect(hireDays(h, NOW)).toBe(8); // still on hire: today counts
     expect(hireCost(h, NOW)).toBe(320);
     expect(hireCost({ ...h, onHire: "2026-10-08" }, NOW)).toBe(40);
@@ -81,7 +81,7 @@ describe("automation", () => {
     expect(automateSafety(db, NOW)).toBe(0);
     expect(db.messages.length).toBe(before + n);
     // a new due date the next week is a new reminder
-    const alerts = safetyAlerts(db, "jc", NOW);
+    const alerts = safetyAlerts(db, "cairn", NOW);
     expect(alerts.length).toBeGreaterThan(0);
     expect(alerts[0].level).toBe("warning");
     expect(alerts.every((a) => a.href.startsWith("/r/"))).toBe(true);

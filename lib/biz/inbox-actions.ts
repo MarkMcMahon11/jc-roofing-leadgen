@@ -45,7 +45,7 @@ function post(db: Db, from: Party, to: Party, by: string, name: string, text: st
   return c.id;
 }
 
-/** Company staff: send to another company or a homeowner (by party key, e.g. "org:jc" or "home:h_1"). */
+/** Company staff: send to another company or a homeowner (by party key, e.g. "org:cairn" or "home:h_1"). */
 export async function sendMessage(toKey: string, text: string): Promise<Result> {
   const to = typeof toKey === "string" ? parseParty(toKey) : null;
   const body = clean(text);

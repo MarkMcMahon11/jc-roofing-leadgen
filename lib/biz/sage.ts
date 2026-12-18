@@ -20,7 +20,7 @@ export const SAGE_CUSTOMER_HEAD = ["Account Reference", "Account Name", "Street1
 
 export const sageCodes = (sup: Pick<Org, "sage">) => ({ sales: sup.sage?.sales || SAGE_DEFAULTS.sales, bank: sup.sage?.bank || SAGE_DEFAULTS.bank });
 
-/** A first guess at an account reference from the company name: "JC Roofing" → "JCROOFIN". */
+/** A first guess at an account reference from the company name: "Cairn Campbell" → "CAIRNCAM". */
 export function suggestRef(name: string): string {
   const s = name.replace(/ \(demo\)$/, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   return (s || "CUSTOMER").slice(0, 8);
@@ -36,7 +36,7 @@ export function sageCustomers(db: Db, supplierId: string): Org[] {
 
 /**
  * Each roofing company's Sage account reference: the one the supplier saved, else a guess from its name that doesn't
- * clash with any other (JCROOFIN, then JCROOFI2, JCROOFI3…). `saved` says which are the supplier's own.
+ * clash with any other (CAIRNCAM, then CAIRNCA2, CAIRNCA3…). `saved` says which are the supplier's own.
  */
 export function sageRefs(db: Db, sup: Org): Map<string, { ref: string; saved: boolean }> {
   const saved = sup.sage?.refs ?? {};

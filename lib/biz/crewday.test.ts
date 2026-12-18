@@ -10,8 +10,8 @@ describe("morning texts", () => {
     const db = seedDb(NOW);
     const before = db.messages.length;
     expect(automateCrewDay(db, NOW)).toBe(0);
-    const jc = db.orgs.find((o) => o.id === "jc")!;
-    jc.crewDayTexts = true;
+    const cairn = db.orgs.find((o) => o.id === "cairn")!;
+    cairn.crewDayTexts = true;
     const n = automateCrewDay(db, NOW);
     expect(n).toBeGreaterThan(1);
     expect(automateCrewDay(db, NOW)).toBe(0); // second run the same day: nothing new
@@ -21,16 +21,16 @@ describe("morning texts", () => {
   });
   it("lists today's job with its day number, and tomorrow's new start", () => {
     const db = seedDb(NOW);
-    const jc = db.orgs.find((o) => o.id === "jc")!;
+    const cairn = db.orgs.find((o) => o.id === "cairn")!;
     const today = ymd(NOW);
-    const job = db.jobs.find((j) => j.rooferId === "jc" && j.status === "in_progress" && j.crewIds.length && j.days > 1)!;
+    const job = db.jobs.find((j) => j.rooferId === "cairn" && j.status === "in_progress" && j.crewIds.length && j.days > 1)!;
     job.startDate = ymd(NOW - 86_400_000);
     const w = job.crewIds[0];
-    const l = crewDayLines(db, jc, w, NOW);
+    const l = crewDayLines(db, cairn, w, NOW);
     expect(l.today.some((t) => t.startsWith(job.ref) && t.includes(`(day 2 of ${job.days})`))).toBe(true);
-    const next = db.jobs.find((j) => j.rooferId === "jc" && j.status === "booked")!;
+    const next = db.jobs.find((j) => j.rooferId === "cairn" && j.status === "booked")!;
     next.crewIds = [w]; next.startDate = ymd(NOW + 86_400_000);
-    expect(crewDayLines(db, jc, w, NOW).tomorrow.some((t) => t.startsWith(next.ref))).toBe(true);
+    expect(crewDayLines(db, cairn, w, NOW).tomorrow.some((t) => t.startsWith(next.ref))).toBe(true);
     expect(today).toBe("2026-12-10");
   });
 });

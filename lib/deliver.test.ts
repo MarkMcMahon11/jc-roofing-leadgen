@@ -4,8 +4,8 @@ vi.mock("next/server", () => ({ after: () => {} }));
 import { claimBatch, fromHeader, toE164 } from "./deliver";
 import type { Db, Message } from "./types";
 
-const msg = (id: string, over: Partial<Message> = {}): Message => ({ id, orgId: "jc", at: new Date(Date.parse("2026-12-10T10:00:00Z")).toISOString(), channel: "sms", to: "07700 900123", toName: "Fiona", body: "hi", reason: "test", status: "queued", ...over });
-const db = (messages: Message[]) => ({ messages, orgs: [{ id: "jc", name: "JC Roofing (demo)" }], users: [{ id: "u1", orgId: "jc", role: "owner", name: "Owner", phone: "+447700900999" }] }) as unknown as Db;
+const msg = (id: string, over: Partial<Message> = {}): Message => ({ id, orgId: "cairn", at: new Date(Date.parse("2026-12-10T10:00:00Z")).toISOString(), channel: "sms", to: "07700 900123", toName: "Fiona", body: "hi", reason: "test", status: "queued", ...over });
+const db = (messages: Message[]) => ({ messages, orgs: [{ id: "cairn", name: "Cairn Campbell (demo)" }], users: [{ id: "u1", orgId: "cairn", role: "owner", name: "Owner", phone: "+447700900999" }] }) as unknown as Db;
 const now = Date.parse("2026-12-10T10:05:00Z");
 
 describe("sending texts and emails for real", () => {
@@ -17,7 +17,7 @@ describe("sending texts and emails for real", () => {
     expect(toE164("owner")).toBeNull();
   });
   it("emails say who they're from", () => {
-    expect(fromHeader("JC Roofing (demo)", "D&G Roof Network <hello@dgroof.net>")).toBe("JC Roofing via D&G Roof Network <hello@dgroof.net>");
+    expect(fromHeader("Cairn Campbell (demo)", "D&G Roof Network <hello@dgroof.net>")).toBe("Cairn Campbell via D&G Roof Network <hello@dgroof.net>");
     expect(fromHeader("A \"B\" <C>", "hello@dgroof.net")).toBe("A B C via D&G Roof Network <hello@dgroof.net>");
   });
   it("claims oldest first, once; skips what can't be sent and old backlog", () => {

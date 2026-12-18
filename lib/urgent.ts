@@ -7,7 +7,7 @@ import { awaitingAnswer, jobTypeLabel } from "./biz/marketplace";
 export type Task = {
   key: string;
   href: string;
-  label: string; // "HR-1575 · JC Roofing"
+  label: string; // "HR-1575 · Cairn Campbell"
   next: string; // what to do next, e.g. "Finish picking"
   dueAt?: number; // when it becomes late (ms); a hard alert fires from then on
   late: string; // the alert text once it's late

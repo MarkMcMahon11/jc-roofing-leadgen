@@ -71,7 +71,7 @@ Each company can post up to 10 things a day.
 
 In the demos, the feed starts with a few posts so it isn't empty: two from the network (welcome, and frosty mornings),
 sample deals from the first suppliers (10% off ridge and verge, 8% off membranes and felt, free timber delivery),
-and a "Job done" post from JC Roofing. Company posts carry a **Sample** badge. The deal prices come from the demo
+and a "Job done" post from Cairn Campbell. Company posts carry a **Sample** badge. The deal prices come from the demo
 catalogue, not real Healeys prices.
 
 ## Ideas for later

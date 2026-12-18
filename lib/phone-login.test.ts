@@ -49,12 +49,12 @@ describe("sign in by text code", () => {
     expect(db.loginCodes.map((c) => c.id)).toEqual(["used", "older", "newest", "expired"]); // kept an hour for the limits
   });
 
-  it("demo numbers belong to Healeys' and JC Roofing's people, one number per person", () => {
+  it("demo numbers belong to Healeys' and Cairn Campbell's people, one number per person", () => {
     for (const compact of [true, false]) {
       const db = seedDb(NOW, { compact });
       expect(userByPhone(db, "+447700900101")?.name).toBe("Chris");
       expect(userByPhone(db, "+447700900104")?.name).toBe("Rab");
-      expect(userByPhone(db, "+447700900201")?.id).toBe("jc-owner");
+      expect(userByPhone(db, "+447700900201")?.id).toBe("cairn-owner");
       expect(userByPhone(db, "+447700900999")).toBeUndefined();
       applyDemoPhones(db);
       const phones = db.users.map((u) => u.phone).filter(Boolean);

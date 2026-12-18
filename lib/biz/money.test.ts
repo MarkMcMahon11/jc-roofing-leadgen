@@ -9,7 +9,7 @@ import {
 const NOW = Date.parse("2026-10-08T12:00:00Z");
 const DAY = 86_400_000;
 const fresh = () => seedDb(NOW);
-const inv = (o: Partial<Invoice>): Invoice => ({ id: "x1", rooferId: "jc", jobId: "j", customerId: "c", number: "INV-1", kind: "final", lines: [{ desc: "Work", amount: 1000 }], vat: "standard", issuedAt: "2026-09-01T10:00:00Z", dueAt: "2026-09-15", chases: [], ...o });
+const inv = (o: Partial<Invoice>): Invoice => ({ id: "x1", rooferId: "cairn", jobId: "j", customerId: "c", number: "INV-1", kind: "final", lines: [{ desc: "Work", amount: 1000 }], vat: "standard", issuedAt: "2026-09-01T10:00:00Z", dueAt: "2026-09-15", chases: [], ...o });
 
 describe("VAT maths", () => {
   it("standard adds 20%, reverse charge and none add nothing", () => {
@@ -46,12 +46,12 @@ describe("totals", () => {
       inv({ id: "d", paidAt: "2026-09-02T10:00:00Z" }), // paid last month
       inv({ id: "e", rooferId: "other" }),
     ];
-    const t = moneyTotals(db, "jc", NOW);
+    const t = moneyTotals(db, "cairn", NOW);
     expect(t).toMatchObject({ outstanding: 2200, overdue: 1200, overdueCount: 1, unpaidCount: 2, paidThisMonth: 1200, vatThisQuarter: 200 });
   });
   it("works on the seeded data", () => {
     const db = fresh();
-    const t = moneyTotals(db, "jc", NOW);
+    const t = moneyTotals(db, "cairn", NOW);
     expect(t.outstanding).toBeGreaterThan(0);
     expect(t.outstanding).toBeGreaterThanOrEqual(t.overdue);
   });
@@ -60,7 +60,7 @@ describe("totals", () => {
 describe("raising invoices", () => {
   const setup = () => {
     const db = fresh();
-    const job: Job = { ...db.jobs.find((j) => j.rooferId === "jc")!, id: "jtest", quoteValue: 8000 };
+    const job: Job = { ...db.jobs.find((j) => j.rooferId === "cairn")!, id: "jtest", quoteValue: 8000 };
     db.jobs.push(job);
     return { db, job };
   };
@@ -96,7 +96,7 @@ describe("raising invoices", () => {
 describe("payment chasing", () => {
   const one = (o: Partial<Invoice>) => {
     const db = fresh();
-    const c = db.customers.find((x) => x.rooferId === "jc" && x.phone && x.email)!;
+    const c = db.customers.find((x) => x.rooferId === "cairn" && x.phone && x.email)!;
     db.invoices = [inv({ customerId: c.id, ...o })];
     db.messages = [];
     return db;
@@ -161,15 +161,15 @@ describe("CIS", () => {
   });
   it("labour from timesheets: hours ÷ 8 × day rate, net = gross − deduction", () => {
     const db: Db = fresh();
-    db.workers = [{ id: "w1", rooferId: "jc", name: "Sub One", phone: "", kind: "subcontractor", trade: "Roofer", dayRate: 200, cis: { status: "net20", utr: "1234567890" }, cards: [], active: true },
-      { id: "w2", rooferId: "jc", name: "Employee", phone: "", kind: "employee", trade: "Roofer", dayRate: 150, cards: [], active: true }];
+    db.workers = [{ id: "w1", rooferId: "cairn", name: "Sub One", phone: "", kind: "subcontractor", trade: "Roofer", dayRate: 200, cis: { status: "net20", utr: "1234567890" }, cards: [], active: true },
+      { id: "w2", rooferId: "cairn", name: "Employee", phone: "", kind: "employee", trade: "Roofer", dayRate: 150, cards: [], active: true }];
     db.timesheets = [
-      { id: "t1", rooferId: "jc", workerId: "w1", jobId: "j", date: "2026-09-10", clockIn: "2026-09-10T08:00:00Z", clockOut: "2026-09-10T16:00:00Z" },
-      { id: "t2", rooferId: "jc", workerId: "w1", jobId: "j", date: "2026-09-11", clockIn: "2026-09-11T08:00:00Z", clockOut: "2026-09-11T12:00:00Z" },
-      { id: "t3", rooferId: "jc", workerId: "w1", jobId: "j", date: "2026-10-06", clockIn: "2026-10-06T08:00:00Z", clockOut: "2026-10-06T16:00:00Z" }, // next tax month
-      { id: "t4", rooferId: "jc", workerId: "w2", jobId: "j", date: "2026-09-10", clockIn: "2026-09-10T08:00:00Z", clockOut: "2026-09-10T16:00:00Z" },
+      { id: "t1", rooferId: "cairn", workerId: "w1", jobId: "j", date: "2026-09-10", clockIn: "2026-09-10T08:00:00Z", clockOut: "2026-09-10T16:00:00Z" },
+      { id: "t2", rooferId: "cairn", workerId: "w1", jobId: "j", date: "2026-09-11", clockIn: "2026-09-11T08:00:00Z", clockOut: "2026-09-11T12:00:00Z" },
+      { id: "t3", rooferId: "cairn", workerId: "w1", jobId: "j", date: "2026-10-06", clockIn: "2026-10-06T08:00:00Z", clockOut: "2026-10-06T16:00:00Z" }, // next tax month
+      { id: "t4", rooferId: "cairn", workerId: "w2", jobId: "j", date: "2026-09-10", clockIn: "2026-09-10T08:00:00Z", clockOut: "2026-09-10T16:00:00Z" },
     ];
-    const r = cisMonth(db, "jc", "2026-10");
+    const r = cisMonth(db, "cairn", "2026-10");
     expect(r.rows).toHaveLength(1);
     expect(r.rows[0]).toMatchObject({ hours: 12, gross: 300, deduction: 60, net: 240 });
     expect(r.totals).toEqual({ gross: 300, deduction: 60, net: 240 });
@@ -179,11 +179,11 @@ describe("CIS", () => {
 describe("exports and alerts", () => {
   it("Xero CSV has the import headers and tax types", () => {
     const db = fresh();
-    const x = xeroCsv(db, "jc");
+    const x = xeroCsv(db, "cairn");
     expect(x.split("\r\n")[0]).toBe("*ContactName,EmailAddress,*InvoiceNumber,*InvoiceDate,*DueDate,Description,*Quantity,*UnitAmount,*AccountCode,*TaxType");
     expect(x).toContain("20% (VAT on Income)");
     expect(x).toMatch(/\d{2}\/\d{2}\/\d{4}/);
-    expect(quickbooksCsv(db, "jc").split("\r\n")[0]).toContain("InvoiceNo,Customer");
+    expect(quickbooksCsv(db, "cairn").split("\r\n")[0]).toContain("InvoiceNo,Customer");
   });
   it("CSV cells neutralise formulas and quote commas", () => {
     expect(csvCell("=HYPERLINK()")).toBe("'=HYPERLINK()");
@@ -192,8 +192,8 @@ describe("exports and alerts", () => {
   });
   it("alerts flag overdue invoices", () => {
     const db = fresh();
-    db.invoices.push(inv({ id: "ov", rooferId: "jc" }));
-    const a = moneyAlerts(db, "jc", NOW);
+    db.invoices.push(inv({ id: "ov", rooferId: "cairn" }));
+    const a = moneyAlerts(db, "cairn", NOW);
     expect(a.some((x) => x.level === "warning" && x.href.startsWith("/r/money"))).toBe(true);
   });
 });

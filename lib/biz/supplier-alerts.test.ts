@@ -16,7 +16,7 @@ describe("needs-attention + notifications", () => {
     const first = notifyAlerts(db, NOW + 1000);
     expect(notifyAlerts(db, NOW + 2000)).toBe(0);
     expect(first).toBeGreaterThanOrEqual(0);
-    const money = db.notifications.find((n) => n.orgId === "jc" && n.href.startsWith("/r/money"));
+    const money = db.notifications.find((n) => n.orgId === "cairn" && n.href.startsWith("/r/money"));
     if (money) expect(money.roles).toEqual(["owner"]); // money is the owner's only
     expect(db.notifications.filter((n) => n.orgId === "healeys").every((n) => n.orgId === "healeys")).toBe(true);
   });

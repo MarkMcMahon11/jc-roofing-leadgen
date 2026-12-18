@@ -15,32 +15,32 @@ describe("ordering from suppliers who aren't on the network", () => {
   });
   it("numbers orders with the company's initials", () => {
     const db = fresh();
-    const jc = db.orgs.find((o) => o.id === "jc")!;
-    expect(nextOutsideRef(db, jc)).toBe("JC-0001");
-    expect(nextOutsideRef(db, { ...jc, short: "Burns Roofing" })).toBe("BR-0001");
-    seedOutside(db, "jc", NOW);
-    expect(nextOutsideRef(db, jc)).toMatch(/-0003$/);
+    const cairn = db.orgs.find((o) => o.id === "cairn")!;
+    expect(nextOutsideRef(db, cairn)).toBe("CC-0001");
+    expect(nextOutsideRef(db, { ...cairn, short: "Burns Roofing" })).toBe("BR-0001");
+    seedOutside(db, "cairn", NOW);
+    expect(nextOutsideRef(db, cairn)).toMatch(/-0003$/);
   });
   it("puts the private link, items and date in the text and email", () => {
     const db = fresh();
-    seedOutside(db, "jc", NOW);
-    const jc = db.orgs.find((o) => o.id === "jc")!;
+    seedOutside(db, "cairn", NOW);
+    const cairn = db.orgs.find((o) => o.id === "cairn")!;
     const o = db.outsideOrders[0];
-    const m = orderMessages(o, db.outsideSuppliers[0], jc, "https://x.test/supply/abc");
+    const m = orderMessages(o, db.outsideSuppliers[0], cairn, "https://x.test/supply/abc");
     expect(m.sms).toContain("https://x.test/supply/abc");
-    expect(m.sms).toContain("JCR-118");
+    expect(m.sms).toContain("CAM-118");
     expect(m.emailBody).toContain("60 lengths Treated roofing batten");
     expect(m.emailBody.startsWith("Hi Gary")).toBe(true);
-    expect(orderMessages(o, db.outsideSuppliers[0], jc, "l", true).emailSubject).toMatch(/^Reminder/);
+    expect(orderMessages(o, db.outsideSuppliers[0], cairn, "l", true).emailSubject).toMatch(/^Reminder/);
   });
   it("flags turned-down orders, silence for 2 days, and due-but-unconfirmed", () => {
     const db = fresh();
-    seedOutside(db, "jc", NOW);
-    expect(outsideAlerts(db, "jc", NOW)).toEqual([]);
+    seedOutside(db, "cairn", NOW);
+    expect(outsideAlerts(db, "cairn", NOW)).toEqual([]);
     const o = db.outsideOrders[1];
-    expect(outsideAlerts(db, "jc", NOW + 3 * 86_400_000)[0]).toMatchObject({ level: "action", href: "/r/orders#outside" });
-    expect(outsideAlerts(db, "jc", NOW + 6 * 86_400_000)[0].level).toBe("warning");
+    expect(outsideAlerts(db, "cairn", NOW + 3 * 86_400_000)[0]).toMatchObject({ level: "action", href: "/r/orders#outside" });
+    expect(outsideAlerts(db, "cairn", NOW + 6 * 86_400_000)[0].level).toBe("warning");
     o.status = "declined"; o.reply = { at: "x", action: "decline", note: "Out of stock" };
-    expect(outsideAlerts(db, "jc", NOW)[0].text).toContain("Out of stock");
+    expect(outsideAlerts(db, "cairn", NOW)[0].text).toContain("Out of stock");
   });
 });

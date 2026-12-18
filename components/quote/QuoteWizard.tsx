@@ -1,5 +1,5 @@
 "use client";
-// A roofer's instant-quote page (brought over from the JC Roofing website): six short steps, then a price straight away
+// A roofer's instant-quote page (brought over from the original roofer website): six short steps, then a price straight away
 // from the roofer's own prices, and a free inspection the customer books themselves. Progress survives a refresh and
 // the phone's Back button (kept in this browser tab only).
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";

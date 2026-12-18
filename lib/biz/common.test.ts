@@ -21,7 +21,7 @@ describe("back office basics", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
   it("messages queue per company and are capped", () => {
-    const m = queueMessage(db, { orgId: "jc", channel: "sms", to: "07700 000000", toName: "Test", body: "hi", reason: "test" });
+    const m = queueMessage(db, { orgId: "cairn", channel: "sms", to: "07700 000000", toName: "Test", body: "hi", reason: "test" });
     expect(m.status).toBe("queued");
     expect(db.messages[0].id).toBe(m.id);
   });

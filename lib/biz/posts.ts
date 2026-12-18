@@ -209,10 +209,10 @@ export function seedPosts(db: Db, now: number) {
       body: "Any timber order placed in the app this week, delivered free within 20 miles of the yard.", createdAt: iso(0, 6),
       deal: { skus, off: { kind: "none" }, endsOn: ymd(now + 5 * DAY) }, useful: [], sample: true });
   }
-  const jc = roofers.find((o) => o.id === "jc") ?? roofers[0];
-  const done = jc && db.jobs.filter((j) => j.rooferId === jc.id && j.status === "complete" && j.completedAt).sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""))[0];
-  if (jc && done) {
-    posts.push({ id: id(), orgId: jc.id, ...who(jc.id, "owner"), kind: "news", title: `Job done: ${JOB_TYPE_LABEL[done.type].toLowerCase()} in ${done.town}`,
+  const cairn = roofers.find((o) => o.id === "cairn") ?? roofers[0];
+  const done = cairn && db.jobs.filter((j) => j.rooferId === cairn.id && j.status === "complete" && j.completedAt).sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""))[0];
+  if (cairn && done) {
+    posts.push({ id: id(), orgId: cairn.id, ...who(cairn.id, "owner"), kind: "news", title: `Job done: ${JOB_TYPE_LABEL[done.type].toLowerCase()} in ${done.town}`,
       body: `Another one finished and signed off by the customer. Thanks to the crew, and to ${suppliers[0]?.short ?? "our supplier"} for getting the materials to site on time.`,
       createdAt: iso(1, 9), useful: suppliers.slice(0, 1).map((o) => o.id), sample: true });
   }

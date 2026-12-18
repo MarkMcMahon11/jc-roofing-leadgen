@@ -5,7 +5,7 @@
 export type OrgKind = "roofer" | "supplier" | "platform";
 export type Org = {
   id: string; kind: OrgKind; name: string; short: string; town: string; phone: string; color: string;
-  code?: string; // supplier's order-number prefix, e.g. "HR" → HR-1042
+  code?: string; // supplier: order-number prefix, e.g. "HR" → HR-1042. Roofer: job-reference prefix, e.g. "CC" → CC-512
   preferred?: string; // roofer's usual supplier (pre-selected when ordering)
   trusted?: string[]; // roofer's trusted suppliers (account holders): ordered from first, shown first
   logo?: CompanyLogo; // the company's own logo, fitted by the logo assistant
@@ -162,7 +162,7 @@ export type PurchaseOrder = {
  */
 export type Signoff = {
   name: string; // who received it / signed
-  role?: string; // e.g. "Site foreman, JC Roofing"
+  role?: string; // e.g. "Site foreman, Cairn Campbell"
   from?: string; // who handed it over, when that isn't one of our users (the manufacturer's lorry driver)
   at: string;
   by: string; // user holding the phone
@@ -182,7 +182,7 @@ export type Notification = {
   href: string;
   level: "info" | "action" | "warning";
   readBy: string[];
-  userId?: string; // for one person only (e.g. "you've been put on JC-512")
+  userId?: string; // for one person only (e.g. "you've been put on CC-512")
 };
 
 export type Db = {
@@ -217,14 +217,14 @@ export type Db = {
   conversations: Conversation[]; // two-way messages: company ↔ company, roofer ↔ homeowner (see lib/biz/inbox.ts)
   loginCodes: LoginCode[]; // one-time sign-in codes sent by text (see lib/phone-login.ts); only a hash of each code is kept
   reminderTicks: ReminderTick[]; // "Waiting on you" items someone ticked off today — hidden for the whole company (see lib/reminders.ts)
-  vehicles: Vehicle[]; // roofers' vans (lib/biz/fleet.ts) — brought over from the JC Roofing app
+  vehicles: Vehicle[]; // roofers' vans (lib/biz/fleet.ts) — brought over from the original roofer app
   vanServices: VanService[];
   fines: Fine[];
   expenses: Expense[]; // running costs: fuel, insurance, tax, repairs, fines… (feed Profit)
-  fleetSeeded?: boolean; // demo only: JC Roofing's sample vans added (once)
+  fleetSeeded?: boolean; // demo only: Cairn Campbell's sample vans added (once)
   outsideSuppliers: OutsideSupplier[]; // suppliers a roofer uses who aren't on the network yet (lib/biz/outside.ts)
   outsideOrders: OutsideOrder[]; // orders sent to them as a private link by text / email
-  outsideSeeded?: boolean; // demo only: JC's sample outside supplier and orders added (once)
+  outsideSeeded?: boolean; // demo only: Cairn's sample outside supplier and orders added (once)
   statements: Statement[]; // suppliers' monthly trade statements to roofing companies (lib/biz/statements.ts)
   statementsSeeded?: boolean; // demo only: last months' sample statements added (once)
   applicants: Applicant[]; // people looking for roofing work, on the network feed (lib/biz/recruit.ts)
@@ -452,7 +452,7 @@ export type Conversation = { id: string; a: Party; b: Party; messages: ChatMessa
 export type ReminderTick = { orgId: string; key: string; day: string; by: string; at: string };
 export type LoginCode = { id: string; phone: string; userId: string; hash: string; createdAt: string; expiresAt: string; attempts: number; ip?: string };
 
-// ---- Vans, servicing, fines and running costs (brought over from the JC Roofing app). Dates are "YYYY-MM-DD". ----
+// ---- Vans, servicing, fines and running costs (brought over from the original roofer app). Dates are "YYYY-MM-DD". ----
 export type VehicleStatus = "in_use" | "at_yard" | "in_garage" | "off_road";
 export type Vehicle = {
   id: string; rooferId: string; reg: string; make: string; model: string; year?: number;
@@ -483,7 +483,7 @@ export type Expense = {
   by: string; at: string; auto?: "service" | "fine"; // written by the van service / fine screens
 };
 
-// ---- Ordering from suppliers who aren't on the network yet (brought over from the JC Roofing app) ----
+// ---- Ordering from suppliers who aren't on the network yet (brought over from the original roofer app) ----
 /** A merchant a roofer buys from that isn't on the network: orders go to them as a private link by text / email. */
 export type OutsideSupplier = {
   id: string; rooferId: string; name: string; contact?: string; email?: string; phone?: string;

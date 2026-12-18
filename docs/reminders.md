@@ -12,7 +12,7 @@ press **"Chase now"** at any time.
 | Bill | Sent by | Sent to | How |
 |---|---|---|---|
 | Monthly trade statement | The supplier (e.g. Healeys) | The roofing company's owner | A notice in the app and a **text** to the owner's mobile (or the company phone if the owner has no mobile on file). **No email yet**: the app doesn't store an email address for roofing companies. |
-| Invoice | The roofing company | The homeowner | A **text** and an **email**, to the phone and email on the customer's record. Emails show as from "JC Roofing via D&G Roof Network". |
+| Invoice | The roofing company | The homeowner | A **text** and an **email**, to the phone and email on the customer's record. Emails show as from "Cairn Campbell via D&G Roof Network". |
 
 - **Statements:** Healeys' manager gets a note in the app each time a reminder goes out. Reminders stop as soon as the roofer taps **"We've paid"**. If the money isn't there, the manager presses "Not in the bank" and reminders start again.
 - **Invoices:** reminders stop when the roofing company marks the invoice paid.

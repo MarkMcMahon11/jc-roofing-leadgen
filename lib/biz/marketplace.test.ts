@@ -17,10 +17,10 @@ describe("find a verified roofer", () => {
     for (let i = 1; i < m.length; i++) expect(m[i].freeFrom >= m[i - 1].freeFrom).toBe(true);
   });
   it("finds a free day within three weeks", () => {
-    const d = earliestFreeDay(db, "jc", NOW, true);
+    const d = earliestFreeDay(db, "cairn", NOW, true);
     expect(d >= "2026-10-16" && d <= "2026-11-06").toBe(true);
   });
   it("seeds sample enquiries for the demo", () => {
-    expect(db.serviceRequests.some((r) => r.offers.some((o) => o.rooferId === "jc"))).toBe(true);
+    expect(db.serviceRequests.some((r) => r.offers.some((o) => o.rooferId === "cairn"))).toBe(true);
   });
 });

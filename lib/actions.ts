@@ -63,8 +63,8 @@ export async function openCompany(orgId: string) {
 const DEMO_COOKIE_OPTS = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/" };
 
 /**
- * Demo: switch this browser between Demo 1 (Healeys, JC Roofing and a customer) and Demo 2 (the whole network).
- * `stay`: from a dashboard, keep the same company's side open when it is in the other demo too (Healeys, JC Roofing,
+ * Demo: switch this browser between Demo 1 (Healeys, Cairn Campbell and a customer) and Demo 2 (the whole network).
+ * `stay`: from a dashboard, keep the same company's side open when it is in the other demo too (Healeys, Cairn Campbell,
  * the system owner); otherwise go to the main page.
  */
 export async function switchDemo(demo: string, stay: boolean) {
@@ -82,7 +82,7 @@ export async function switchDemo(demo: string, stay: boolean) {
 }
 
 /**
- * Demo: see the customer's side. This browser becomes the demo's sample homeowner (Demo 1: JC Roofing's customer).
+ * Demo: see the customer's side. This browser becomes the demo's sample homeowner (Demo 1: Cairn Campbell's customer).
  * Only the seeded sample (id "h_1") — never a homeowner who typed in their own details on the open demo.
  */
 export async function openCustomer() {

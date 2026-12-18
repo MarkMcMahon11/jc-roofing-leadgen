@@ -13,8 +13,8 @@ npm test           # engine + importer tests
 ```
 
 ## Two demos (switch at the top of the main page, or in the yellow demo bar)
-- **Demo 1** (the default): Healeys, one roofing company (JC Roofing) and one of their customers. Every order is between
-  Healeys and JC Roofing; the customer has asked JC Roofing for a quote. "Customer" opens the homeowner side as that customer.
+- **Demo 1** (the default): Healeys, one roofing company (Cairn Campbell) and one of their customers. Every order is between
+  Healeys and Cairn Campbell; the customer has asked Cairn Campbell for a quote. "Customer" opens the homeowner side as that customer.
 - **Demo 2**: the whole D&G network: 5 suppliers, 20 roofing companies, homeowners and the system owner.
 
 Each demo has its own data (`rooflink-demo1` and `rooflink`: a file in `.data/`, or a row in the Supabase `kv` table),
@@ -36,8 +36,8 @@ out with `DEMO_MODE=off` and the keys above (`lib/deliver.ts`). WhatsApp message
 - `/api/cron/morning` 06:00 UTC — crew get their job for today and tomorrow, the owner a short briefing (companies that switched "Morning texts" on).
 - `/api/cron/daily` 07:00 UTC — payment chases (invoices and suppliers' monthly statements, which are also drafted here on the 1st), review requests, yearly reminders, safety and van reminders, weather warnings, notifications, and job applications past 90 days (hidden) or 180 days (deleted).
 
-## Brought over from the JC Roofing app
-This repository used to hold JC Roofing's own website and back office (its history is still in git). Those parts now live
+## Brought over from the original roofer app
+This repository used to hold one roofing company's own website and back office (its history is still in git). Those parts now live
 inside the OS, for every roofing company, without doubling up on what the network already did:
 - **Instant-quote page** (`/quote/<company>`, settings at `/r/quote-page`): a customer gets a price range and books a free
   inspection; the lead lands in Enquiries with the price shown (`lib/quotepage.ts`, `lib/biz/quotepage-actions.ts`).

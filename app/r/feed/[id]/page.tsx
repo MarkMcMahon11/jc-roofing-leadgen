@@ -14,7 +14,7 @@ import { Thread, type ThreadMsg } from "@/components/biz/inbox/Thread";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Applicant · Network feed" };
 
-// "Jamie from JC Roofing"; demo logins are named "JC owner", so those just say the company
+// "Jamie from Cairn Campbell"; demo logins are named "Cairn Campbell owner", so those just say the company
 const introOf = (name: string, org: Org) => {
   const me = name.trim().split(/\s+/)[0] ?? "";
   const co = companyName(org);

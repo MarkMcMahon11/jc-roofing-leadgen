@@ -10,12 +10,12 @@ function img(W: number, H: number, bg: number[], fg: number[], r: { x: number; y
   }
   return { width: W, height: H, data };
 }
-const JC_RED = "#b11017";
+const ROOF_RED = "#b11017";
 
 describe("logo assistant", () => {
   it("knocks out a white box, trims to the logo, and puts a dark logo on a light plate for a red header", () => {
     const px = img(200, 200, [255, 255, 255, 255], [20, 20, 20, 255], { x: 50, y: 60, w: 100, h: 80 });
-    const f = fitLogo(px, JC_RED);
+    const f = fitLogo(px, ROOF_RED);
     expect(f.knockout).toEqual([255, 255, 255]);
     expect(f.box).toEqual({ x: 50, y: 60, w: 100, h: 80 });
     expect(f.plate).toBe("light");
@@ -24,7 +24,7 @@ describe("logo assistant", () => {
   });
   it("leaves a transparent white wordmark straight on the glass and gives it a wide space", () => {
     const px = img(400, 100, [0, 0, 0, 0], [255, 255, 255, 255], { x: 10, y: 30, w: 380, h: 40 });
-    const f = fitLogo(px, JC_RED);
+    const f = fitLogo(px, ROOF_RED);
     expect(f.knockout).toBeNull();
     expect(f.plate).toBe("none");
     expect(f.aspect).toBeCloseTo(9.5, 1);
@@ -37,7 +37,7 @@ describe("logo assistant", () => {
   it("keeps a busy (photo-like) background instead of cutting it out", () => {
     const W = 60, H = 60, data = new Uint8ClampedArray(W * H * 4);
     for (let i = 0; i < W * H; i++) data.set([(i * 37) % 256, (i * 91) % 256, (i * 53) % 256, 255], i * 4);
-    expect(fitLogo({ width: W, height: H, data }, JC_RED).knockout).toBeNull();
+    expect(fitLogo({ width: W, height: H, data }, ROOF_RED).knockout).toBeNull();
   });
   it("measures contrast the WCAG way", () => {
     expect(contrast(1, 0)).toBeCloseTo(21, 0);

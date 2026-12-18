@@ -1,5 +1,5 @@
 import "server-only";
-// Roof size from the air (Google Solar API), brought over from the JC Roofing app. Only runs when GOOGLE_MAPS_API_KEY
+// Roof size from the air (Google Solar API), brought over from the original roofer app. Only runs when GOOGLE_MAPS_API_KEY
 // is set; otherwise (and whenever Google can't find the building) the quote page uses a typical size for the house type.
 
 /** The whole roof's area in m², or null if it can't be measured. Gives up after 4 seconds so the customer isn't kept waiting. */

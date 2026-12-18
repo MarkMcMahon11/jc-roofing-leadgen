@@ -193,7 +193,7 @@ const SAMPLES: Sample[] = [
  */
 export function seedApplicants(db: Db, now: number) {
   const roofers = db.orgs.filter((o) => o.kind === "roofer");
-  const first = roofers.find((o) => o.id === "jc") ?? roofers[0];
+  const first = roofers.find((o) => o.id === "cairn") ?? roofers[0];
   const iso = (days: number, h = 9) => new Date(now - days * DAY + (h - 12) * 3_600_000).toISOString();
   const id = () => `ap${(++db.counters.id).toString(36)}`;
   const key = (n: number) => `demo-applicant-key-${n}-${now.toString(36)}`;

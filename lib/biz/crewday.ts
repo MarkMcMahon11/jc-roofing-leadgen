@@ -1,4 +1,4 @@
-// The morning round (brought over from the JC Roofing WhatsApp assistant): each crew member gets one message with the
+// The morning round (brought over from the Cairn Campbell WhatsApp assistant): each crew member gets one message with the
 // job they're on today and tomorrow — address, day x of y, deliveries due — and the owner gets a short briefing.
 // Switched on per company (Team page). Pure (mutates db); running it twice in a day sends nothing new.
 import type { Db, Job, Org } from "../types";

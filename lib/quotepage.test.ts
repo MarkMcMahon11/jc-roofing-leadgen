@@ -4,7 +4,7 @@ import { defaultQuotePage, earliestStart, inArea, inspectionDays, jobTypeFor, lo
 const page = defaultQuotePage(true);
 const base: PageQuoteInput = { name: "Fiona Maxwell", phone: "07700900123", email: "fiona@example.com", address: "12 Annan Road", postcode: "DG1 3QX", town: "Dumfries", propertyType: "semi", homeAge: "1919-1960", listed: "no", urgency: "3-months", service: "roof", material: "natural-slate", colour: "Blue-grey" };
 
-describe("instant price (JC Roofing's rules)", () => {
+describe("instant price (the quote page's rules)", () => {
   it("new roof: area × rate, −10%/+20%, rounded", () => {
     expect(priceRange(base, page, 85)).toEqual({ low: 12600, high: 16800, basis: "about 85 m² (estimated)" }); // 85 × 165 = 14,025
   });
@@ -87,7 +87,7 @@ describe("free inspection slots", () => {
 });
 
 describe("roofer's page settings and diary", () => {
-  it("a roofer who never opened the settings starts from JC's prices, switched off", () => {
+  it("a roofer who never opened the settings starts from the starting prices, switched off", () => {
     expect(pageOf({}).on).toBe(false);
     expect(pageOf({}).prices.repairMin).toBe(180);
     expect(pageOf({ quotePage: { ...page, minJobValue: 2000 } }).minJobValue).toBe(2000);
@@ -95,12 +95,12 @@ describe("roofer's page settings and diary", () => {
   it("greys out only this roofer's future booked inspections", () => {
     const now = Date.parse("2026-12-10T12:00:00Z");
     const reqs = [
-      { status: "accepted", offers: [{ rooferId: "jc", status: "accepted", visitAt: "2026-12-14T09:00:00.000Z" }] },
+      { status: "accepted", offers: [{ rooferId: "cairn", status: "accepted", visitAt: "2026-12-14T09:00:00.000Z" }] },
       { status: "accepted", offers: [{ rooferId: "other", status: "accepted", visitAt: "2026-12-14T10:30:00.000Z" }] },
-      { status: "cancelled", offers: [{ rooferId: "jc", status: "accepted", visitAt: "2026-12-15T09:00:00.000Z" }] },
-      { status: "accepted", offers: [{ rooferId: "jc", status: "accepted", visitAt: "2026-12-01T09:00:00.000Z" }] },
-      { status: "open", offers: [{ rooferId: "jc", status: "sent" }] },
+      { status: "cancelled", offers: [{ rooferId: "cairn", status: "accepted", visitAt: "2026-12-15T09:00:00.000Z" }] },
+      { status: "accepted", offers: [{ rooferId: "cairn", status: "accepted", visitAt: "2026-12-01T09:00:00.000Z" }] },
+      { status: "open", offers: [{ rooferId: "cairn", status: "sent" }] },
     ];
-    expect(takenSlots(reqs, "jc", now)).toEqual(["2026-12-14T09:00:00.000Z"]);
+    expect(takenSlots(reqs, "cairn", now)).toEqual(["2026-12-14T09:00:00.000Z"]);
   });
 });

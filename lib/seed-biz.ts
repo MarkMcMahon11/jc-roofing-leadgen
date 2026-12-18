@@ -3,6 +3,7 @@
 // automation has something to show (overdue invoice, scaffold inspection due, expiring card, idle hire…).
 import type { Customer, Db, Hire, Invoice, Job, JobType, Timesheet, Worker } from "./types";
 import { effectiveLines } from "./engine";
+import { jobPrefix } from "./format";
 
 const FIRST = ["Andrew", "Fiona", "Graham", "Morag", "Iain", "Kirsty", "Stuart", "Elaine", "Craig", "Alison", "Duncan", "Shona", "Gordon", "Lorna", "Ross", "Heather", "Euan", "Catriona", "Fraser", "Isla", "Calum", "Mhairi", "Neil", "Ailsa"];
 const LAST = ["Maxwell", "Johnstone", "Irving", "Bell", "Armstrong", "Graham", "Carruthers", "Kerr", "McMillan", "Thomson", "Wallace", "Murray", "Paterson", "Henderson", "Scott", "Rae", "Brown", "Little", "Haining", "McCall"];
@@ -61,7 +62,7 @@ export function seedBiz(db: Db, now: number) {
   const customers: Customer[] = [], jobs: Job[] = [], workers: Worker[] = [], timesheets: Timesheet[] = [], invoices: Invoice[] = [], hires: Hire[] = [];
 
   for (const roofer of db.orgs.filter((o) => o.kind === "roofer")) {
-    const big = roofer.id === "jc";
+    const big = roofer.id === "cairn";
     // ---- crew ----
     const crew: Worker[] = [];
     const size = big ? 6 : 3 + Math.floor(r() * 3);
@@ -117,7 +118,7 @@ export function seedBiz(db: Db, now: number) {
       const labour = days * crewIds.reduce((s, w) => s + (crew.find((x) => x.id === w)?.dayRate ?? 150), 0);
       const quote = Math.round((materials * 1.25 + labour * 1.35 + 150) / 10) * 10;
       const start = Date.parse(first.createdAt) + DAY;
-      const ref = /^[A-Z]{2,4}-\d+/.test(jobRef) ? jobRef.split(" ")[0] : `${roofer.id.slice(0, 3).toUpperCase()}-${++refNo}`;
+      const ref = /^[A-Z]{2,4}-\d+/.test(jobRef) ? jobRef.split(" ")[0] : `${jobPrefix(roofer)}-${++refNo}`;
       const title = jobRef.includes(" ") ? jobRef.split(" ").slice(1).join(" ") : TYPE_TITLE[type];
       const status: Job["status"] = open || start + days * DAY > now - DAY ? (start <= now ? "in_progress" : "booked") : "complete";
       const job: Job = {
@@ -174,7 +175,7 @@ export function seedBiz(db: Db, now: number) {
       const start = now + (2 + Math.floor(r() * 12)) * DAY;
       const days = 1 + Math.floor(r() * 5);
       const job: Job = {
-        id: id("j"), rooferId: roofer.id, customerId: cust.id, ref: `${roofer.id.slice(0, 3).toUpperCase()}-${++refNo}`, title: TYPE_TITLE[type], type, status: booked ? "booked" : "quoted",
+        id: id("j"), rooferId: roofer.id, customerId: cust.id, ref: `${jobPrefix(roofer)}-${++refNo}`, title: TYPE_TITLE[type], type, status: booked ? "booked" : "quoted",
         address: cust.address, town: cust.town, quoteValue: Math.round((800 + r() * 9000) / 10) * 10, labourDaysQuoted: days, startDate: booked ? ymd(start) : undefined, days,
         crewIds: booked ? gang() : [], createdAt: new Date(now - (2 + r() * 10) * DAY).toISOString(), photos: [], notes: "",
         asbestos: cust.builtBefore2000 ? (r() < 0.5 ? "survey_booked" : "survey_clear") : "not_needed",

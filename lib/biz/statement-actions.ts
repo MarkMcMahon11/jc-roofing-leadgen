@@ -194,7 +194,7 @@ export async function saveSageSettings(input: z.input<typeof SageInput>): Promis
       if (!c) continue; // not one of this supplier's customers: ignore
       const ref = raw.toUpperCase();
       if (!ref) continue; // left empty: the app's suggestion is used
-      if (!SAGE_REF.test(ref)) no(`${companyName(c)}: account references are up to 8 letters or numbers, like JCROOF01.`);
+      if (!SAGE_REF.test(ref)) no(`${companyName(c)}: account references are up to 8 letters or numbers, like CAIRNC01.`);
       if (seen.has(ref)) no(`${ref} is used for both ${seen.get(ref)} and ${companyName(c)}. Each company needs its own.`);
       seen.set(ref, companyName(c));
       refs[id] = ref;

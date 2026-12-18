@@ -1,14 +1,16 @@
 import { randomBytes } from "crypto";
 // Demo data for the open preview: 5 suppliers and 20 roofing companies in Dumfries & Galloway, each supplier with its own
 // catalogue, 60 days of order history and live orders in every state (Demo 2).
-// `compact` (Demo 1) builds the same thing for just Healeys, JC Roofing and one of JC's customers: every order is between
-// the two companies, and the customer's quote request goes to JC Roofing only.
-// Only Healeys Roofing Supplies and JC Roofing are real names (the companies being pitched). Every other company is
+// `compact` (Demo 1) builds the same thing for just Healeys, Cairn Campbell and one of Cairn's customers: every order is between
+// the two companies, and the customer's quote request goes to Cairn Campbell only.
+// Only Healeys Roofing Supplies and Cairn Campbell are real names; Cairn's jobs, customers, crew, vans and money are sample
+// data. Every other company is
 // made up and marked "(demo)": real names go in only once a company agrees to take part.
 // Prices, stock levels and lead times are placeholders until each supplier gives real figures.
 import { lineUnits } from "./biz/sitematerials";
 import { applyDemoPhones, ensureStaff } from "./biz/staff";
 import { placeOrHold } from "./biz/order-create";
+import { jobPrefix } from "./format";
 import type { Db, Movement, Order, OrderLine, Org, Product, User } from "./types";
 import { autoDraft } from "./engine";
 import { seedBiz } from "./seed-biz";
@@ -32,7 +34,7 @@ const SUPPLIERS: SupplierSpec[] = [
 
 // id, name, short, town, preferred supplier, size (relative order volume)
 const ROOFER_SPECS: [string, string, string, string, string, number][] = [
-  ["jc", "JC Roofing", "JC Roofing", "Dumfries", SUPPLIER_ID, 1.5],
+  ["cairn", "Cairn Campbell", "Cairn Campbell", "Dumfries", SUPPLIER_ID, 1.5],
   ["solway", "Solway Roofing (demo)", "Solway", "Annan", SUPPLIER_ID, 1.1],
   ["nith", "Nithsdale Slaters (demo)", "Nithsdale", "Thornhill", SUPPLIER_ID, 1],
   ["criffel", "Criffel Roofing (demo)", "Criffel", "New Abbey", "nithside", 0.8],
@@ -53,14 +55,18 @@ const ROOFER_SPECS: [string, string, string, string, string, number][] = [
   ["annanwater", "Annan Water Roofing (demo)", "Annan Water", "Annan", "solwaybm", 0.8],
   ["fleet", "Fleet Valley Roofing (demo)", "Fleet Valley", "Gatehouse of Fleet", "gallowaytr", 0.4],
 ];
-const ROOFER_COLORS = ["#b11017", "#1d4ed8", "#7c3aed", "#0e7490", "#be185d", "#4d7c0f", "#c2410c", "#0369a1", "#a21caf", "#15803d", "#b45309", "#4338ca", "#9f1239", "#047857", "#7e22ce", "#1e3a8a", "#92400e", "#0f766e", "#86198f", "#3f6212"];
+/** Cairn Campbell's blue (his company is blue and white). */
+export const CAIRN_BLUE = "#0b5394";
+/** Roofers with their own job-reference prefix (CC-512); the rest use the first letters of their id. */
+const ROOFER_CODE: Record<string, string> = { cairn: "CC" };
+const ROOFER_COLORS = [CAIRN_BLUE, "#1d4ed8", "#7c3aed", "#0e7490", "#be185d", "#4d7c0f", "#c2410c", "#0369a1", "#a21caf", "#15803d", "#b45309", "#4338ca", "#9f1239", "#047857", "#7e22ce", "#1e3a8a", "#92400e", "#0f766e", "#86198f", "#3f6212"];
 
 type RooferSpec = (typeof ROOFER_SPECS)[number];
 const orgsFor = (sups: SupplierSpec[], roofs: RooferSpec[]): Org[] => [
   { id: "rooflink", kind: "platform", name: "D&G Roof Network", short: "D&G Roof Network", town: "Dumfries", phone: "", color: "#17202b" },
   ...sups.map((s): Org => ({ id: s.id, kind: "supplier", name: s.name, short: s.short, town: s.town, phone: "", color: s.color, ...(s.accent ? { accent: s.accent } : {}), code: s.code })),
   // colour by place in the full list, so a company looks the same in both demos
-  ...roofs.map(([id, name, short, town, preferred]): Org => ({ id, kind: "roofer", name, short, town, phone: "", color: ROOFER_COLORS[ROOFER_SPECS.findIndex((x) => x[0] === id) % ROOFER_COLORS.length], preferred, trusted: [preferred] })),
+  ...roofs.map(([id, name, short, town, preferred]): Org => ({ id, kind: "roofer", name, short, town, phone: "", color: ROOFER_COLORS[ROOFER_SPECS.findIndex((x) => x[0] === id) % ROOFER_COLORS.length], preferred, trusted: [preferred], ...(ROOFER_CODE[id] ? { code: ROOFER_CODE[id] } : {}) })),
 ];
 
 // Healeys keeps its short user ids (h-manager…); everyone else is `${orgId}-${role}`.
@@ -148,15 +154,15 @@ const STREETS = ["Annan Road, Dumfries", "Lockerbie Road, Dumfries", "High Stree
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
 const DAY = 86_400_000;
 
-/** Demo 1 is `compact`: only Healeys, JC Roofing and one customer. */
+/** Demo 1 is `compact`: only Healeys, Cairn Campbell and one customer. */
 export type SeedOptions = { compact?: boolean };
-export const COMPACT_ROOFER = "jc";
+export const COMPACT_ROOFER = "cairn";
 
 export function seedDb(now: number, opts: SeedOptions = {}): Db {
   const compact = !!opts.compact;
   const SUPS = compact ? SUPPLIERS.filter((s) => s.id === SUPPLIER_ID) : SUPPLIERS;
   const ROOFS = compact ? ROOFER_SPECS.filter((x) => x[0] === COMPACT_ROOFER) : ROOFER_SPECS;
-  // Demo 1: JC Roofing's own orders, under the Healeys story's names (Demo 2 shares them out across the network)
+  // Demo 1: Cairn Campbell's own orders, under the Healeys story's names (Demo 2 shares them out across the network)
   const R = (rooferId: string) => (compact ? COMPACT_ROOFER : rooferId);
   const pickRef = (network: string, demo1: string) => (compact ? demo1 : network);
   const r = rng(20261005);
@@ -211,7 +217,7 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
         const id = `${s.code}-${++orderNo}`;
         orders.push({
           id, supplierId: s.id, rooferId: roofer, placedBy: crewOf(roofer), channel: r() < 0.7 ? "app" : "phone",
-          jobRef: `${roofer.slice(0, 3).toUpperCase()}-${200 + Math.floor(r() * 300)}`, siteAddress: `${1 + Math.floor(r() * 90)} ${pick(STREETS)}`,
+          jobRef: `${jobPrefix({ id: roofer, code: ROOFER_CODE[roofer] })}-${200 + Math.floor(r() * 300)}`, siteAddress: `${1 + Math.floor(r() * 90)} ${pick(STREETS)}`,
           fulfilment: collect ? "collect" : "delivery", neededBy: ymd(Date.parse(deliveredAt)), window: "any", notes: "",
           status: collect ? "collected" : "delivered", lines,
           events: [
@@ -244,23 +250,23 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
   };
 
   // Healeys: a hand-written story with one order in every state (used when showing Healeys the demo).
-  live({ rooferId: "jc", status: "submitted", hoursAgo: 0.2, jobRef: "JC-512 Re-slate", siteAddress: "14 Annan Road, Dumfries", neededBy: ymd(now + DAY), window: "am",
+  live({ rooferId: "cairn", status: "submitted", hoursAgo: 0.2, jobRef: "CC-512 Re-slate", siteAddress: "14 Annan Road, Dumfries", neededBy: ymd(now + DAY), window: "am",
     notes: "Crane off-load please, narrow lane", lines: [{ sku: "SL-SP-5025", qty: 1500 }, { sku: "BT-2550-48", qty: 70 }, { sku: "NL-CU-38", qty: 8 }, { sku: "MB-PERMO", qty: 3 }, { sku: "RD-HR-GY", qty: 14 }] });
-  live({ rooferId: R("nith"), status: "submitted", hoursAgo: 1.4, channel: "phone", placedBy: "h-counter", jobRef: pickRef("Farmhouse porch", "JC-514 Porch roof"), siteAddress: "Drumlanrig Street, Thornhill", neededBy: ymd(now), window: "pm",
-    notes: pickRef("Phoned in by owner", "Phoned in by JC Roofing's office"), lines: [{ sku: "LD-C4-150", qty: 2 }, { sku: "LD-SEAL", qty: 3 }, { sku: "SL-RECL", qty: 80 }] });
-  const acc = live({ rooferId: R("solway"), status: "accepted", hoursAgo: 3, jobRef: pickRef("SR-88 Gutters", "JC-511 Gutters"), siteAddress: "22 Queensberry Street, Annan", neededBy: ymd(now + DAY), window: "any",
+  live({ rooferId: R("nith"), status: "submitted", hoursAgo: 1.4, channel: "phone", placedBy: "h-counter", jobRef: pickRef("Farmhouse porch", "CC-514 Porch roof"), siteAddress: "Drumlanrig Street, Thornhill", neededBy: ymd(now), window: "pm",
+    notes: pickRef("Phoned in by owner", "Phoned in by Cairn Campbell's office"), lines: [{ sku: "LD-C4-150", qty: 2 }, { sku: "LD-SEAL", qty: 3 }, { sku: "SL-RECL", qty: 80 }] });
+  const acc = live({ rooferId: R("solway"), status: "accepted", hoursAgo: 3, jobRef: pickRef("SR-88 Gutters", "CC-511 Gutters"), siteAddress: "22 Queensberry Street, Annan", neededBy: ymd(now + DAY), window: "any",
     lines: [{ sku: "GT-HR-112", qty: 12 }, { sku: "GT-UNION", qty: 12 }, { sku: "DP-68-25", qty: 4 }, { sku: "FS-UPVC-225", qty: 8 }, { sku: "SF-UPVC-300", qty: 8 }] });
   acc.events.push({ at: new Date(now - 2.5 * 3_600_000).toISOString(), by: "h-counter", kind: "accepted", text: "Order accepted" });
-  const pk = live({ rooferId: "jc", status: "picking", hoursAgo: 20, jobRef: "JC-509 Flat roof", siteAddress: "3 Mill Road, Dalbeattie", neededBy: ymd(now), window: "pm",
+  const pk = live({ rooferId: "cairn", status: "picking", hoursAgo: 20, jobRef: "CC-509 Flat roof", siteAddress: "3 Mill Road, Dalbeattie", neededBy: ymd(now), window: "pm",
     lines: [{ sku: "GR-RESIN", qty: 3, picked: 3, pickedBy: "h-yard" }, { sku: "GR-TOPCT", qty: 2 }, { sku: "GR-MAT450", qty: 1 }, { sku: "GR-TRIM", qty: 10 }, { sku: "OSB3-18", qty: 10, picked: 10, pickedBy: "h-yard" }] });
   pk.events.push({ at: new Date(now - 19 * 3_600_000).toISOString(), by: "h-counter", kind: "accepted", text: "Order accepted" }, { at: new Date(now - 2 * 3_600_000).toISOString(), by: "h-yard", kind: "picking", text: "Picking started" });
-  const sub = live({ rooferId: R("nith"), status: "picking", hoursAgo: 26, jobRef: pickRef("Church roof repair", "JC-510 Church roof repair"), siteAddress: "St Michael Street, Dumfries", neededBy: ymd(now + 2 * DAY), window: "am",
+  const sub = live({ rooferId: R("nith"), status: "picking", hoursAgo: 26, jobRef: pickRef("Church roof repair", "CC-510 Church roof repair"), siteAddress: "St Michael Street, Dumfries", neededBy: ymd(now + 2 * DAY), window: "am",
     lines: [{ sku: "SL-WE-5025", qty: 300, picked: 260, pickedBy: "h-yard", sub: { sku: "SL-SP-5025", qty: 40, status: "proposed", note: "Only 260 Welsh in the yard — 40 Spanish heavy to finish the back slope?" } }, { sku: "HK-SS-100", qty: 1, picked: 1, pickedBy: "h-yard" }] });
   sub.events.push({ at: new Date(now - 4 * 3_600_000).toISOString(), by: "h-yard", kind: "sub", text: "Substitute proposed for Welsh slate 500×250 — waiting for roofer" });
-  const rdy = live({ rooferId: R("solway"), status: "ready", hoursAgo: 22, fulfilment: "collect", jobRef: pickRef("SR-91 Chimney", "JC-508 Chimney"), siteAddress: "Collect from yard", neededBy: ymd(now), window: "am",
+  const rdy = live({ rooferId: R("solway"), status: "ready", hoursAgo: 22, fulfilment: "collect", jobRef: pickRef("SR-91 Chimney", "CC-508 Chimney"), siteAddress: "Collect from yard", neededBy: ymd(now), window: "am",
     lines: [{ sku: "LD-C4-300", qty: 1, picked: 1 }, { sku: "CM-25", qty: 4, picked: 4 }, { sku: "SD-BULK", qty: 1, picked: 1 }] });
   rdy.events.push({ at: new Date(now - 3 * 3_600_000).toISOString(), by: "h-yard", kind: "ready", text: "Ready for collection — Bay K" });
-  const out = live({ rooferId: "jc", status: "dispatched", hoursAgo: 28, jobRef: "JC-506 Tile roof", siteAddress: "41 Moffat Road, Lockerbie", neededBy: ymd(now), window: "am", van: "Van 1",
+  const out = live({ rooferId: "cairn", status: "dispatched", hoursAgo: 28, jobRef: "CC-506 Tile roof", siteAddress: "41 Moffat Road, Lockerbie", neededBy: ymd(now), window: "am", van: "Van 1",
     lines: [{ sku: "TL-MOD-SG", qty: 500, picked: 500 }, { sku: "BT-2538-48", qty: 40, picked: 40 }, { sku: "VG-DRY-UNI", qty: 14, picked: 14 }, { sku: "RD-DRY-6M", qty: 1, picked: 1 }] });
   out.events.push({ at: new Date(now - 1.5 * 3_600_000).toISOString(), by: "h-driver", kind: "dispatched", text: "Out for delivery on Van 1" });
 
@@ -276,7 +282,7 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
         const qty = Math.max(1, Math.round((q * (0.5 + r())) / (q >= 100 ? 50 : 1)) * (q >= 100 ? 50 : 1));
         return started && (status !== "picking" || r() < 0.5) ? { sku, qty, picked: qty, pickedBy: uid(s.id, "yard") } : { sku, qty };
       });
-      const o = live({ supplierId: s.id, rooferId: roofer, status, hoursAgo: status === "submitted" ? 0.3 + r() * 2 : 4 + r() * 30, jobRef: `${roofer.slice(0, 3).toUpperCase()}-${500 + Math.floor(r() * 99)}`,
+      const o = live({ supplierId: s.id, rooferId: roofer, status, hoursAgo: status === "submitted" ? 0.3 + r() * 2 : 4 + r() * 30, jobRef: `${jobPrefix({ id: roofer, code: ROOFER_CODE[roofer] })}-${500 + Math.floor(r() * 99)}`,
         siteAddress: `${1 + Math.floor(r() * 90)} ${pick(STREETS)}`, neededBy: ymd(now + Math.floor(r() * 3) * DAY), window: pick(["am", "pm", "any"] as const), lines, fulfilment: status === "ready" && r() < 0.5 ? "collect" : "delivery", van: status === "dispatched" ? "Van 1" : undefined });
       if (o.fulfilment === "collect") o.siteAddress = "Collect from yard";
       if (status !== "submitted") o.events.push({ at: new Date(Date.parse(o.createdAt) + 3_600_000).toISOString(), by: uid(s.id, "counter"), kind: "accepted", text: "Order accepted" });
@@ -284,11 +290,11 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
     }
   }
 
-  // A delivered order JC still has to check in, and one with a reported problem.
-  const jcDelivered = orders.filter((o) => o.status === "delivered" && o.rooferId === "jc" && o.supplierId === SUPPLIER_ID);
-  const last = jcDelivered.at(-1);
+  // A delivered order Cairn Campbell still has to check in, and one with a reported problem.
+  const cairnDelivered = orders.filter((o) => o.status === "delivered" && o.rooferId === "cairn" && o.supplierId === SUPPLIER_ID);
+  const last = cairnDelivered.at(-1);
   if (last) { last.receipt = undefined; last.updatedAt = new Date(now - 5 * 3_600_000).toISOString(); }
-  const bad = compact ? jcDelivered.at(-2) : orders.filter((o) => o.status === "delivered" && o.rooferId === "solway" && o.supplierId === SUPPLIER_ID).at(-1);
+  const bad = compact ? cairnDelivered.at(-2) : orders.filter((o) => o.status === "delivered" && o.rooferId === "solway" && o.supplierId === SUPPLIER_ID).at(-1);
   if (bad) {
     bad.issue = { open: true, text: "2 ridge tiles cracked on arrival", at: new Date(now - 26 * 3_600_000).toISOString() };
     bad.receipt = { at: bad.issue.at, by: crewOf(bad.rooferId), allGood: false, note: bad.issue.text };
@@ -332,42 +338,42 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
   seedBiz(db, now);
   const iso = (t: number) => new Date(t).toISOString();
   if (compact) {
-    // Demo 1's customer: a homeowner in Dumfries who has asked JC Roofing for a quote to re-slate the roof
+    // Demo 1's customer: a homeowner in Dumfries who has asked Cairn Campbell for a quote to re-slate the roof
     db.homeowners.push({ id: "h_1", key: randomBytes(24).toString("base64url"), name: "Fiona Maxwell (demo)", phone: "07700 900111", email: "", address: "12 Annan Road", town: "Dumfries", createdAt: iso(now - 3 * 3_600_000) });
     db.serviceRequests.push({ id: "sr_1", token: `demo-${now.toString(36)}-a`, homeownerId: "h_1", kind: "quote", jobType: "reslate", town: "Dumfries", address: "12 Annan Road",
       description: "Slates keep slipping on the back slope and the roof is over 80 years old. Looking for a price to re-slate the whole roof.", createdAt: iso(now - 3 * 3_600_000), status: "open",
       offers: [{ rooferId: COMPACT_ROOFER, status: "sent" }], timeline: [{ at: iso(now - 3 * 3_600_000), text: "Quote request sent to 1 verified roofer" }] });
   } else {
-    // Homeowner side: two sample enquiries waiting for JC Roofing (and one other roofer), so the demo shows the flow
-    const others = db.orgs.filter((o) => o.kind === "roofer" && o.id !== "jc").slice(0, 2).map((o) => o.id);
+    // Homeowner side: two sample enquiries waiting for Cairn Campbell (and one other roofer), so the demo shows the flow
+    const others = db.orgs.filter((o) => o.kind === "roofer" && o.id !== "cairn").slice(0, 2).map((o) => o.id);
     db.homeowners.push(
       { id: "h_1", key: randomBytes(24).toString("base64url"), name: "Fiona Maxwell (demo)", phone: "07700 900111", email: "", address: "12 Annan Road", town: "Dumfries", createdAt: iso(now - 50 * 60_000) },
       { id: "h_2", key: randomBytes(24).toString("base64url"), name: "Alan Kerr (demo)", phone: "07700 900222", email: "", address: "4 High Street", town: "Lockerbie", createdAt: iso(now - 26 * 3_600_000) },
     );
     db.serviceRequests.push(
       { id: "sr_1", token: `demo-${now.toString(36)}-a`, homeownerId: "h_1", kind: "emergency", jobType: "insurance", town: "Dumfries", address: "12 Annan Road", description: "Water coming through the bedroom ceiling after last night's wind — a few slates gone at the front.", createdAt: iso(now - 40 * 60_000), status: "open",
-        offers: [{ rooferId: "jc", status: "sent" }, ...others.slice(0, 1).map((rooferId) => ({ rooferId, status: "sent" as const }))], timeline: [{ at: iso(now - 40 * 60_000), text: "Emergency request sent to 2 verified roofers" }] },
+        offers: [{ rooferId: "cairn", status: "sent" }, ...others.slice(0, 1).map((rooferId) => ({ rooferId, status: "sent" as const }))], timeline: [{ at: iso(now - 40 * 60_000), text: "Emergency request sent to 2 verified roofers" }] },
       { id: "sr_2", token: `demo-${now.toString(36)}-b`, homeownerId: "h_2", kind: "quote", jobType: "chimney", town: "Lockerbie", address: "4 High Street", description: "Chimney needs repointing and the flashing looks loose.", createdAt: iso(now - 26 * 3_600_000), status: "open",
-        offers: [{ rooferId: "jc", status: "sent" }, ...others.map((rooferId) => ({ rooferId, status: "sent" as const }))], timeline: [{ at: iso(now - 26 * 3_600_000), text: "Quote request sent to 3 verified roofers" }] },
+        offers: [{ rooferId: "cairn", status: "sent" }, ...others.map((rooferId) => ({ rooferId, status: "sent" as const }))], timeline: [{ at: iso(now - 26 * 3_600_000), text: "Quote request sent to 3 verified roofers" }] },
     );
   }
-  // Messages: JC Roofing's office and Healeys about a delivery (both demos); in Demo 1, the customer writing to JC Roofing.
+  // Messages: Cairn Campbell's office and Healeys about a delivery (both demos); in Demo 1, the customer writing to Cairn Campbell.
   // The last message in each is unread by the other side, so the inbox shows how it works.
   {
-    const jcP = { kind: "org" as const, id: "jc" }, hP = { kind: "org" as const, id: SUPPLIER_ID };
+    const cairnP = { kind: "org" as const, id: "cairn" }, hP = { kind: "org" as const, id: SUPPLIER_ID };
     const t = (mins: number) => iso(now - mins * 60_000);
-    db.conversations.push({ id: "cv_1", a: jcP, b: hP, updatedAt: t(90), seen: { "org:jc": t(90), [`org:${SUPPLIER_ID}`]: t(100) }, messages: [
-      { id: "msg_1", at: t(120), from: jcP, by: "jc-office", name: "JC Roofing office", text: "Hi Josh, the JC-512 re-slate at 14 Annan Road: the lane's narrow, so could the driver come in from the Lockerbie Road end with the crane wagon?" },
+    db.conversations.push({ id: "cv_1", a: cairnP, b: hP, updatedAt: t(90), seen: { "org:cairn": t(90), [`org:${SUPPLIER_ID}`]: t(100) }, messages: [
+      { id: "msg_1", at: t(120), from: cairnP, by: "cairn-office", name: "Cairn Campbell office", text: "Hi Josh, the CC-512 re-slate at 14 Annan Road: the lane's narrow, so could the driver come in from the Lockerbie Road end with the crane wagon?" },
       { id: "msg_2", at: t(100), from: hP, by: uid(SUPPLIER_ID, "counter"), name: "Josh", text: "No problem, I've put it on the docket for Rab. He'll ring you 20 minutes before he gets there." },
-      { id: "msg_3", at: t(90), from: jcP, by: "jc-office", name: "JC Roofing office", text: "Perfect, thanks Josh." },
+      { id: "msg_3", at: t(90), from: cairnP, by: "cairn-office", name: "Cairn Campbell office", text: "Perfect, thanks Josh." },
     ] });
-    db.notifications.push({ id: "nf_msg_1", at: t(90), orgId: SUPPLIER_ID, roles: ["manager", "counter"], text: "💬 JC Roofing: Perfect, thanks Josh.", href: "/s/inbox?c=cv_1", level: "info", readBy: [] });
+    db.notifications.push({ id: "nf_msg_1", at: t(90), orgId: SUPPLIER_ID, roles: ["manager", "counter"], text: "💬 Cairn Campbell: Perfect, thanks Josh.", href: "/s/inbox?c=cv_1", level: "info", readBy: [] });
     if (compact) {
       const homeP = { kind: "home" as const, id: "h_1" };
-      db.conversations.push({ id: "cv_2", a: homeP, b: jcP, updatedAt: t(170), seen: { "home:h_1": t(170) }, messages: [
+      db.conversations.push({ id: "cv_2", a: homeP, b: cairnP, updatedAt: t(170), seen: { "home:h_1": t(170) }, messages: [
         { id: "msg_4", at: t(170), from: homeP, by: "h_1", name: "Fiona Maxwell", text: "Hi, I sent my request for the re-slate. Is there a morning that suits for someone to come and look at the roof? I'm in every day after 10." },
       ] });
-      db.notifications.push({ id: "nf_msg_2", at: t(170), orgId: "jc", roles: ["owner", "office"], text: "💬 Fiona Maxwell: Hi, I sent my request for the re-slate. Is there a morning that suits…", href: "/r/inbox?c=cv_2", level: "info", readBy: [] });
+      db.notifications.push({ id: "nf_msg_2", at: t(170), orgId: "cairn", roles: ["owner", "office"], text: "💬 Fiona Maxwell: Hi, I sent my request for the re-slate. Is there a morning that suits…", href: "/r/inbox?c=cv_2", level: "info", readBy: [] });
     }
   }
   // Site materials: most active jobs already have everything ordered (their list = what was ordered);
@@ -393,12 +399,12 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
   ensureStaff(db); // named supplier teams (demo data)
   applyDemoPhones(db); // demo mobiles for signing in by text code
   db.staffNamed = true;
-  // Money watch examples: JC's office asked for a big slate order (waits for the owner), Healeys wrote off damaged stock
+  // Money watch examples: Cairn's office asked for a big slate order (waits for the owner), Healeys wrote off damaged stock
   {
-    const jc = db.orgs.find((o) => o.id === "jc"), hs = db.orgs.find((o) => o.id === SUPPLIER_ID), office = db.users.find((u) => u.id === "jc-office");
+    const cairn = db.orgs.find((o) => o.id === "cairn"), hs = db.orgs.find((o) => o.id === SUPPLIER_ID), office = db.users.find((u) => u.id === "cairn-office");
     const slate = db.products.find((p) => p.supplierId === SUPPLIER_ID && p.sku === "SL-SP-5025");
-    const job = db.jobs.find((j) => j.rooferId === "jc" && (j.status === "booked" || j.status === "quoted"));
-    if (jc && hs && office && slate && job) placeOrHold(db, office, jc, hs, { rooferId: "jc", jobId: job.id, channel: "app", jobRef: `${job.ref} ${job.title}`, siteAddress: job.address, fulfilment: "delivery", neededBy: ymd(now + 2 * DAY), window: "am", notes: "", lines: [{ sku: slate.sku, qty: 1500 }] }, new Date(now - 40 * 60_000).toISOString());
+    const job = db.jobs.find((j) => j.rooferId === "cairn" && (j.status === "booked" || j.status === "quoted"));
+    if (cairn && hs && office && slate && job) placeOrHold(db, office, cairn, hs, { rooferId: "cairn", jobId: job.id, channel: "app", jobRef: `${job.ref} ${job.title}`, siteAddress: job.address, fulfilment: "delivery", neededBy: ymd(now + 2 * DAY), window: "am", notes: "", lines: [{ sku: slate.sku, qty: 1500 }] }, new Date(now - 40 * 60_000).toISOString());
     const lead = db.products.find((p) => p.supplierId === SUPPLIER_ID && p.sku === "LD-C4-150");
     if (lead) db.movements.push({ id: nid("m"), at: new Date(now - 26 * 3_600_000).toISOString(), supplierId: SUPPLIER_ID, sku: lead.sku, qty: -Math.max(2, Math.ceil(120 / lead.price)), kind: "adjust", ref: undefined, by: uid(SUPPLIER_ID, "yard"), note: "Damaged in the yard" } as (typeof db.movements)[number]);
   }
