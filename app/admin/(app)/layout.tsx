@@ -4,6 +4,7 @@ import { Shell } from "@/components/admin/Shell";
 import { OpsProvider } from "@/lib/ops/store";
 import { ownerSession } from "@/lib/server/auth";
 import { metaOf } from "@/lib/server/background";
+import { openAdmin } from "@/lib/session";
 import { parseTheme, resolveTheme, SCHEME_COOKIE, THEME_COOKIE } from "@/lib/theme";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -17,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const dark = jar.get(SCHEME_COOKIE)?.value === "dark";
   return (
     <OpsProvider theme={resolveTheme(theme, jar.get(SCHEME_COOKIE)?.value)}>
-      <Shell ownerName={session.name} background={background} theme={theme} systemDark={dark}>{children}</Shell>
+      <Shell open={openAdmin()} ownerName={session.name} background={background} theme={theme} systemDark={dark}>{children}</Shell>
     </OpsProvider>
   );
 }

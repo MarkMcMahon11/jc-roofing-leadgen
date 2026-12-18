@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySession } from "@/lib/session";
+import { openAdmin, SESSION_COOKIE, verifySession } from "@/lib/session";
 
 // Gate in front of the owner dashboard and its APIs (optimistic: the routes check the session themselves too).
 // The customer quote form and its APIs are not matched here and stay public.
@@ -7,6 +7,9 @@ const PUBLIC = ["/admin/login", "/api/admin/login", "/api/admin/logout"];
 
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
+
+  // temporary open mode (OPEN_ADMIN=1): no sign-in; the sign-in page just goes to the dashboard
+  if (openAdmin()) return path === "/admin/login" ? NextResponse.redirect(new URL("/admin", req.url)) : NextResponse.next();
 
   let session = null;
   try {

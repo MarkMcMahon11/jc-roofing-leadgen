@@ -16,6 +16,9 @@ function secret(): string {
   throw new Error("ADMIN_PASSWORD is not set");
 }
 
+/** TEMPORARY open mode: with OPEN_ADMIN=1 the dashboard needs no sign-in at all. Remove the setting (and set ADMIN_PASSWORD) to lock it again. */
+export const openAdmin = () => process.env.OPEN_ADMIN?.trim() === "1";
+
 export const loginConfigured = () => !!(process.env.ADMIN_PASSWORD?.trim() || (process.env.SESSION_SECRET?.trim() ?? "").length >= 32);
 
 function b64url(bytes: ArrayBuffer | Uint8Array): string {
