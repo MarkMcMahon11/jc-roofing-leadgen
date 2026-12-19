@@ -1,13 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, MapPin } from "lucide-react";
+import { AlertTriangle, Clock, MapPin } from "lucide-react";
+import Link from "next/link";
 import { Button, Field, FormError, Input, Modal, Plate, Select, Textarea } from "./ui";
 import { useNextStep } from "./Guide";
 import { SERVICE_INFO } from "@/lib/services";
 import { UK_POSTCODE, formatPostcode } from "@/lib/format";
 import { addJob, deleteJob, syncVanStatuses, updateJob } from "@/lib/ops/actions";
-import { pence, today } from "@/lib/ops/format";
+import { gbp, pence, today } from "@/lib/ops/format";
+import { jobLabour } from "@/lib/ops/hours";
+import { jumpHref } from "./Jump";
 import { vehicleStatus } from "@/lib/ops/labels";
 import { jobIssues } from "@/lib/ops/selectors";
 import { useOps, type LeadView } from "@/lib/ops/store";
@@ -30,7 +33,11 @@ export function JobForm({ open, onClose, job, lead, kind: kindIn, prefill }: { o
   const [status, setStatus] = useState<JobStatus>(job?.status ?? "scheduled");
   const [vanIds, setVanIds] = useState<string[]>(job?.vanIds ?? (prefill?.vanId ? [prefill.vanId] : []));
   const [crewIds, setCrewIds] = useState<string[]>(job?.crewIds ?? []);
+  // what the crew's clocked hours on this job have cost so far (owner only: this form is on the owner dashboard)
+  const [openedAt] = useState(() => Date.now());
+  const labour = useMemo(() => (job ? jobLabour(db, job.id, openedAt) : null), [db, job, openedAt]);
   const [value, setValue] = useState(job?.value !== undefined ? String(job.value) : lead && kindIn !== "inspection" && !lead.noPrice ? String(Math.round((lead.low + lead.high) / 2)) : "");
+  const labourShare = labour && Number(value) > 0 ? Math.round((labour.cost / Number(value)) * 100) : null;
   const [notes, setNotes] = useState(job?.notes ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -167,6 +174,13 @@ export function JobForm({ open, onClose, job, lead, kind: kindIn, prefill }: { o
         )}
 
         {kind === "job" && <Field label="Agreed price (£)"><Input type="number" min={0} step="any" value={value} onChange={(e) => setValue(e.target.value)} /></Field>}
+        {kind === "job" && labour && labour.shifts > 0 && (
+          <div className="sm:col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-edge bg-silver-soft px-3 py-2 text-sm">
+            <Clock size={15} className="text-brand" aria-hidden />
+            <span><b>Labour so far:</b> {labour.hours.toLocaleString("en-GB", { maximumFractionDigits: 1 })} h · {gbp(labour.cost)}{labourShare !== null && <> · <span className={labourShare >= 60 ? "font-semibold text-red-700" : ""}>{labourShare}% of the price</span></>}</span>
+            <Link href={jumpHref("/admin/timesheets", `job:${job!.id}`, "list")} className="ml-auto text-brand underline-offset-2 hover:underline">See the shifts</Link>
+          </div>
+        )}
         {editing && (
           <Field label="Status">
             <Select value={status} onChange={(e) => setStatus(e.target.value as JobStatus)}>

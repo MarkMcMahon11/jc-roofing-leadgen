@@ -35,6 +35,7 @@ export default function TimesheetsPage() {
   const today = dayOf(now);
   const [monday, setMonday] = useState(() => mondayOf(today));
   const [who, setWho] = useState("");
+  const [jobF, setJobF] = useState(""); // only the shifts clocked on one job (from the job's "See the shifts" link)
   const [from, setFrom] = useState(() => addDays(today, -27));
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState("");
@@ -44,7 +45,7 @@ export default function TimesheetsPage() {
   const grid = useMemo(() => weekGrid(db, monday, now), [db, monday, now]);
   const thisWeek = useMemo(() => weekGrid(db, mondayOf(today), now), [db, today, now]);
   const shifts = db.timesheets
-    .filter((t) => t.date >= from && (!who || t.crewId === who))
+    .filter((t) => t.date >= from && (!who || t.crewId === who) && (!jobF || t.jobId === jobF))
     .sort((a, b) => b.clockIn.localeCompare(a.clockIn));
   const name = (id: string) => db.crew.find((c) => c.id === id)?.name ?? "Someone";
 
@@ -114,6 +115,13 @@ export default function TimesheetsPage() {
       <Jump
         onShow={(s) => {
           if (s === "week") setMonday(mondayOf(today));
+          if (s.startsWith("job:")) {
+            const id = s.slice(4);
+            const first = db.timesheets.filter((t) => t.jobId === id).reduce((m, t) => (t.date < m ? t.date : m), today);
+            setJobF(id);
+            setWho("");
+            setFrom(first);
+          }
           if (s.startsWith("crew:")) {
             const [, id, f] = s.split(":");
             setWho(id ?? "");
@@ -210,6 +218,12 @@ export default function TimesheetsPage() {
 
       <Card id="list">
         <CardHeader title="Shifts" sub={`${shifts.length} since ${fmtDay(from)}${who ? ` · ${name(who)}` : ""}`} />
+        {jobF && (
+          <p className="mx-5 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-silver-soft px-3 py-2 text-sm">
+            Only shifts on <b>{jobLabel(db, jobF)}</b>
+            <button type="button" onClick={() => setJobF("")} className="ml-auto text-brand underline-offset-2 hover:underline">Show all jobs</button>
+          </p>
+        )}
         <div className="grid gap-3 px-5 pb-3 sm:grid-cols-2">
           <Field label="Person">
             <Select value={who} onChange={(e) => setWho(e.target.value)}>
