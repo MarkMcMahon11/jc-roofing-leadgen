@@ -125,7 +125,8 @@ const expense = z.object({
   method: z.enum(["card", "fuel_card", "bank", "cash"]).optional(),
 });
 
-const iso = z.string().max(40).refine((s) => Number.isFinite(Date.parse(s)) && s >= "2000" && s <= "2101", "Not a real time");
+// a real instant: "2026-02-30T08:00Z" (which JavaScript quietly rolls to 2 March) is refused
+const iso = z.string().max(40).refine((s) => Number.isFinite(Date.parse(s)) && s >= "2000" && s <= "2101" && isRealDay(s.slice(0, 10)), "Not a real time");
 
 const timesheet = z.object({
   id,

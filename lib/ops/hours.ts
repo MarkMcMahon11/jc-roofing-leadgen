@@ -5,6 +5,7 @@
 // clocked on to a job they aren't named on, and named crew not clocked in by mid-morning.
 // Pure functions (no I/O), so they can be tested. Pay = hours / 8 × day rate, before tax/NI or the CIS deduction.
 
+import { isRealDay } from "@/lib/dates";
 import { addDays, TZ, ukDate } from "./format";
 import type { CisStatus, CrewMember, FleetDB, Job, Timesheet } from "./types";
 
@@ -28,7 +29,7 @@ const HM_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit",
 
 /** Turn a UK wall-clock time ("07:45") on a date into an ISO instant (handles BST/GMT). */
 export function ukTimeToIso(date: string, hm: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hm)) return null;
+  if (!isRealDay(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hm)) return null;
   const guess = Date.parse(`${date}T${hm}:00Z`);
   if (!Number.isFinite(guess)) return null;
   const off = (t: number) => {

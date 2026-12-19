@@ -110,6 +110,22 @@ function integrityProblem(doc: FleetDB, rows: Row[], deletes: Delete[]): string 
     if (r.collection === "vehicles" && d.assignedCrewId && !crew.has(d.assignedCrewId as string)) return "A van's usual driver doesn't exist.";
     if (r.collection === "timesheets" && (!crew.has(d.crewId as string) || (d.jobId && !jobs.has(d.jobId as string)))) return "A timesheet points at a team member or job that doesn't exist.";
   }
+
+  // shifts written by this batch can't overlap another shift of the same person (or the same hours would be paid twice)
+  const tsRows = rows.filter((r) => r.collection === "timesheets");
+  if (tsRows.length) {
+    const span = (t: Rec): [number, number] => {
+      const a = Date.parse(t.clockIn as string);
+      return [a, t.clockOut ? Date.parse(t.clockOut as string) : a + 1];
+    };
+    const byCrew = new Map<string, Rec[]>();
+    for (const t of post("timesheets")) byCrew.set(t.crewId as string, [...(byCrew.get(t.crewId as string) ?? []), t]);
+    for (const r of tsRows) {
+      const d = r.data as Rec;
+      const [a, b] = span(d);
+      if ((byCrew.get(d.crewId as string) ?? []).some((x) => x.id !== r.id && span(x)[0] < b && span(x)[1] > a)) return "Two shifts for the same person overlap.";
+    }
+  }
   return null;
 }
 
