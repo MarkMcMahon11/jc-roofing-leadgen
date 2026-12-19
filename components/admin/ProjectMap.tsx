@@ -93,12 +93,21 @@ export function ProjectMap({ compact = false }: { compact?: boolean }) {
       if (cancelled || !mapEl.current || mapRef.current) return;
       libRef.current = Lf;
       const map = Lf.map(mapEl.current, { zoomControl: true, attributionControl: true }).setView(DG_CENTRE, 9);
-      // OSM's tile servers reject requests without a Referer, so send the site origin (never the path)
-      Lf.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        referrerPolicy: "strict-origin-when-cross-origin",
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map);
+      // Bright, modern Esri basemaps (free, no key): a clean light canvas by default, full-colour streets, and satellite for
+      // looking at a roof. The same bright map is used in light and dark mode (no CSS colour filter on the tiles).
+      const esri = "https://server.arcgisonline.com/ArcGIS/rest/services";
+      const attr = 'Tiles &copy; <a href="https://www.esri.com">Esri</a>, OpenStreetMap contributors';
+      const tiles = (path: string, native: number) => Lf.tileLayer(`${esri}/${path}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: native, attribution: attr, referrerPolicy: "strict-origin-when-cross-origin" });
+      const bases: Record<string, Leaflet.Layer> = {
+        Streets: tiles("World_Street_Map", 19),
+        Light: Lf.layerGroup([tiles("Canvas/World_Light_Gray_Base", 16), tiles("Canvas/World_Light_Gray_Reference", 16)]),
+        Satellite: Lf.layerGroup([tiles("World_Imagery", 19), tiles("Reference/World_Boundaries_and_Places", 19)]),
+      };
+      let saved = "Streets";
+      try { const v = localStorage.getItem("cc-map-style"); if (v && v in bases) saved = v; } catch { /* private mode */ }
+      bases[saved].addTo(map);
+      Lf.control.layers(bases, undefined, { position: "topright", collapsed: false }).addTo(map);
+      map.on("baselayerchange", (e: Leaflet.LayersControlEvent) => { try { localStorage.setItem("cc-map-style", e.name); } catch { /* ignore */ } });
       Lf.marker([HQ.lat, HQ.lng], { icon: Lf.divIcon({ className: "", html: '<div class="hq-pin" aria-hidden="true">CC</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 1000, keyboard: false })
         .addTo(map)
         .bindTooltip(HQ.label);
