@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import { ShineLogo } from "@/components/admin/ShineLogo";
+import { HoloCard } from "@/components/holo/HoloCard";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Logo } from "@/components/admin/Logo";
 import { CalendarClock, Eye, EyeOff, MapPinned, Truck, Inbox } from "lucide-react";
 
 const POINTS: [React.ComponentType<{ size?: number; className?: string }>, string][] = [
@@ -118,9 +119,9 @@ function LoginForm() {
       </aside>
 
       <main className="flex items-center justify-center p-6">
-        <div className="elev w-full max-w-sm rounded-3xl p-7 sm:p-8">
-          <div className="mb-8 lg:hidden">
-            <Logo className="h-14 w-auto" priority />
+        <HoloCard className="w-full max-w-sm">
+          <div className="mb-8">
+            <ShineLogo className="h-20" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-night">Sign in to the dashboard</h1>
           <p className="mt-1 text-sm text-steel">Owner access only.</p>
@@ -141,7 +142,7 @@ function LoginForm() {
             </button>
           </form>
           <p className="mt-6 text-xs text-steel">Forgotten your password? It&apos;s the owner password set up with the site. Ask whoever set it up to reset it.</p>
-        </div>
+        </HoloCard>
       </main>
     </div>
   );

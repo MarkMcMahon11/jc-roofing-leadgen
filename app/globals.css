@@ -359,3 +359,22 @@ body {
   [data-theme="dark"] .leaflet-container .leaflet-control-attribution a { color: #1d4fb8; }
   [data-theme="dark"] .leaflet-container .leaflet-bar a.leaflet-disabled { background: #121722; color: #6d788d; }
 }
+
+/* sign-in card face while the holographic canvas is behind it: transparent so the foil shows, dark tokens come from data-theme */
+.holo-face { background: transparent; }
+
+/* ---------- animated blue logo (same blue as the Sign in button) ---------- */
+.shine-logo { position: relative; aspect-ratio: 2048 / 792; filter: drop-shadow(0 6px 10px rgba(5, 14, 40, 0.45)); }
+.shine-logo > span { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.shine-side { background: #0a1c52; -webkit-mask-image: url(/logo-side.png); mask-image: url(/logo-side.png); }
+.shine-face { background: linear-gradient(180deg, #2f6be0 0%, #173f98 100%); -webkit-mask-image: url(/logo-face.png); mask-image: url(/logo-face.png); }
+.shine-sheen { -webkit-mask-image: url(/logo-face.png); mask-image: url(/logo-face.png); overflow: hidden; }
+.shine-sheen::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+  background: linear-gradient(105deg, transparent 0%, rgba(214, 222, 236, 0) 15%, rgba(226, 232, 242, 0.85) 42%, #ffffff 50%, rgba(200, 210, 228, 0.85) 58%, rgba(214, 222, 236, 0) 85%, transparent 100%);
+  transform: translateX(-110%);
+  animation: logo-shine 4.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  will-change: transform;
+}
+@keyframes logo-shine { 0% { transform: translateX(-110%); } 55%, 100% { transform: translateX(240%); } }
+@media (prefers-reduced-motion: reduce) { .shine-sheen::before { animation: none; } }
