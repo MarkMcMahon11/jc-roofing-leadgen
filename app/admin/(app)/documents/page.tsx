@@ -6,14 +6,12 @@ import { useMemo, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Badge, Card, CardHeader, Empty, PageHeader, Segmented, Stat, Table, Td, Th } from "@/components/admin/ui";
 import { daysBetween, fmtDate, relDays, today } from "@/lib/ops/format";
-import { allDocuments, buildAlerts, type Alert } from "@/lib/ops/selectors";
+import { allDocuments, type Alert } from "@/lib/ops/selectors";
 import { useOps } from "@/lib/ops/store";
 
 export default function DocumentsPage() {
-  const { db, biz, day } = useOps();
+  const { db, alerts } = useOps();
   const [group, setGroup] = useState<"all" | "urgent" | Alert["group"]>("all");
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `day` re-runs the checks after midnight
-  const alerts = useMemo(() => buildAlerts(db, biz.leads), [db, biz.leads, day]);
   const shown = alerts.filter((a) => group === "all" || (group === "urgent" ? a.severity === "high" : a.group === group));
   const n = (g: Alert["group"]) => alerts.filter((a) => a.group === g).length;
   const t = today();

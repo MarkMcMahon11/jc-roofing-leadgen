@@ -6,11 +6,12 @@
 //   Changes made on another device are picked up every few seconds.
 // - Business data (enquiries, quote prices, messages): loaded from /api/admin and refreshed in the background.
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Message } from "@/lib/store";
 import type { Lead, Settings } from "@/lib/types";
 import { applyPending, diff, keyOf, sortDB, type Change } from "./sync";
 import { today } from "./format";
+import { buildAlerts, type Alert } from "./selectors";
 import type { FleetDB } from "./types";
 
 export type SyncState = "saved" | "saving" | "error" | "rejected";
@@ -27,6 +28,8 @@ type Ctx = {
   clearNotice: () => void;
   /** Today's UK date; changes at midnight even if the page stays open. */
   day: string;
+  /** "Needs your attention", worked out once per change for every page (menu badges, home, documents). */
+  alerts: Alert[];
   /** Change the fleet data. `fn` edits a draft copy; its return value is passed back. */
   mutate: <R>(fn: (draft: FleetDB) => R) => R | undefined;
   resetFleet: (mode: "sample" | "empty") => Promise<boolean>;
@@ -226,6 +229,9 @@ export function OpsProvider({ children, theme }: { children: React.ReactNode; th
     [loadBiz],
   );
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `day` re-runs the checks after midnight
+  const alerts = useMemo(() => (db && biz ? buildAlerts(db, biz.leads) : []), [db, biz?.leads, day]);
+
   if (failed) {
     return (
       <div data-theme={theme} className="admin-bg flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center text-sm text-steel">
@@ -254,6 +260,7 @@ export function OpsProvider({ children, theme }: { children: React.ReactNode; th
         notice,
         clearNotice: () => setNotice(""),
         day,
+        alerts,
         mutate,
         resetFleet,
         reloadBiz: () => loadBiz().catch(() => {}),

@@ -12,14 +12,14 @@ import { Button } from "./ui";
 import type { BackgroundMeta } from "@/lib/server/background";
 import type { Theme } from "@/lib/theme";
 import { guideFor } from "@/lib/ops/guides";
-import { buildAlerts, scheduleItems } from "@/lib/ops/selectors";
+import { scheduleItems } from "@/lib/ops/selectors";
 import { today } from "@/lib/ops/format";
 import { useOps, type SyncState } from "@/lib/ops/store";
 
 type Item = { href: string; icon: React.ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>; label: string; badge?: number; tone?: "red" | "amber" };
 
 export function Shell({ children, open: openMode, ownerName, background, theme: initialTheme, systemDark }: { children: React.ReactNode; open?: boolean; ownerName: string; background: BackgroundMeta; theme: Theme; systemDark: boolean }) {
-  const { db, biz, sync, notice, clearNotice, resetFleet, day } = useOps();
+  const { db, biz, sync, notice, clearNotice, resetFleet, day, alerts } = useOps();
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -81,7 +81,6 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
   }, [path]);
 
   const counts = useMemo(() => {
-    const alerts = buildAlerts(db, biz.leads);
     return {
       newLeads: biz.leads.filter((l) => l.status === "new" && l.score !== "not-a-fit").length,
       todayVisits: scheduleItems(db, biz.leads, today(), today()).length,
@@ -94,7 +93,7 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
       moneyUrgent: alerts.some((a) => a.group === "money" && a.severity === "high"),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `day` makes the badges roll over at midnight
-  }, [db, biz.leads, day]);
+  }, [db, biz.leads, day, alerts]);
 
   const groups: { title?: string; items: Item[] }[] = [
     { items: [{ href: "/admin", icon: LayoutDashboard, label: "Dashboard" }] },

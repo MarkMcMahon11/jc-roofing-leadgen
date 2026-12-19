@@ -8,12 +8,12 @@ import { Badge, Card, CardHeader, Plate, Progress, Stat } from "@/components/adm
 import { BarChart, Donut, HBar } from "@/components/admin/charts";
 import { ProjectMap } from "@/components/admin/ProjectMap";
 import { addDays, fmtDateTime, fmtDay, fmtShort, gbp, monthKey, parseDate, pct, sum, ukDate } from "@/lib/ops/format";
-import { crewName, buildAlerts, jobIssues, pipeline, projectPins, scheduleItems, STAGES, vanReg, vanUtilisation, vehicleCosts, weeklyLeads, type Stage } from "@/lib/ops/selectors";
+import { crewName, jobIssues, pipeline, projectPins, scheduleItems, STAGES, vanReg, vanUtilisation, vehicleCosts, weeklyLeads, type Stage } from "@/lib/ops/selectors";
 import { vehicleStatus } from "@/lib/ops/labels";
 import { useOps } from "@/lib/ops/store";
 
 export default function Dashboard() {
-  const { db, biz, day } = useOps();
+  const { db, biz, day, alerts } = useOps();
 
   const m = useMemo(() => {
     const t = day;
@@ -40,7 +40,7 @@ export default function Dashboard() {
       jobsOn: week.filter((x) => x.kind === "job").length,
       costsThis,
       costsLast,
-      alerts: buildAlerts(db, leads),
+      alerts,
       pipe: pipeline(leads),
       weekly: weeklyLeads(leads, 12),
       stageCount,
@@ -48,7 +48,7 @@ export default function Dashboard() {
       vanCosts: db.vehicles.map((v) => ({ v, c: vehicleCosts(db, v, 90).total })).sort((a, b) => b.c - a.c),
       util: db.vehicles.filter((v) => v.status !== "off_road").map((v) => ({ v, u: vanUtilisation(db, v.id) })),
     };
-  }, [db, biz, day]);
+  }, [db, biz, day, alerts]);
 
   const working = db.vehicles.filter((v) => v.status === "in_use").length;
   const idle = db.vehicles.filter((v) => v.status === "at_yard").length;

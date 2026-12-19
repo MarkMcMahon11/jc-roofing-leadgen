@@ -44,6 +44,21 @@ export const KIND_LABEL: Record<MoneyKind, string> = {
 
 /** Everything waiting for the owner. Ones marked fine drop off; "look into it" ones stay, flagged. */
 export function moneyWatch(db: FleetDB, leads: Lead[], orders: Order[] | null, now: number, t = todayUk()): MoneyFinding[] {
+  return moneyWatchSplit(db, leads, orders, now, t).open;
+}
+
+/** One pass for the Money watch page: what's waiting (incl. "look into it") and what the owner marked fine. */
+export function moneyWatchSplit(db: FleetDB, leads: Lead[], orders: Order[] | null, now: number, t = todayUk()): { open: MoneyFinding[]; checked: MoneyFinding[] } {
+  const checks = new Map(db.moneyChecks.map((c) => [c.key, c]));
+  const rank = { high: 0, medium: 1, low: 2 } as const;
+  const all = rawFindings(db, leads, orders, now, t).sort((a, b) => rank[a.level] - rank[b.level] || b.at.localeCompare(a.at));
+  return {
+    open: all.filter((f) => checks.get(f.key)?.verdict !== "ok").map((f) => (checks.get(f.key)?.verdict === "investigate" ? { ...f, verdict: "investigate" as const } : f)),
+    checked: all.filter((f) => checks.get(f.key)?.verdict === "ok"),
+  };
+}
+
+function rawFindings(db: FleetDB, leads: Lead[], orders: Order[] | null, now: number, t: string): MoneyFinding[] {
   const out: MoneyFinding[] = [];
   const recent = (d: string, days: number) => d >= addDays(t, -days) && d <= t;
   const leadById = new Map(leads.map((l) => [l.id, l]));
@@ -184,17 +199,5 @@ export function moneyWatch(db: FleetDB, leads: Lead[], orders: Order[] | null, n
         fix: "Ring the supplier to confirm the delivery." });
   }
 
-  const checks = new Map(db.moneyChecks.map((c) => [c.key, c]));
-  const rank = { high: 0, medium: 1, low: 2 } as const;
-  return out
-    .filter((f) => checks.get(f.key)?.verdict !== "ok")
-    .map((f) => (checks.get(f.key)?.verdict === "investigate" ? { ...f, verdict: "investigate" as const } : f))
-    .sort((a, b) => rank[a.level] - rank[b.level] || b.at.localeCompare(a.at));
-}
-
-/** Findings the owner has already marked fine (for the "Checked" list). */
-export function checkedFindings(db: FleetDB, leads: Lead[], orders: Order[] | null, now: number): MoneyFinding[] {
-  const all = moneyWatch({ ...db, moneyChecks: [] }, leads, orders, now);
-  const ok = new Set(db.moneyChecks.filter((c) => c.verdict === "ok").map((c) => c.key));
-  return all.filter((f) => ok.has(f.key));
+  return out;
 }

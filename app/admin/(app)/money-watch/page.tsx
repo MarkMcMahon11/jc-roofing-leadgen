@@ -7,7 +7,7 @@ import { ArrowRight, Check, Search, Undo2 } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Empty, PageHeader, Segmented, Stat } from "@/components/admin/ui";
 import { checkFinding } from "@/lib/ops/clock";
 import { gbp } from "@/lib/ops/format";
-import { checkedFindings, KIND_LABEL, moneyWatch, type MoneyFinding } from "@/lib/ops/moneywatch";
+import { KIND_LABEL, moneyWatchSplit, type MoneyFinding } from "@/lib/ops/moneywatch";
 import { anchorOf } from "@/lib/ops/selectors";
 import { useOps } from "@/lib/ops/store";
 import type { Order } from "@/lib/orders/types";
@@ -29,8 +29,7 @@ export default function MoneyWatchPage() {
     return () => { live = false; };
   }, []);
 
-  const all = useMemo(() => moneyWatch(db, biz.leads, orders, now), [db, biz.leads, orders, now]);
-  const checked = useMemo(() => checkedFindings(db, biz.leads, orders, now), [db, biz.leads, orders, now]);
+  const { open: all, checked } = useMemo(() => moneyWatchSplit(db, biz.leads, orders, now), [db, biz.leads, orders, now]);
   const open = all.filter((f) => !f.verdict);
   const looking = all.filter((f) => f.verdict === "investigate");
   const shown = view === "open" ? open : view === "investigate" ? looking : checked;
