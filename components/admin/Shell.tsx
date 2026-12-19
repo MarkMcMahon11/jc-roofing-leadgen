@@ -7,6 +7,7 @@ import { Activity, CalendarClock, CalendarDays, Clock, ExternalLink, HandCoins, 
 import { GuideProvider, GuideToggle, PageGuide } from "./Guide";
 import { BackgroundButton, BackgroundLayer } from "./Background";
 import { Logo } from "./Logo";
+import { SideBrand, SideNav } from "./SideNav";
 import { ThemeToggle, useTheme } from "./Theme";
 import { Button } from "./ui";
 import type { BackgroundMeta } from "@/lib/server/background";
@@ -30,6 +31,20 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
   const [ord, setOrd] = useState({ awaiting: 0, declined: 0 });
   const menuBtn = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
+  const [leaving, setLeaving] = useState(false);
+
+  // a tap in the phone menu: the blue pill lands, the menu slides away, then it closes (at once for people who prefer less motion)
+  function leaveMenu() {
+    if (!open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpen(false);
+      return;
+    }
+    setLeaving(true);
+    setTimeout(() => {
+      setOpen(false);
+      setLeaving(false);
+    }, 260);
+  }
 
   // the phone menu behaves like a dialog: focus moves in, Tab stays inside, Escape closes and focus goes back
   useEffect(() => {
@@ -153,51 +168,18 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
   }
 
   const renderSidebar = (scrollAll: boolean) => (
-    <div className={`side-surface flex h-full flex-col ${scrollAll ? "overflow-y-auto" : ""}`}>
-      <div className="px-5 pb-3 pt-5">
-        <Link href="/admin" onClick={() => setOpen(false)} aria-label="Cairn Campbell Roofing dashboard home">
-          <Logo className="h-16 w-auto" priority />
-        </Link>
-        <div className="mt-1 text-[11px] text-steel">Owner dashboard · Dumfries</div>
-      </div>
-      <nav aria-label="Dashboard sections" className={`flex-1 space-y-4 px-3 py-2 lg:space-y-3 ${scrollAll ? "" : "overflow-y-auto"}`}>
-        {groups.map((g, gi) => (
-          <div key={gi}>
-            {g.title && <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-steel">{g.title}</div>}
-            <div className="space-y-0.5">
-              {g.items.map((n) => {
-                const active = isActive(n.href);
-                return (
-                  <Link
-                    key={n.href}
-                    href={n.href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={`group relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:min-h-9 lg:py-1.5 ${active ? "nav-active text-brand" : "text-night hover:bg-surface/70 hover:shadow-[inset_0_1px_0_#fff,0_1px_2px_rgba(18,24,38,0.08)]"}`}
-                  >
-                    {active && <span aria-hidden className="glow-brand absolute inset-y-1.5 left-0 w-1 rounded-r bg-brand" />}
-                    <n.icon size={18} aria-hidden className={active ? "text-brand drop-shadow-[0_1px_2px_rgba(29,79,184,0.35)]" : "text-steel group-hover:text-night"} />
-                    <span className="flex-1">{n.label}</span>
-                    {!!n.badge && (
-                      <span className={`rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${n.tone === "amber" ? "bg-amber-100 text-amber-900" : "bg-danger text-white"}`}>
-                        <span className="sr-only">, </span>
-                        {n.badge}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </nav>
-      <div className="border-t border-edge p-3">
+    <div data-side-scroll className={`side-glass flex h-full flex-col ${scrollAll ? "overflow-y-auto" : ""}`}>
+      <SideBrand onHome={scrollAll ? leaveMenu : () => setOpen(false)} />
+      <div aria-hidden className="side-rule mb-2" />
+      <SideNav groups={groups} isActive={isActive} path={path} onNavigate={scrollAll ? leaveMenu : () => setOpen(false)} scroll={!scrollAll} />
+      <div aria-hidden className="side-rule mt-2" />
+      <div className="side-nav p-3">
         <GuideToggle />
-        <Link href="/" target="_blank" className="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm text-steel hover:bg-silver-soft hover:text-night">
-          <ExternalLink size={16} aria-hidden /> View customer quote form
+        <Link href="/" target="_blank" className="side-item group relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm text-steel hover:text-night">
+          <ExternalLink size={16} aria-hidden className="side-ico" /> View customer quote form
         </Link>
-        <button type="button" onClick={signOut} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-steel hover:bg-silver-soft hover:text-night">
-          <LogOut size={16} aria-hidden /> Sign out
+        <button type="button" onClick={signOut} className="side-item group relative flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-steel hover:text-night">
+          <LogOut size={16} aria-hidden className="side-ico" /> Sign out
         </button>
       </div>
     </div>
@@ -208,13 +190,13 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
       <div data-theme={resolved} className="admin-root admin-bg isolate min-h-screen transition-[padding] duration-200 lg:pl-64 print:pl-0">
         <BackgroundLayer bg={bg} />
         <a href="#main" className="sr-only z-[2000] rounded-lg bg-surface px-4 py-2 font-semibold text-brand focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
-        <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-edge shadow-[8px_0_30px_-18px_rgba(18,24,38,0.35)] lg:block print:hidden">{renderSidebar(false)}</aside>
+        <aside className="side-shell fixed inset-y-0 left-0 hidden w-64 lg:block print:hidden">{renderSidebar(false)}</aside>
 
         {open && (
-          <div ref={drawer} id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[1250] lg:hidden">
-            <div className="absolute inset-0 bg-black/50" onClick={() => { setOpen(false); menuBtn.current?.focus(); }} />
-            <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] shadow-xl">{renderSidebar(true)}</aside>
-            <button type="button" onClick={() => { setOpen(false); menuBtn.current?.focus(); }} className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-surface text-night shadow" aria-label="Close menu">
+          <div ref={drawer} id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu" className={`fixed inset-0 z-[1250] lg:hidden ${leaving ? "is-leaving pointer-events-none" : ""}`}>
+            <div className="side-backdrop absolute inset-0" onClick={() => { setOpen(false); menuBtn.current?.focus(); }} />
+            <aside className="side-shell side-drawer absolute inset-y-0 left-0 w-72 max-w-[85%]">{renderSidebar(true)}</aside>
+            <button type="button" onClick={() => { setOpen(false); menuBtn.current?.focus(); }} className="side-close absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full text-night" aria-label="Close menu">
               <X size={20} />
             </button>
           </div>

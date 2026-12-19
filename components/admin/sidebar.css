@@ -1,0 +1,226 @@
+/* ---------- owner dashboard sidebar: frosted glass over the dashboard background ----------
+   Brand palette only (royal blue, white, silver; red only for urgent badges). No colour tokens here: tokens live in
+   @theme in app/globals.css. Dark-mode rules follow the same screen-only, not-forced-colours pattern as globals.css. */
+
+.side-shell { border-right: 1px solid rgba(203, 210, 221, 0.8); box-shadow: 10px 0 40px -22px rgba(18, 24, 38, 0.45); }
+/* a thin silver-to-blue light running down the glass edge */
+.side-shell::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: -1px; width: 1px; pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.95) 18%, rgba(91, 143, 240, 0.55) 55%, rgba(255, 255, 255, 0.6) 80%, transparent 100%);
+}
+
+.side-glass { position: relative; background: linear-gradient(180deg, #ffffff 0%, #eef1f6 100%); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .side-glass {
+    background:
+      radial-gradient(130% 55% at 0% 0%, rgba(47, 107, 224, 0.12), transparent 62%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(240, 244, 250, 0.6) 100%);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .side-drawer .side-glass {
+    background:
+      radial-gradient(130% 55% at 0% 0%, rgba(47, 107, 224, 0.14), transparent 62%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(240, 244, 250, 0.78) 100%);
+  }
+}
+
+/* logo straight on the glass, a hair of lift on hover, a silver shine that runs once and again on hover */
+.side-logo { transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1); outline-offset: 4px; }
+@media (hover: hover) { .side-logo:hover { transform: translateY(-1px) scale(1.025); } }
+.side-logo-sheen {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  -webkit-mask: url(/logo-face.png) center / 100% 100% no-repeat;
+  mask: url(/logo-face.png) center / 100% 100% no-repeat;
+}
+.side-logo-sheen::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+  background: linear-gradient(105deg, transparent 0%, rgba(214, 222, 236, 0) 15%, rgba(226, 232, 242, 0.85) 42%, #ffffff 50%, rgba(200, 210, 228, 0.85) 58%, rgba(214, 222, 236, 0) 85%, transparent 100%);
+  transform: translateX(-120%);
+  animation: side-shine 1.6s cubic-bezier(0.45, 0, 0.25, 1) 0.5s 1 both;
+}
+.side-logo:hover .side-logo-sheen::before,
+.side-logo:focus-visible .side-logo-sheen::before { animation-name: side-shine-again; animation-delay: 0s; }
+@keyframes side-shine { from { transform: translateX(-120%); } to { transform: translateX(260%); } }
+@keyframes side-shine-again { from { transform: translateX(-120%); } to { transform: translateX(260%); } }
+
+/* a soft blue spotlight behind the logo */
+.side-brand::before {
+  content: ""; position: absolute; left: 50%; top: 42%; width: 82%; height: 78%; transform: translate(-50%, -50%);
+  border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(47, 107, 224, 0.14), transparent);
+}
+.side-dot { width: 6px; height: 6px; border-radius: 9999px; background: #2f6be0; box-shadow: 0 0 0 3px rgba(47, 107, 224, 0.16), 0 0 8px rgba(47, 107, 224, 0.8); }
+.side-rule { height: 1px; margin: 0 1.25rem; background: linear-gradient(90deg, transparent, rgba(29, 79, 184, 0.32) 25%, rgba(255, 255, 255, 0.95) 50%, rgba(29, 79, 184, 0.32) 75%, transparent); }
+
+/* the list */
+.side-nav { scrollbar-width: thin; scrollbar-color: rgba(120, 135, 160, 0.35) transparent; }
+
+/* the sliding blue glass pill behind the current item */
+.side-pill {
+  position: absolute; top: 0; left: 0.75rem; right: 0.75rem; height: 40px; z-index: 0;
+  border-radius: 0.75rem; pointer-events: none; opacity: 0; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(219, 231, 252, 0.82) 100%);
+  border: 1px solid rgba(29, 79, 184, 0.24);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(29, 79, 184, 0.08), 0 1px 2px rgba(29, 79, 184, 0.2), 0 12px 24px -12px rgba(29, 79, 184, 0.6);
+  -webkit-backdrop-filter: blur(8px) saturate(1.4);
+  backdrop-filter: blur(8px) saturate(1.4);
+  transition: transform 560ms cubic-bezier(0.34, 1.32, 0.5, 1), height 320ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 220ms ease;
+  will-change: transform;
+}
+/* the blue light on its left edge */
+.side-pill::before {
+  content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #5b8ff0, #1d4fb8); box-shadow: 0 0 10px rgba(47, 107, 224, 0.85);
+}
+/* a white-silver glint crosses the pill each time it lands */
+.side-pill::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; transform: translateX(-130%);
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.75) 50%, transparent);
+}
+.side-pill.is-arrive::after { animation: side-glint 900ms cubic-bezier(0.45, 0, 0.25, 1) 180ms both; }
+@keyframes side-glint { from { transform: translateX(-130%); } to { transform: translateX(330%); } }
+/* before the page wakes up, the current item shows the pill look on its own (no flash) */
+.side-nav:not(.pill-ready) .side-item[aria-current="page"] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(219, 231, 252, 0.82) 100%);
+  box-shadow: inset 0 0 0 1px rgba(29, 79, 184, 0.24);
+}
+
+/* items */
+.side-item, .side-head {
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease, box-shadow 180ms ease, color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.side-item:focus-visible, .side-head:focus-visible { outline-offset: -3px; }
+.side-item.is-on .side-ico { filter: drop-shadow(0 0 6px rgba(47, 107, 224, 0.55)); }
+.side-ico { transition: transform 440ms cubic-bezier(0.34, 1.56, 0.64, 1), color 150ms ease; }
+@media (hover: hover) {
+  .side-item:not(.is-on):hover, .side-head:hover {
+    transform: translateY(-1px);
+    background-color: rgba(255, 255, 255, 0.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(203, 210, 221, 0.55), 0 8px 16px -12px rgba(18, 24, 38, 0.4);
+  }
+  .side-item:hover .side-ico { transform: translateX(1px) scale(1.14) rotate(-8deg); }
+}
+/* press: a quick squeeze (written after the hover lift so it wins while the pointer is down) */
+.side-nav .side-item:active, .side-nav .side-head:active { transform: scale(0.97); transition-duration: 90ms; }
+
+/* tap ripple, starts where the finger lands */
+.side-ripples { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.side-ripple {
+  position: absolute; border-radius: 9999px; pointer-events: none; transform: scale(0);
+  background: radial-gradient(circle, rgba(47, 107, 224, 0.3) 0%, rgba(47, 107, 224, 0.14) 45%, transparent 70%);
+  animation: side-ripple 650ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes side-ripple { to { transform: scale(1); opacity: 0; } }
+
+/* folding sections */
+.side-chev { transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.side-head[aria-expanded="false"] .side-chev { transform: rotate(-90deg); }
+.side-fold {
+  display: grid; grid-template-rows: 1fr; opacity: 1; visibility: visible;
+  transition: grid-template-rows 380ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 260ms ease, visibility 0s linear 0s;
+}
+.side-fold[data-closed="true"] {
+  grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows 380ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease, visibility 0s linear 380ms;
+}
+.side-fold-inner { min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
+
+/* badges: red = urgent, amber = needs a look; both stay solid and readable on the glass */
+.side-badge {
+  display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 0.4rem;
+  border-radius: 9999px; font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.side-badge-urgent { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1px rgba(143, 13, 19, 0.35), 0 3px 10px -3px rgba(177, 16, 23, 0.75); }
+.side-badge-urgent::after {
+  content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none;
+  border: 2px solid rgba(220, 38, 38, 0.5);
+  animation: side-ping 2.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes side-ping { 0% { transform: scale(0.85); opacity: 0.9; } 70%, 100% { transform: scale(1.4); opacity: 0; } }
+.side-badge-warn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 0 1px rgba(180, 110, 0, 0.3); }
+
+/* phone menu: slides in on glass, slides away after a tap */
+.side-backdrop { background: rgba(6, 10, 20, 0.45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: side-fade 280ms ease both; }
+.side-drawer { animation: side-in 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.side-close { animation: side-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both; }
+.is-leaving .side-drawer { animation: side-out 240ms cubic-bezier(0.4, 0, 1, 1) both; }
+.is-leaving .side-backdrop, .is-leaving .side-close { animation: side-fade-out 240ms ease both; }
+@keyframes side-in { from { transform: translateX(-104%); } to { transform: none; } }
+@keyframes side-out { from { transform: none; } to { transform: translateX(-104%); } }
+@keyframes side-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes side-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes side-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.side-close {
+  background: rgba(255, 255, 255, 0.72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 #ffffff, 0 8px 20px -8px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- dark mode ---------- */
+@media screen and (not (forced-colors: active)) {
+  [data-theme="dark"] .side-shell { border-right-color: rgba(120, 140, 180, 0.2); box-shadow: 12px 0 40px -18px rgba(0, 0, 0, 0.85); }
+  [data-theme="dark"] .side-shell::after {
+    background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.22) 18%, rgba(91, 143, 240, 0.55) 55%, rgba(255, 255, 255, 0.16) 80%, transparent 100%);
+  }
+  [data-theme="dark"] .side-glass { background: linear-gradient(180deg, #171d29 0%, #121722 100%); }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    [data-theme="dark"] .side-glass {
+      background:
+        radial-gradient(130% 50% at 0% 0%, rgba(47, 107, 224, 0.22), transparent 62%),
+        radial-gradient(90% 40% at 100% 100%, rgba(47, 107, 224, 0.1), transparent 70%),
+        linear-gradient(180deg, rgba(22, 28, 41, 0.72) 0%, rgba(13, 17, 26, 0.64) 100%);
+      box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    [data-theme="dark"] .side-drawer .side-glass {
+      background:
+        radial-gradient(130% 50% at 0% 0%, rgba(47, 107, 224, 0.24), transparent 62%),
+        linear-gradient(180deg, rgba(22, 28, 41, 0.86) 0%, rgba(13, 17, 26, 0.8) 100%);
+    }
+  }
+  [data-theme="dark"] .side-logo-sheen::before {
+    background: linear-gradient(105deg, transparent 0%, rgba(143, 180, 255, 0) 15%, rgba(143, 180, 255, 0.75) 42%, #a9c4ff 50%, rgba(143, 180, 255, 0.75) 58%, rgba(143, 180, 255, 0) 85%, transparent 100%);
+  }
+  [data-theme="dark"] .side-brand::before { background: radial-gradient(closest-side, rgba(47, 107, 224, 0.3), transparent); }
+  [data-theme="dark"] .side-rule { background: linear-gradient(90deg, transparent, rgba(143, 180, 255, 0.3) 25%, rgba(255, 255, 255, 0.4) 50%, rgba(143, 180, 255, 0.3) 75%, transparent); }
+  [data-theme="dark"] .side-pill {
+    background: linear-gradient(180deg, rgba(76, 130, 240, 0.34) 0%, rgba(29, 79, 184, 0.2) 100%);
+    border-color: rgba(143, 180, 255, 0.38);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 28px -10px rgba(47, 107, 224, 0.65);
+  }
+  [data-theme="dark"] .side-pill::after { background: linear-gradient(105deg, transparent, rgba(200, 218, 255, 0.35) 50%, transparent); }
+  [data-theme="dark"] .side-nav:not(.pill-ready) .side-item[aria-current="page"] {
+    background: linear-gradient(180deg, rgba(76, 130, 240, 0.34) 0%, rgba(29, 79, 184, 0.2) 100%);
+    box-shadow: inset 0 0 0 1px rgba(143, 180, 255, 0.38);
+  }
+  [data-theme="dark"] .side-item.is-on { color: #e6eeff; }
+  [data-theme="dark"] .side-item.is-on .side-ico { color: #8fb4ff; filter: drop-shadow(0 0 7px rgba(91, 143, 240, 0.75)); }
+  [data-theme="dark"] .side-nav { scrollbar-color: rgba(160, 175, 205, 0.25) transparent; }
+  @media (hover: hover) {
+    [data-theme="dark"] .side-item:not(.is-on):hover, [data-theme="dark"] .side-head:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(120, 140, 180, 0.16), 0 8px 18px -12px rgba(0, 0, 0, 0.9);
+    }
+  }
+  [data-theme="dark"] .side-ripple { background: radial-gradient(circle, rgba(143, 180, 255, 0.26) 0%, rgba(143, 180, 255, 0.1) 45%, transparent 70%); }
+  [data-theme="dark"] .side-badge-urgent { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px rgba(255, 138, 144, 0.3), 0 3px 12px -3px rgba(220, 38, 38, 0.8); }
+  [data-theme="dark"] .side-badge-warn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 0 1px rgba(255, 190, 90, 0.25); }
+  [data-theme="dark"] .side-close { background: rgba(23, 29, 41, 0.72); border-color: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 20px -8px rgba(0, 0, 0, 0.7); }
+}
+
+/* Windows high contrast: plain system colours, the current item outlined */
+@media (forced-colors: active) {
+  .side-pill { background: none; border: 2px solid Highlight; }
+  .side-logo-sheen, .side-ripples, .side-pill::after { display: none; }
+}
+
+/* less motion: everything still works, nothing moves */
+@media (prefers-reduced-motion: reduce) {
+  .side-pill, .side-item, .side-head, .side-ico, .side-chev, .side-fold, .side-fold[data-closed="true"], .side-logo { transition: none !important; }
+  .side-ripple, .side-badge-urgent::after, .side-logo-sheen::before, .side-pill.is-arrive::after,
+  .side-drawer, .side-backdrop, .side-close, .is-leaving .side-drawer, .is-leaving .side-backdrop, .is-leaving .side-close { animation: none !important; }
+  .side-item:hover, .side-head:hover, .side-item:active, .side-head:active, .side-item:hover .side-ico, .side-logo:hover { transform: none !important; }
+  .side-badge-urgent::after { display: none; }
+}
