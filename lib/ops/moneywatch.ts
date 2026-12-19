@@ -6,7 +6,7 @@
 import type { Lead } from "@/lib/types";
 import type { Order } from "@/lib/orders/types";
 import { addDays, daysBetween, fmtDay, gbp, today as todayUk } from "./format";
-import { jobLabour, shiftHours } from "./hours";
+import { shiftHours, shiftPay } from "./hours";
 import type { FleetDB } from "./types";
 
 export type MoneyKind = "labour" | "unbilled" | "unbooked" | "noprice" | "discount" | "recharge" | "vancost" | "repeat" | "fuel" | "duplicate" | "order" | "norate";
@@ -49,9 +49,21 @@ export function moneyWatch(db: FleetDB, leads: Lead[], orders: Order[] | null, n
   const leadById = new Map(leads.map((l) => [l.id, l]));
   const reg = (id?: string) => db.vehicles.find((v) => v.id === id)?.reg ?? "a van";
 
+  // labour per job, worked out once (not a full scan of the timesheets for every job)
+  const labour = new Map<string, { hours: number; cost: number }>();
+  for (const ts of db.timesheets) {
+    if (!ts.jobId) continue;
+    const m = labour.get(ts.jobId) ?? { hours: 0, cost: 0 };
+    m.hours += shiftHours(ts, now);
+    m.cost += shiftPay(db, ts, now);
+    labour.set(ts.jobId, m);
+  }
+  const booked = new Set(db.jobs.filter((j) => j.leadId && j.kind === "job" && j.status !== "cancelled").map((j) => j.leadId));
+
   // ---- jobs and enquiries ----
   for (const j of db.jobs.filter((x) => x.kind === "job" && x.status !== "cancelled")) {
-    const lab = jobLabour(db, j.id, now);
+    const raw = labour.get(j.id);
+    const lab = { hours: r2(raw?.hours ?? 0), cost: r2(raw?.cost ?? 0) };
     if (j.value && lab.cost > 0) {
       const share = lab.cost / j.value;
       if (share >= 0.6)
@@ -73,7 +85,7 @@ export function moneyWatch(db: FleetDB, leads: Lead[], orders: Order[] | null, n
         fix: "Mark the enquiry as won." });
   }
   for (const l of leads.filter((x) => x.status === "won")) {
-    if (db.jobs.some((j) => j.leadId === l.id && j.kind === "job" && j.status !== "cancelled")) continue;
+    if (booked.has(l.id)) continue;
     const won = l.createdAt.slice(0, 10);
     if (!recent(won, 180)) continue;
     out.push({ key: `unbooked|${l.id}`, kind: "unbooked", level: "high", at: won, amount: l.noPrice ? undefined : r2((l.low + l.high) / 2), href: `/admin/leads?lead=${l.id}`, action: "Open the enquiry",
@@ -137,8 +149,7 @@ export function moneyWatch(db: FleetDB, leads: Lead[], orders: Order[] | null, n
     }
   }
   const seen = new Map<string, string>();
-  for (const e of [...db.expenses].sort((a, b) => a.id.localeCompare(b.id))) {
-    if (!recent(e.date, 90)) continue;
+  for (const e of db.expenses.filter((x) => recent(x.date, 90)).sort((a, b) => a.id.localeCompare(b.id))) {
     const k = `${e.date}|${e.category}|${e.amount}|${e.vehicleId ?? ""}`;
     const first = seen.get(k);
     if (first)

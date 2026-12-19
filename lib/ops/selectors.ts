@@ -2,7 +2,7 @@
 
 import { detailsText, SERVICE_INFO } from "@/lib/services";
 import type { Lead } from "@/lib/types";
-import { addDays, addMonths, daysBetween, eachDay, inLastDays, monthKey, parseDate, sum, today, ukDate, weekStart } from "./format";
+import { addDays, addMonths, daysBetween, eachDay, fmtDay, inLastDays, monthKey, parseDate, sum, today, ukDate, weekStart } from "./format";
 import { hoursWatch } from "./hours";
 import { moneyWatch } from "./moneywatch";
 import type { CrewMember, FleetDB, Job, Vehicle } from "./types";
@@ -97,7 +97,7 @@ export function buildAlerts(db: FleetDB, leads: Lead[]): Alert[] {
 
   for (const j of db.jobs.filter((x) => x.status !== "done" && x.status !== "cancelled" && lastDay(x) >= t && x.date <= addDays(t, 7))) {
     const issues = jobIssues(db, j);
-    for (const [i, text] of issues.entries()) out.push({ id: `jobiss-${j.id}-${i}`, severity: "high", text: `${text} (${j.title}, ${j.date})`, href: "/admin/jobs", days: Math.max(0, daysBetween(t, j.date)), group: "jobs" });
+    for (const [i, text] of issues.entries()) out.push({ id: `jobiss-${j.id}-${i}`, severity: "high", text: `${text} (${j.title}, ${fmtDay(j.date)})`, href: `/admin/jobs?show=job:${j.id}`, days: Math.max(0, daysBetween(t, j.date)), group: "jobs" });
   }
 
   for (const f of hoursWatch(db, Date.now()).filter((x) => x.level !== "info"))
@@ -140,6 +140,9 @@ export function jobIssues(db: FleetDB, job: Job): string[] {
   if (!active(job)) return [];
   const out: string[] = [];
   const last = lastDay(job);
+  const now = today();
+  // already out of date, or will be before the last day of the job
+  const lapse = (expiry: string, what: string) => (expiry < now ? `${what} has run out` : `${what} runs out before the job ends`);
   for (const id of job.vanIds) {
     const v = db.vehicles.find((x) => x.id === id);
     if (!v) continue;
@@ -147,15 +150,15 @@ export function jobIssues(db: FleetDB, job: Job): string[] {
     if (clashing.length) out.push(`${v.reg} is also booked on ${clashing[0].title}`);
     if (v.status === "off_road") out.push(`${v.reg} is off the road`);
     else if (v.status === "in_garage" && job.date <= addDays(today(), 7)) out.push(`${v.reg} is in the garage`);
-    if (v.docs.mot < last && v.status !== "off_road") out.push(`${v.reg}'s MOT runs out before the job ends`);
-    if (v.docs.insurance < last) out.push(`${v.reg}'s insurance runs out before the job ends`);
+    if (v.docs.mot < last && v.status !== "off_road") out.push(lapse(v.docs.mot, `${v.reg}'s MOT`));
+    if (v.docs.insurance < last) out.push(lapse(v.docs.insurance, `${v.reg}'s insurance`));
   }
   for (const id of job.crewIds) {
     const c = db.crew.find((x) => x.id === id);
     if (!c) continue;
     if (crewClashes(db, job, id).length) out.push(`${c.name} is double-booked`);
-    if (job.kind === "job" && c.heightExpiry && c.heightExpiry < last) out.push(`${c.name}'s working-at-height training runs out before the job ends`);
-    if (job.kind === "job" && c.cscsExpiry && c.cscsExpiry < last) out.push(`${c.name}'s CSCS card runs out before the job ends`);
+    if (job.kind === "job" && c.heightExpiry && c.heightExpiry < last) out.push(lapse(c.heightExpiry, `${c.name}'s working-at-height training`));
+    if (job.kind === "job" && c.cscsExpiry && c.cscsExpiry < last) out.push(lapse(c.cscsExpiry, `${c.name}'s CSCS card`));
   }
   return out;
 }

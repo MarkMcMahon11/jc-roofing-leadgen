@@ -22,13 +22,17 @@ export const CIS_LABEL: Record<CisStatus, string> = { gross: "Gross (0% held bac
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const dayOf = (now: number) => ukDate(new Date(now));
 
+// built once: creating an Intl formatter is slow, and these run for every shift on screen
+const OFFSET_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, timeZoneName: "shortOffset" });
+const HM_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
 /** Turn a UK wall-clock time ("07:45") on a date into an ISO instant (handles BST/GMT). */
 export function ukTimeToIso(date: string, hm: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hm)) return null;
   const guess = Date.parse(`${date}T${hm}:00Z`);
   if (!Number.isFinite(guess)) return null;
   const off = (t: number) => {
-    const s = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, timeZoneName: "shortOffset" }).formatToParts(new Date(t)).find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+    const s = OFFSET_FMT.formatToParts(new Date(t)).find((p) => p.type === "timeZoneName")?.value ?? "GMT";
     const m = /GMT([+-]\d+)?/.exec(s);
     return m?.[1] ? Number(m[1]) * HOUR : 0;
   };
@@ -36,7 +40,7 @@ export function ukTimeToIso(date: string, hm: string): string | null {
 }
 
 /** "07:45" in UK time for an ISO instant. */
-export const ukHm = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+export const ukHm = (iso: string) => HM_FMT.format(new Date(iso));
 const ukAt = (d: string, hm: string) => Date.parse(ukTimeToIso(d, hm) ?? `${d}T${hm}:00Z`);
 
 /** Monday (YYYY-MM-DD) of the week containing the given day. */
