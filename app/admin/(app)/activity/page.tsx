@@ -15,6 +15,8 @@ const KINDS: { value: "all" | Activity["kind"]; label: string }[] = [
   { value: "maintenance", label: "Servicing" },
   { value: "fine", label: "Notices" },
   { value: "expense", label: "Costs" },
+  { value: "hours", label: "Hours" },
+  { value: "money", label: "Money watch" },
 ];
 
 export default function ActivityPage() {
