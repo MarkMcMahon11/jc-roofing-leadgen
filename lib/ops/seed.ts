@@ -27,7 +27,7 @@ export function buildSeed(): FleetDB {
   const tracker = (area: string, online = true, hoursAgo = 0.1) => ({ online, lastSeen: ago(hoursAgo), area });
   const insurance = d(160);
 
-  // JC Roofing runs four vehicles. Plates, mileages, prices and dates below are made up: edit each van with the real ones.
+  // Cairn Campbell Roofing runs four vehicles. Plates, mileages, prices and dates below are made up: edit each van with the real ones.
   const vehicles: Vehicle[] = [
     { id: "v1", reg: "SN70 XKR", make: "Ford", model: "Transit Custom", year: 2020, colour: "White", fuel: "Diesel", kind: "Van", status: "in_use", mileage: 61240, nextServiceMiles: 65000, nextServiceDate: d(40), purchasePrice: 24500, purchaseDate: d(-1800), value: 14500, payloadKg: 1000, equipment: ["Roof rack", "Ladder rack", "Tool vault"], docs: { mot: d(120), roadTax: d(200), insurance, breakdown: d(75) }, assignedCrewId: "c1", tracker: tracker("Dumfries") },
     { id: "v2", reg: "SH19 JCP", make: "Mercedes-Benz", model: "Sprinter Pick-up", year: 2019, colour: "White", fuel: "Diesel", kind: "Pickup", status: "in_use", mileage: 88410, nextServiceMiles: 90000, nextServiceDate: d(15), purchasePrice: 31200, purchaseDate: d(-2300), value: 15800, payloadKg: 1300, equipment: ["Roof rack", "Scaffold boards", "Hoist / lift"], docs: { mot: d(12), roadTax: d(100), insurance, breakdown: d(75) }, assignedCrewId: "c3", tracker: tracker("Dumfries"), notes: "Hoist thorough examination (LOLER) due with the next service." },

@@ -1,6 +1,6 @@
 // Business facts used in more than one place. Change here, not in components or messages.
 export const BUSINESS = {
-  name: "JC Roofing Dumfries",
+  name: "Cairn Campbell Roofing",
   phone: "07808 528293",
   email: "jamie@jcroofingdumfries.com",
   address: "28 Auchenkeld Avenue, Heathhall, Dumfries DG1 3QX",

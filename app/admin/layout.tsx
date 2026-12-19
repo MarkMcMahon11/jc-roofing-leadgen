@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: { template: "%s · JC Roofing", default: "Dashboard · JC Roofing" },
+  title: { template: "%s · Cairn Campbell Roofing", default: "Dashboard · Cairn Campbell Roofing" },
   robots: { index: false, follow: false },
 };
 

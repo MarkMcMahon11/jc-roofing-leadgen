@@ -1,4 +1,4 @@
-# JC Roofing – Instant Quote & Inspection Booking
+# Cairn Campbell Roofing – Instant Quote & Inspection Booking
 
 Mobile-first web app: address → roof details → instant price range → start window → booked inspection.
 Full requirements: [docs/PRD.md](docs/PRD.md).
@@ -33,7 +33,7 @@ Set these in the host's environment (see `.env.example`). No code changes:
 | Test/other storage folder | `DATA_DIR` |
 
 Before going live also: replace JSON storage with a managed database, use a commercial-allowed host,
-and have JC Roofing approve the privacy notice and trust claims.
+and have Cairn Campbell Roofing approve the privacy notice and trust claims.
 
 ## Permanent storage (Supabase, free plan is enough to start)
 1. Create a free project at supabase.com. Choose a region close to the UK (London or Ireland).
@@ -70,7 +70,7 @@ solar panels, and "something else" (no price, the owner calls). Every price exce
 under "Other jobs"; new-roof prices are per material. All shipped numbers are placeholders until the owner confirms them.
 
 ## Owner dashboard (operations)
-`/admin` is a business-operations dashboard in JC Roofing's own theme, structured like a fleet-management system:
+`/admin` is a business-operations dashboard in Cairn Campbell Roofing's own theme, structured like a fleet-management system:
 Dashboard, Leads and quotes, Jobs and schedule (with a van planner), Project map (customer projects coloured by stage,
 plus the vans), Vans, Team, Servicing, Fines and notices, Documents and deadlines, Costs, Reports (printable),
 Messages, Quote prices and an Activity log.

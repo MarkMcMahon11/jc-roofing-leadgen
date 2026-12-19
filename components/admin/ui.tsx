@@ -48,7 +48,7 @@ export function CardHeader({ title, sub, action }: { title: React.ReactNode; sub
 }
 
 export function Stat({ label, value, sub, href, tone, icon }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode; href?: string; tone?: "good" | "bad" | "warn"; icon?: React.ReactNode }) {
-  const subCls = tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-brand" : tone === "warn" ? "text-amber-700" : "text-steel";
+  const subCls = tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-danger" : tone === "warn" ? "text-amber-700" : "text-steel";
   return (
     <Card href={href} className="relative overflow-hidden p-4 sm:p-5">
       <span aria-hidden className="absolute inset-x-5 top-0 h-px bg-gradient-to-r from-brand/80 via-brand/20 to-transparent" />
@@ -83,10 +83,10 @@ export function Button({
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "md" }) {
   const v = {
-    primary: "btn-red text-white",
+    primary: "btn-brand text-white",
     secondary: "btn-silver border-[1.5px] border-ctrl text-night",
     ghost: "text-steel hover:bg-silver-soft hover:text-night",
-    danger: "btn-silver border-[1.5px] border-brand text-brand hover:!bg-brand-tint",
+    danger: "btn-silver border-[1.5px] border-danger text-danger hover:!bg-danger-tint",
   }[variant];
   const s = size === "sm" ? "min-h-10 px-3 py-1.5 text-sm" : "min-h-11 px-4 py-2 text-sm";
   return (
@@ -153,7 +153,7 @@ export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
 export function FormError({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="rounded-xl bg-brand-tint px-3 py-2 text-sm text-brand sm:col-span-2">
+    <p role="alert" className="rounded-xl bg-danger-tint px-3 py-2 text-sm text-danger sm:col-span-2">
       {children}
     </p>
   );
@@ -168,7 +168,7 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-10 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${value === o.value ? "btn-red text-white" : "chip-3d text-night ring-1 ring-edge hover:brightness-95"}`}
+          className={`min-h-10 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${value === o.value ? "btn-brand text-white" : "chip-3d text-night ring-1 ring-edge hover:brightness-95"}`}
         >
           {o.label}
           {o.count !== undefined && <span className={`ml-1.5 text-xs ${value === o.value ? "text-white" : "text-steel"}`}>{o.count}</span>}
@@ -180,7 +180,7 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
 
 export function Progress({ value, tone = "brand" }: { value: number; tone?: "brand" | "green" | "amber" | "slate" }) {
   const c =
-    tone === "green" ? "from-emerald-500 to-emerald-700" : tone === "amber" ? "from-amber-400 to-amber-600" : tone === "slate" ? "from-slate-400 to-slate-500" : "from-red-500 to-brand";
+    tone === "green" ? "from-emerald-500 to-emerald-700" : tone === "amber" ? "from-amber-400 to-amber-600" : tone === "slate" ? "from-slate-400 to-slate-500" : "from-sky-500 to-brand";
   return (
     <div className="well h-2.5 w-full overflow-hidden rounded-full bg-silver" role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
       <div className={`h-full rounded-full bg-gradient-to-r ${c} shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]`} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} />

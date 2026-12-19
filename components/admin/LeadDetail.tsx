@@ -116,7 +116,7 @@ export function LeadDetail({ lead, onClose }: { lead: LeadView; onClose: () => v
                 </button>
               ))}
             </div>
-            {err && <p role="alert" className="mt-2 text-brand">{err}</p>}
+            {err && <p role="alert" className="mt-2 text-danger">{err}</p>}
           </div>
 
           <div>

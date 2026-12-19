@@ -7,7 +7,7 @@ export type Supplier = {
   email?: string;
   phone?: string; // mobile for texts
   contact?: string; // who to address it to
-  account?: string; // JC Roofing's account number with them
+  account?: string; // Cairn Campbell Roofing's account number with them
   notes?: string;
   active: boolean;
 };
@@ -28,7 +28,7 @@ export type OrderSite = {
 
 export type Order = {
   id: string;
-  ref: string; // JC-0007
+  ref: string; // CC-0007
   clientId?: string; // makes a double-click harmless
   createdAt: string;
   by: "dashboard" | "whatsapp";

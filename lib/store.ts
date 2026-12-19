@@ -139,7 +139,8 @@ const isSettings = (v: unknown) => {
 // ---------- settings ----------
 const defaults = () => structuredClone(defaultSettings) as unknown as Settings;
 // Older saved settings may predate newer options: fill any gaps from the bundled defaults.
-const withDefaults = (s: Settings): Settings => ({ ...defaults(), ...s, prices: { ...defaults().prices, ...(s.prices ?? {}) } });
+// The business name is not editable on the dashboard, so it always comes from the build (a name saved long ago can't override a rebrand).
+const withDefaults = (s: Settings): Settings => ({ ...defaults(), ...s, businessName: defaults().businessName, prices: { ...defaults().prices, ...(s.prices ?? {}) } });
 // Falls back to the settings bundled with the build, so a fresh server always has working rates.
 export const getSettings = async () => {
   try {

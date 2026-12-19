@@ -333,12 +333,12 @@ export default function QuoteWizard() {
               </div>
             </div>
             <label className="mt-3 flex gap-2.5 text-[0.8125rem] leading-snug text-mute">
-              <input id="f-consent" type="checkbox" className="mt-0.5 h-[18px] w-[18px] flex-none accent-[#b11017]" checked={!!d.consent} onChange={(e) => set("consent", e.target.checked)} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? "f-consent-err" : undefined} />
+              <input id="f-consent" type="checkbox" className="mt-0.5 h-[18px] w-[18px] flex-none accent-brand" checked={!!d.consent} onChange={(e) => set("consent", e.target.checked)} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? "f-consent-err" : undefined} />
               <span>I agree to {cfg.businessName} contacting me about this enquiry by text, email or phone, and storing my details for that purpose. <Link href="/privacy" target="_blank" className="underline">Privacy notice<span className="sr-only"> (opens in a new tab)</span></Link></span>
             </label>
-            {errors.consent && <p id="f-consent-err" className="mt-1 text-[0.8125rem] text-brand">{errors.consent}</p>}
+            {errors.consent && <p id="f-consent-err" className="mt-1 text-[0.8125rem] text-danger">{errors.consent}</p>}
             {submitErr && (
-              <div role="alert" className="mt-3 rounded-xl border-[1.5px] border-brand bg-brand-tint px-3.5 py-2.5 text-[0.875rem] text-brand">
+              <div role="alert" className="mt-3 rounded-xl border-[1.5px] border-danger bg-danger-tint px-3.5 py-2.5 text-[0.875rem] text-danger">
                 <p>{submitErr.msg}</p>
                 {submitErr.field === "postcode" && <button type="button" className="mt-1 min-h-11 font-semibold underline" onClick={() => { setManual(true); go(1); }}>Change address</button>}
               </div>
@@ -362,7 +362,7 @@ export default function QuoteWizard() {
               <>
                 <h2 tabIndex={-1} data-step-heading className="text-[1.0625rem] font-semibold outline-none">Your estimate</h2>
                 {d.urgency === "urgent" && (
-                  <a href={telHref} className="block rounded-xl border-[1.5px] border-brand bg-brand-tint px-3.5 py-3 text-[0.875rem] font-semibold text-brand">
+                  <a href={telHref} className="block rounded-xl border-[1.5px] border-danger bg-danger-tint px-3.5 py-3 text-[0.875rem] font-semibold text-danger">
                     Active leak? Call us now on {BUSINESS.phone}. We&apos;ve flagged your enquiry as urgent.
                   </a>
                 )}

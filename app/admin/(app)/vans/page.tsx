@@ -78,7 +78,7 @@ export default function VansPage() {
                   <Td>{driver ? driver.name : <span className="text-steel">—</span>}</Td>
                   <Td right>
                     <div>{num(v.mileage)} mi</div>
-                    <div className={`text-xs ${left < 0 ? "font-semibold text-brand" : left < 1000 ? "text-amber-700" : "text-steel"}`}>{left < 0 ? `service overdue ${num(-left)} mi` : `${num(left)} mi to service`}</div>
+                    <div className={`text-xs ${left < 0 ? "font-semibold text-danger" : left < 1000 ? "text-amber-700" : "text-steel"}`}>{left < 0 ? `service overdue ${num(-left)} mi` : `${num(left)} mi to service`}</div>
                   </Td>
                   <Td>
                     <Badge tone={days < 0 ? "red" : days <= 15 ? "amber" : "green"}>{dl} {fmtDate(date)}</Badge>

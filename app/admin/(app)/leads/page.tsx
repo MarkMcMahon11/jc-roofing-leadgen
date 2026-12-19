@@ -56,7 +56,7 @@ function Leads() {
           options={[{ value: "all", label: "All", count: count("all") }, ...(["new", "contacted", "quoted", "won", "lost"] as const).map((s) => ({ value: s, label: leadStatus[s].label, count: count(s) }))]}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex min-h-10 items-center gap-2 text-sm text-steel"><input type="checkbox" checked={outOfArea} onChange={(e) => setOutOfArea(e.target.checked)} className="h-4 w-4 accent-[#b11017]" /> Show out-of-area</label>
+          <label className="flex min-h-10 items-center gap-2 text-sm text-steel"><input type="checkbox" checked={outOfArea} onChange={(e) => setOutOfArea(e.target.checked)} className="h-4 w-4 accent-brand" /> Show out-of-area</label>
           <div className="relative flex-1 @3xl:w-64">
             <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-steel" />
             <input aria-label="Search enquiries" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search enquiries" className="min-h-11 w-full rounded-xl border-[1.5px] border-ctrl bg-surface py-2 pl-9 pr-3 text-base outline-none focus:border-night" />

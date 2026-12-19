@@ -99,7 +99,7 @@ export function ProjectMap({ compact = false }: { compact?: boolean }) {
         referrerPolicy: "strict-origin-when-cross-origin",
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
-      Lf.marker([HQ.lat, HQ.lng], { icon: Lf.divIcon({ className: "", html: '<div class="hq-pin" aria-hidden="true">JC</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 1000, keyboard: false })
+      Lf.marker([HQ.lat, HQ.lng], { icon: Lf.divIcon({ className: "", html: '<div class="hq-pin" aria-hidden="true">CC</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 1000, keyboard: false })
         .addTo(map)
         .bindTooltip(HQ.label);
       mapRef.current = map;

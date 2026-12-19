@@ -18,7 +18,7 @@ export default function MessagesPage() {
                 <span>{m.audience === "owner" ? "To you" : m.audience === "supplier" ? "To supplier" : "To customer"} · {m.channel.toUpperCase()} · {m.to}</span>
                 <span>{fmtDateTime(m.at)}</span>
               </div>
-              <p className={`text-xs font-semibold ${m.status === "failed" ? "text-brand" : m.status === "sent" ? "text-emerald-800" : "text-steel"}`}>
+              <p className={`text-xs font-semibold ${m.status === "failed" ? "text-danger" : m.status === "sent" ? "text-emerald-800" : "text-steel"}`}>
                 {m.status === "preview" ? "Preview (not sent)" : m.status === "sent" ? "Sent" : `FAILED: ${m.error ?? "unknown error"}`}
               </p>
               {m.subject && <p className="font-semibold">{m.subject}</p>}

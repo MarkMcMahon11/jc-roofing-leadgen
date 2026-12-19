@@ -125,12 +125,12 @@ export function OrderForm({ site, onClose }: { site?: OrderSiteInput; onClose: (
     return (
       <Modal open onClose={onClose} title={failed ? "Order saved, not delivered" : "Order sent"}>
         <div className="space-y-3 text-sm">
-          <p className={`rounded-xl p-3 ${failed ? "border border-brand bg-brand-tint text-brand" : "bg-emerald-50 text-emerald-900"}`} role="status">
+          <p className={`rounded-xl p-3 ${failed ? "border border-danger bg-danger-tint text-danger" : "bg-emerald-50 text-emerald-900"}`} role="status">
             <b>{sent.ref}</b> {failed ? `couldn't be delivered to ${sent.supplierName}. Check their email or mobile, then press Send again on the Materials orders page.` : `has gone to ${sent.supplierName} for ${fmtDay(sent.deliverBy)}.`}
           </p>
           <ul className="space-y-1">
             {sent.sends.map((s, i) => (
-              <li key={i} className="flex items-center gap-2"><Check size={14} aria-hidden className={s.result === "failed" ? "text-brand" : "text-emerald-700"} /> {s.channel === "email" ? "Email" : "Text"} to {s.to}: {s.result === "sent" ? "sent" : s.result === "preview" ? "previewed only (not switched on yet, see Texts and emails)" : "failed"}</li>
+              <li key={i} className="flex items-center gap-2"><Check size={14} aria-hidden className={s.result === "failed" ? "text-danger" : "text-emerald-700"} /> {s.channel === "email" ? "Email" : "Text"} to {s.to}: {s.result === "sent" ? "sent" : s.result === "preview" ? "previewed only (not switched on yet, see Texts and emails)" : "failed"}</li>
             ))}
           </ul>
           <p className="text-steel">They can confirm the date or say they can&apos;t supply with one tap. You&apos;ll be told when they answer, and it shows on the site&apos;s pin and the Materials orders page.</p>
@@ -152,7 +152,7 @@ export function OrderForm({ site, onClose }: { site?: OrderSiteInput; onClose: (
           <Field label="Delivery address" className="sm:col-span-2">
             <Input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={200} required minLength={5} />
           </Field>
-          {!site && <button type="button" className="text-left text-xs font-semibold text-brand underline sm:col-span-2" onClick={() => { setName("JC Roofing yard"); setAddress(HQ.label); }}>Deliver to our yard instead</button>}
+          {!site && <button type="button" className="text-left text-xs font-semibold text-brand underline sm:col-span-2" onClick={() => { setName("Cairn Campbell Roofing yard"); setAddress(HQ.label); }}>Deliver to our yard instead</button>}
         </div>
 
         <div>
@@ -175,7 +175,7 @@ export function OrderForm({ site, onClose }: { site?: OrderSiteInput; onClose: (
                 <Button type="button" size="sm" onClick={() => void addSupplier()} disabled={busy || !ns.name.trim() || (!ns.email.trim() && !ns.phone.trim())}>Save supplier</Button>
                 {suppliers && suppliers.length > 0 && <Button type="button" size="sm" variant="secondary" onClick={() => setAdding(false)}>Cancel</Button>}
               </div>
-              {supErr && <p role="alert" className="text-sm text-brand sm:col-span-3">{supErr}</p>}
+              {supErr && <p role="alert" className="text-sm text-danger sm:col-span-3">{supErr}</p>}
             </div>
           )}
         </div>

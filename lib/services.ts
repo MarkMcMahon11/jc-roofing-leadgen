@@ -1,4 +1,4 @@
-// The jobs JC Roofing takes on, and the questions each one asks. Pure data: safe for browser and server.
+// The jobs Cairn Campbell Roofing takes on, and the questions each one asks. Pure data: safe for browser and server.
 export const SERVICE_IDS = ["roof", "repair", "flat", "gutters", "chimney", "solar", "other"] as const;
 export type ServiceId = (typeof SERVICE_IDS)[number];
 

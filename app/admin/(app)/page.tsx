@@ -156,7 +156,7 @@ export default function Dashboard() {
               data={m.weekly}
               series={[
                 { key: "total", label: "Enquiries", color: "#b8c1cf" },
-                { key: "hot", label: "Hot leads", color: "#b11017" },
+                { key: "hot", label: "Hot leads", color: "#1d4fb8" },
               ]}
               xLabel={(r) => fmtShort(String(r.week))}
             />
@@ -201,7 +201,7 @@ export default function Dashboard() {
             {m.alerts.slice(0, 8).map((a) => (
               <li key={a.id}>
                 <Link href={a.href} className="flex min-h-11 items-center gap-3 px-5 py-2.5 text-sm hover:bg-silver-soft">
-                  <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${a.severity === "high" ? "bg-brand" : a.severity === "medium" ? "bg-amber-500" : "bg-sky-500"}`} />
+                  <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${a.severity === "high" ? "bg-danger" : a.severity === "medium" ? "bg-amber-500" : "bg-sky-500"}`} />
                   <span className="sr-only">{a.severity} priority: </span>
                   <span className="flex-1">{a.text}</span>
                   <ArrowRight size={14} aria-hidden className="text-ctrl" />
@@ -256,7 +256,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader title="Van running costs" sub="Last 90 days: fuel, servicing, insurance and more" action={<Link href="/admin/costs" className="inline-flex min-h-10 items-center whitespace-nowrap text-xs font-medium text-steel hover:text-night">Costs →</Link>} />
           <div className="p-5">
-            <HBar items={m.vanCosts.map(({ v, c }) => ({ label: `${v.reg} · ${v.make} ${v.model}`, value: Math.round(c), color: "#b11017" }))} />
+            <HBar items={m.vanCosts.map(({ v, c }) => ({ label: `${v.reg} · ${v.make} ${v.model}`, value: Math.round(c), color: "#1d4fb8" }))} />
           </div>
         </Card>
         <Card>
@@ -308,7 +308,7 @@ export default function Dashboard() {
             </div>
           </Link>
           <Link href="/admin/fines" className="flex items-center gap-4 p-5 hover:bg-silver-soft">
-            <AlertTriangle aria-hidden className="text-brand" />
+            <AlertTriangle aria-hidden className="text-danger" />
             <div>
               <div className="text-xs uppercase tracking-wide text-steel">Notices to name a driver for</div>
               <div className="text-lg font-bold tabular-nums">

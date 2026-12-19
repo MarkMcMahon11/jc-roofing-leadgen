@@ -145,7 +145,7 @@ export function GuideToggle() {
         <span className="flex items-center gap-3">
           <Lightbulb size={16} aria-hidden /> Usage tips
         </span>
-        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="h-4 w-4 accent-[#b11017]" />
+        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="h-4 w-4 accent-brand" />
       </label>
       {on && dismissed.size > 0 && (
         <button type="button" onClick={resetTips} className="pl-7 text-xs underline hover:text-night">

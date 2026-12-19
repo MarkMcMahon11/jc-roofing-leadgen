@@ -26,7 +26,7 @@ function Sheet({ title, sub, children }: { title: string; sub: string; children:
           <p className="text-sm text-steel">{sub}</p>
         </div>
         <div className="text-right text-xs text-steel">
-          <Image src="/logo.png" alt="JC Roofing Dumfries" width={512} height={198} className="ml-auto h-10 w-auto" />
+          <Image src="/logo.png" alt="Cairn Campbell Roofing" width={512} height={198} className="ml-auto h-10 w-auto" />
           Printed {fmtDate(today())}
         </div>
       </header>

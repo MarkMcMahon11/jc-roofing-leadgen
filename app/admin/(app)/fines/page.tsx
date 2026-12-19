@@ -78,7 +78,7 @@ export default function FinesPage() {
                   <Td><div className="max-w-[16rem]">{f.description}</div><div className="text-xs text-steel">{f.location}{f.points ? ` · ${f.points} points` : ""}</div></Td>
                   <Td right>{gbp(f.amount)}</Td>
                   <Td className="text-xs">
-                    {f.status === "to_name" && <div className={nameDays <= 7 ? "font-semibold text-brand" : ""}>Name driver by {fmtDate(f.nameBy)} ({relDays(nameDays)})</div>}
+                    {f.status === "to_name" && <div className={nameDays <= 7 ? "font-semibold text-danger" : ""}>Name driver by {fmtDate(f.nameBy)} ({relDays(nameDays)})</div>}
                     {live && discDays !== null && discDays >= 0 && <div className="text-amber-800">Reduced amount until {fmtDate(f.discountBy)}</div>}
                     {!live && <span className="text-steel">—</span>}
                   </Td>

@@ -150,7 +150,7 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
   const renderSidebar = (scrollAll: boolean) => (
     <div className={`side-surface flex h-full flex-col ${scrollAll ? "overflow-y-auto" : ""}`}>
       <div className="px-5 pb-3 pt-5">
-        <Link href="/admin" onClick={() => setOpen(false)} aria-label="JC Roofing dashboard home">
+        <Link href="/admin" onClick={() => setOpen(false)} aria-label="Cairn Campbell Roofing dashboard home">
           <Logo className="h-16 w-auto" priority />
         </Link>
         <div className="mt-1 text-[11px] text-steel">Owner dashboard · Dumfries</div>
@@ -170,11 +170,11 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
                     aria-current={active ? "page" : undefined}
                     className={`group relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:min-h-9 lg:py-1.5 ${active ? "nav-active text-brand" : "text-night hover:bg-surface/70 hover:shadow-[inset_0_1px_0_#fff,0_1px_2px_rgba(18,24,38,0.08)]"}`}
                   >
-                    {active && <span aria-hidden className="glow-red absolute inset-y-1.5 left-0 w-1 rounded-r bg-brand" />}
-                    <n.icon size={18} aria-hidden className={active ? "text-brand drop-shadow-[0_1px_2px_rgba(177,16,23,0.35)]" : "text-steel group-hover:text-night"} />
+                    {active && <span aria-hidden className="glow-brand absolute inset-y-1.5 left-0 w-1 rounded-r bg-brand" />}
+                    <n.icon size={18} aria-hidden className={active ? "text-brand drop-shadow-[0_1px_2px_rgba(29,79,184,0.35)]" : "text-steel group-hover:text-night"} />
                     <span className="flex-1">{n.label}</span>
                     {!!n.badge && (
-                      <span className={`rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${n.tone === "amber" ? "bg-amber-100 text-amber-900" : "bg-brand text-white"}`}>
+                      <span className={`rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${n.tone === "amber" ? "bg-amber-100 text-amber-900" : "bg-danger text-white"}`}>
                         <span className="sr-only">, </span>
                         {n.badge}
                       </span>
@@ -232,7 +232,7 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
               </span>
             )}
             <div className="hidden items-center gap-2 sm:flex">
-              <div aria-hidden className="btn-red grid h-8 w-8 place-items-center rounded-full text-xs font-bold text-white">{ownerName.slice(0, 1).toUpperCase()}</div>
+              <div aria-hidden className="btn-brand grid h-8 w-8 place-items-center rounded-full text-xs font-bold text-white">{ownerName.slice(0, 1).toUpperCase()}</div>
               <span className="max-w-[12rem] truncate text-sm font-medium text-night">{ownerName}</span>
             </div>
           </div>
@@ -255,7 +255,7 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
             </div>
           )}
           {notice && (
-            <div role="alert" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-brand bg-brand-tint p-4 text-sm text-brand print:hidden">
+            <div role="alert" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-danger bg-danger-tint p-4 text-sm text-danger print:hidden">
               <p>{notice}</p>
               <button type="button" onClick={clearNotice} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg hover:bg-surface" aria-label="Dismiss">
                 <X size={16} />
@@ -274,8 +274,8 @@ function SyncPill({ state }: { state: SyncState }) {
   const cfg = {
     saved: { dot: "bg-emerald-600", text: "Saved", cls: "text-emerald-800" },
     saving: { dot: "bg-amber-500 motion-safe:animate-pulse", text: "Saving…", cls: "text-amber-800" },
-    error: { dot: "bg-brand", text: "Offline, will retry", cls: "text-brand" },
-    rejected: { dot: "bg-brand", text: "Some changes weren't saved", cls: "text-brand" },
+    error: { dot: "bg-danger", text: "Offline, will retry", cls: "text-danger" },
+    rejected: { dot: "bg-danger", text: "Some changes weren't saved", cls: "text-danger" },
   }[state];
   return (
     <span role="status" className={`flex items-center gap-1.5 text-xs font-medium ${cfg.cls}`} title={cfg.text}>

@@ -1,7 +1,7 @@
 // Places in Dumfries and Galloway, used for the sample vans and as the map's starting view.
 // Real positions come from a tracker or from the customer's address (leads and jobs carry lat/lng).
 
-export const HQ = { lat: 55.0905, lng: -3.575, label: "JC Roofing yard, Heathhall, Dumfries" };
+export const HQ = { lat: 55.0905, lng: -3.575, label: "Cairn Campbell Roofing yard, Heathhall, Dumfries" };
 
 export const AREA_COORDS: Record<string, [number, number]> = {
   Dumfries: [55.0701, -3.6052],

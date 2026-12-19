@@ -138,7 +138,7 @@ export default function VanPage() {
         </Card>
         <Card>
           <CardHeader title="Where the money goes" sub="Last 90 days" />
-          <div className="p-5"><HBar items={byCat.map((x) => ({ label: x.label, value: Math.round(x.value), color: "#b11017" }))} /></div>
+          <div className="p-5"><HBar items={byCat.map((x) => ({ label: x.label, value: Math.round(x.value), color: "#1d4fb8" }))} /></div>
         </Card>
       </div>
 

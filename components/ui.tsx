@@ -64,7 +64,7 @@ export const Label = ({ children, hint, id, first }: { children: ReactNode; hint
   </div>
 );
 
-export const inputCls = "w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base focus:border-ink aria-[invalid=true]:border-brand";
+export const inputCls = "w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-3 text-base focus:border-ink aria-[invalid=true]:border-danger";
 
 /** Visible label + input + error text, wired together for screen readers. */
 export function Field({ label, error, id, className = "", ...input }: { label: string; error?: string } & InputHTMLAttributes<HTMLInputElement> & { id: string }) {
@@ -72,7 +72,7 @@ export function Field({ label, error, id, className = "", ...input }: { label: s
     <div>
       <label htmlFor={id} className="mb-1 block text-[0.8125rem] font-semibold">{label}</label>
       <input id={id} className={`${inputCls} ${className}`} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined} {...input} />
-      {error && <p id={`${id}-err`} aria-live="polite" className="mt-1 text-[0.8125rem] text-brand">{error}</p>}
+      {error && <p id={`${id}-err`} aria-live="polite" className="mt-1 text-[0.8125rem] text-danger">{error}</p>}
     </div>
   );
 }

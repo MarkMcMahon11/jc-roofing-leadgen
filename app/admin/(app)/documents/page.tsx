@@ -50,7 +50,7 @@ export default function DocumentsPage() {
             {shown.map((a) => (
               <li key={a.id}>
                 <Link href={a.href} className="flex min-h-11 items-center gap-3 px-5 py-2.5 text-sm hover:bg-silver-soft">
-                  <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${a.severity === "high" ? "bg-brand" : a.severity === "medium" ? "bg-amber-500" : "bg-sky-500"}`} />
+                  <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${a.severity === "high" ? "bg-danger" : a.severity === "medium" ? "bg-amber-500" : "bg-sky-500"}`} />
                   <span className="sr-only">{a.severity} priority: </span>
                   <span className="flex-1">{a.text}</span>
                   <ArrowRight size={14} aria-hidden className="text-ctrl" />

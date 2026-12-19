@@ -77,7 +77,7 @@ export default function AssistantPage() {
           <b>Demo mode.</b> No WhatsApp number is connected yet, so nothing goes to a real phone. Use <b>Try it</b> to see exactly how it behaves, then follow <b>Set up</b> to connect your number.
         </div>
       )}
-      {!s.enabled && <div role="alert" className="rounded-2xl border border-brand bg-brand-tint p-3 text-sm text-brand">The assistant is <b>off</b>: it won&rsquo;t reply to customers or the team. Messages still arrive here for you.</div>}
+      {!s.enabled && <div role="alert" className="rounded-2xl border border-danger bg-danger-tint p-3 text-sm text-danger">The assistant is <b>off</b>: it won&rsquo;t reply to customers or the team. Messages still arrive here for you.</div>}
       {err && <FormError>{err}</FormError>}
 
       <Segmented
@@ -342,7 +342,7 @@ function Setup({ s, act }: { s: State; act: (b: Record<string, unknown>) => Prom
       </Card>
       <Card className="space-y-3 p-4 text-sm">
         <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" checked={s.settings.staffAutoUpdates} onChange={(e) => void act({ op: "settings", staffAutoUpdates: e.target.checked })} className="mt-0.5 h-4 w-4 shrink-0 accent-[#b11017]" />
+          <input type="checkbox" checked={s.settings.staffAutoUpdates} onChange={(e) => void act({ op: "settings", staffAutoUpdates: e.target.checked })} className="mt-0.5 h-4 w-4 shrink-0 accent-brand" />
           <span><b className="text-night">Let the team update jobs and mileage themselves</b><span className="block text-xs text-steel">When someone messages &ldquo;started the Kirkconnel job&rdquo; or &ldquo;SV68 LDG is on 84,210&rdquo;, the schedule and van are updated straight away. Off = it goes to you as a message to action.</span></span>
         </label>
         <p className="text-xs text-steel">{withReminders} of {s.team.length} team members get daily WhatsApp reminders (switch this on per person under Team &gt; Edit).</p>

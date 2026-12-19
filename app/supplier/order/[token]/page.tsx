@@ -7,7 +7,7 @@ import { WINDOW_LABEL } from "@/lib/orders/types";
 import { SupplierReply } from "./SupplierReply";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Delivery request · JC Roofing", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Delivery request · Cairn Campbell Roofing", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export default async function SupplierOrderPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

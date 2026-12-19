@@ -285,7 +285,7 @@ export async function createOrder(raw: unknown, opts: { base: string; by: Order[
     d.seq += 1;
     const o: Order = {
       id: uid("ord"),
-      ref: `JC-${String(d.seq).padStart(4, "0")}`,
+      ref: `CC-${String(d.seq).padStart(4, "0")}`,
       ...(v.clientId ? { clientId: v.clientId } : {}),
       ...(leadForMessages && !v.site.leadId ? { msgLeadId: leadForMessages } : {}),
       createdAt: new Date().toISOString(),

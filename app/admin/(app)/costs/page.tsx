@@ -55,12 +55,12 @@ export default function CostsPage() {
         <Card className="@3xl:col-span-2">
           <CardHeader title="Costs against jobs booked, last 6 months" sub="Jobs are counted in the month they start, at their agreed price" />
           <div className="p-5">
-            <BarChart data={m.months} series={[{ key: "costs", label: "Van costs", color: "#b11017" }, { key: "won", label: "Jobs booked", color: "#b8c1cf" }]} xLabel={(r) => fmtMonth(String(r.month))} format={(n) => gbp(n, true)} />
+            <BarChart data={m.months} series={[{ key: "costs", label: "Van costs", color: "#1d4fb8" }, { key: "won", label: "Jobs booked", color: "#b8c1cf" }]} xLabel={(r) => fmtMonth(String(r.month))} format={(n) => gbp(n, true)} />
           </div>
         </Card>
         <Card>
           <CardHeader title="By category, 90 days" />
-          <div className="p-5"><HBar items={m.byCat.map((x) => ({ label: expenseCat[x.k], value: Math.round(x.v), color: "#b11017" }))} /></div>
+          <div className="p-5"><HBar items={m.byCat.map((x) => ({ label: expenseCat[x.k], value: Math.round(x.v), color: "#1d4fb8" }))} /></div>
         </Card>
       </div>
 
@@ -111,7 +111,7 @@ export default function CostsPage() {
                 <Td>{expenseCat[e.category]}</Td>
                 <Td>{e.method ? payMethod[e.method] : "—"}</Td>
                 <Td right>{gbp(e.amount)}</Td>
-                <Td><button type="button" aria-label={`Delete ${e.description}`} onClick={() => confirm(`Delete this cost (${e.description}, ${gbp(e.amount)})?`) && mutate((d) => deleteExpense(d, e.id))} className="grid h-10 w-10 place-items-center rounded-lg text-steel hover:bg-silver-soft hover:text-brand"><Trash2 size={15} /></button></Td>
+                <Td><button type="button" aria-label={`Delete ${e.description}`} onClick={() => confirm(`Delete this cost (${e.description}, ${gbp(e.amount)})?`) && mutate((d) => deleteExpense(d, e.id))} className="grid h-10 w-10 place-items-center rounded-lg text-steel hover:bg-silver-soft hover:text-danger"><Trash2 size={15} /></button></Td>
               </tr>
             ))}
           </tbody>

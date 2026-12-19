@@ -62,7 +62,7 @@ export default function BookingPicker({ leadId, onBooked }: { leadId: string; on
           );
         })}
       </div>
-      <p aria-live="polite" className="mt-1.5 min-h-4 text-[0.8125rem] text-brand">{err}</p>
+      <p aria-live="polite" className="mt-1.5 min-h-4 text-[0.8125rem] text-danger">{err}</p>
       {time && (
         <button type="button" disabled={busy} onClick={confirm} className="w-full rounded-xl bg-brand px-4 py-3 text-base font-semibold text-white hover:bg-brand-dark disabled:opacity-40">
           {busy ? "Booking…" : `Confirm ${new Date(`${day}T12:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} at ${time}`}

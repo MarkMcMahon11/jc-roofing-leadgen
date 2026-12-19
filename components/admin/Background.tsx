@@ -95,7 +95,7 @@ export function BackgroundButton({ bg, onChange, theme, onTheme }: { bg: Backgro
           <div className="text-sm font-semibold text-night">Background picture</div>
           <div className="relative isolate h-36 overflow-hidden rounded-xl border border-edge bg-silver-soft">
             <div className="admin-photo absolute!" style={{ backgroundImage: `url("${bg.src}")`, ["--veil" as string]: veil(strength) }} />
-            <span className="elev absolute bottom-2 left-2 rounded-md px-2 py-0.5 text-xs font-semibold text-night">{bg.mode === "custom" ? "Your picture" : "JC Roofing scene"}</span>
+            <span className="elev absolute bottom-2 left-2 rounded-md px-2 py-0.5 text-xs font-semibold text-night">{bg.mode === "custom" ? "Your picture" : "Roofing scene"}</span>
           </div>
 
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" id="bg-file" onChange={(e) => void pick(e.target.files?.[0])} />
@@ -118,7 +118,7 @@ export function BackgroundButton({ bg, onChange, theme, onTheme }: { bg: Backgro
             <input id="bg-strength" type="range" min={15} max={100} step={1} value={strength} onChange={(e) => slide(Number(e.target.value))} className="h-6 w-full accent-brand" />
             <p className="mt-1 text-xs text-steel">Lower keeps the text easy to read. Higher shows more of the picture. Any size or shape of picture works; we shrink it for you.</p>
           </div>
-          {err && <p role="alert" className="rounded-lg border border-brand bg-brand-tint p-2.5 text-sm text-brand">{err}</p>}
+          {err && <p role="alert" className="rounded-lg border border-danger bg-danger-tint p-2.5 text-sm text-danger">{err}</p>}
         </div>
       </Modal>
     </>

@@ -46,7 +46,7 @@ export function SupplierReply({ token, deliverBy, current }: { token: string; de
         Note (optional)
         <textarea value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Slates are on a 3 day lead time, driver will phone on the morning" className="mt-1 block min-h-20 w-full rounded-xl border-[1.5px] border-line bg-white px-3 py-2.5 text-base" />
       </label>
-      {error && <p role="alert" className="rounded-xl border border-brand bg-brand-tint p-3 text-sm text-brand">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border border-danger bg-danger-tint p-3 text-sm text-danger">{error}</p>}
       <div className="flex flex-col gap-2 sm:flex-row">
         <button type="button" disabled={busy || !date} onClick={() => void send("confirm")} className="min-h-12 flex-1 rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">{busy ? "Sending…" : "Confirm delivery"}</button>
         <button type="button" disabled={busy} onClick={() => void send("decline")} className="min-h-12 flex-1 rounded-xl border-[1.5px] border-line bg-white px-4 py-2 font-semibold hover:bg-cream disabled:opacity-60">We can&apos;t supply this</button>

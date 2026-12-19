@@ -44,14 +44,14 @@ function LoginForm() {
 
   return (
     <div className="admin-bg grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#c8161e] via-brand to-[#6f0a10] p-12 text-white shadow-[12px_0_40px_-20px_rgba(18,24,38,0.6)] lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#2f6be0] via-brand to-[#0d2a6e] p-12 text-white shadow-[12px_0_40px_-20px_rgba(18,24,38,0.6)] lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
         <div aria-hidden className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-black/20 blur-3xl" />
         <div className="relative">
           <span className="elev inline-block rounded-2xl px-5 py-3 shadow-2xl">
-            <Image src="/logo.png" alt="JC Roofing" width={512} height={198} priority className="h-16 w-auto" />
+            <Image src="/logo.png" alt="Cairn Campbell Roofing" width={512} height={198} priority className="h-16 w-auto" />
           </span>
-          <div className="mt-3 text-xs text-white">JC Roofing Dumfries · Heathhall, Dumfries</div>
+          <div className="mt-3 text-xs text-white">Cairn Campbell Roofing · Heathhall, Dumfries</div>
         </div>
         <div className="relative max-w-md">
           <p className="text-4xl font-bold leading-tight tracking-tight">Your whole roofing business, on one screen.</p>
@@ -85,11 +85,11 @@ function LoginForm() {
               <input name="password" type="password" required autoComplete="current-password" className="field-3d mt-1 w-full rounded-xl border-[1.5px] border-ctrl bg-surface px-3.5 py-3 text-base outline-none focus:border-night" />
             </label>
             {error && (
-              <p role="alert" className="rounded-xl bg-brand-tint px-3 py-2 text-sm text-brand">
+              <p role="alert" className="rounded-xl bg-danger-tint px-3 py-2 text-sm text-danger">
                 {error}
               </p>
             )}
-            <button disabled={pending} className="btn-red min-h-11 w-full rounded-xl px-4 py-3 text-base font-semibold text-white transition disabled:opacity-60">
+            <button disabled={pending} className="btn-brand min-h-11 w-full rounded-xl px-4 py-3 text-base font-semibold text-white transition disabled:opacity-60">
               {pending ? "Signing in…" : "Sign in"}
             </button>
           </form>

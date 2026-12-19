@@ -102,7 +102,7 @@ export default function MaintenancePage() {
         </Card>
         <Card>
           <CardHeader title="Cost by type, 90 days" />
-          <div className="p-5"><HBar items={byType.map((x) => ({ label: maintType[x.k], value: Math.round(x.v), color: "#b11017" }))} /></div>
+          <div className="p-5"><HBar items={byType.map((x) => ({ label: maintType[x.k], value: Math.round(x.v), color: "#1d4fb8" }))} /></div>
         </Card>
         <Card>
           <CardHeader title="Costliest vans, 90 days" />

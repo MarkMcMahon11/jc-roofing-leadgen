@@ -1,6 +1,6 @@
 "use client";
 
-// Small dependency-free SVG charts in JC Roofing colours: red = main series, charcoal = second series, cream = expected.
+// Small dependency-free SVG charts in the company colours: red = main series, charcoal = second series, cream = expected.
 
 import { useEffect, useId, useRef, useState } from "react";
 import { gbp } from "@/lib/ops/format";

@@ -136,9 +136,9 @@ export function JobForm({ open, onClose, job, lead, kind: kindIn, prefill }: { o
           <div className="mt-1 grid gap-2 sm:grid-cols-2">
             {db.vehicles.filter((v) => v.status !== "off_road").map((v) => (
               <label key={v.id} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-3 py-2 text-sm ${vanIds.includes(v.id) ? "border-brand bg-brand-tint" : "border-ctrl bg-surface"}`}>
-                <input type="checkbox" checked={vanIds.includes(v.id)} onChange={() => toggle(vanIds, v.id, setVanIds)} className="h-4 w-4 accent-[#b11017]" />
+                <input type="checkbox" checked={vanIds.includes(v.id)} onChange={() => toggle(vanIds, v.id, setVanIds)} className="h-4 w-4 accent-brand" />
                 <span className="min-w-0 flex-1"><Plate>{v.reg}</Plate> <span className="text-steel">{v.make} {v.model}</span></span>
-                {v.status !== "in_use" && v.status !== "at_yard" && <span className="text-xs text-brand">{vehicleStatus[v.status].label}</span>}
+                {v.status !== "in_use" && v.status !== "at_yard" && <span className="text-xs text-danger">{vehicleStatus[v.status].label}</span>}
               </label>
             ))}
             {db.vehicles.length === 0 && <p className="text-sm text-steel">Add your vans first under Vans.</p>}
@@ -149,7 +149,7 @@ export function JobForm({ open, onClose, job, lead, kind: kindIn, prefill }: { o
           <div className="mt-1 grid gap-2 sm:grid-cols-2">
             {crewList.map((c) => (
               <label key={c.id} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-3 py-2 text-sm ${crewIds.includes(c.id) ? "border-brand bg-brand-tint" : "border-ctrl bg-surface"}`}>
-                <input type="checkbox" checked={crewIds.includes(c.id)} onChange={() => toggle(crewIds, c.id, setCrewIds)} className="h-4 w-4 accent-[#b11017]" />
+                <input type="checkbox" checked={crewIds.includes(c.id)} onChange={() => toggle(crewIds, c.id, setCrewIds)} className="h-4 w-4 accent-brand" />
                 <span className="flex-1">{c.name}</span>
                 <span className="text-xs text-steel">{c.role}</span>
               </label>
@@ -159,7 +159,7 @@ export function JobForm({ open, onClose, job, lead, kind: kindIn, prefill }: { o
         </fieldset>
 
         {issues.length > 0 && (
-          <div role="alert" className="rounded-xl border border-brand bg-brand-tint p-3 text-sm text-brand sm:col-span-2">
+          <div role="alert" className="rounded-xl border border-danger bg-danger-tint p-3 text-sm text-danger sm:col-span-2">
             <div className="mb-1 flex items-center gap-2 font-semibold"><AlertTriangle size={16} aria-hidden /> Check before you save</div>
             <ul className="list-disc space-y-0.5 pl-5">{issues.map((x) => <li key={x}>{x}</li>)}</ul>
             <p className="mt-1 text-xs">You can still save: these are warnings, not blocks.</p>

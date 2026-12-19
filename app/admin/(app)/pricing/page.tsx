@@ -35,14 +35,14 @@ export default function PricingPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Quote prices and settings" sub="These drive the instant price range customers see on your quote form" actions={<Button onClick={save} disabled={busy || !draft}>{busy ? "Saving…" : "Save changes"}</Button>} />
-      {msg && <p role="status" className={`text-sm font-semibold ${msg.startsWith("Saved") ? "text-emerald-800" : "text-brand"}`}>{msg}</p>}
+      {msg && <p role="status" className={`text-sm font-semibold ${msg.startsWith("Saved") ? "text-emerald-800" : "text-danger"}`}>{msg}</p>}
 
       <div className="grid gap-4 @3xl:grid-cols-2">
         <Card>
           <CardHeader title="Taking work" />
           <div className="space-y-4 p-5">
             <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[#b11017]" checked={s.paused} onChange={(e) => upd({ paused: e.target.checked })} />
+              <input type="checkbox" className="mt-0.5 h-5 w-5 accent-brand" checked={s.paused} onChange={(e) => upd({ paused: e.target.checked })} />
               <span><b>Pause:</b> we&apos;re not taking new work. New enquiries join a waiting list.</span>
             </label>
             <div className="grid gap-4 sm:grid-cols-2">

@@ -4,8 +4,8 @@ import Image from "next/image";
 export function Logo({ className = "h-11 w-auto", priority }: { className?: string; priority?: boolean }) {
   return (
     <>
-      <Image src="/logo-clean.png" alt="JC Roofing" width={512} height={198} priority={priority} className={`logo-light ${className}`} />
-      <Image src="/logo-clean-dark.png" alt="JC Roofing" width={512} height={198} aria-hidden loading="lazy" className={`logo-dark ${className}`} />
+      <Image src="/logo-clean.png" alt="Cairn Campbell Roofing" width={512} height={198} priority={priority} className={`logo-light ${className}`} />
+      <Image src="/logo-clean-dark.png" alt="Cairn Campbell Roofing" width={512} height={198} aria-hidden loading="lazy" className={`logo-dark ${className}`} />
     </>
   );
 }

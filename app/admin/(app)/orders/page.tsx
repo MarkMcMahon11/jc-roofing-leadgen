@@ -92,7 +92,7 @@ export default function OrdersPage() {
                     <span className="ml-auto text-xs text-steel">{fmtDateTime(o.createdAt)}</span>
                   </div>
                   <div className="flex items-start gap-1.5 text-sm text-night"><MapPin size={15} aria-hidden className="mt-0.5 shrink-0 text-steel" /><span className="min-w-0 break-words [overflow-wrap:anywhere]"><b>{o.site.name}</b> · {o.site.address}</span></div>
-                  <div className="text-sm">Deliver by <b>{fmtDay(o.deliverBy)}</b> · {WINDOW_LABEL[o.window]}{o.reply?.date && o.reply.date !== o.deliverBy ? <span className="ml-1 font-semibold text-brand">(supplier says {fmtDay(o.reply.date)})</span> : null}</div>
+                  <div className="text-sm">Deliver by <b>{fmtDay(o.deliverBy)}</b> · {WINDOW_LABEL[o.window]}{o.reply?.date && o.reply.date !== o.deliverBy ? <span className="ml-1 font-semibold text-danger">(supplier says {fmtDay(o.reply.date)})</span> : null}</div>
                   <ul className="rounded-xl bg-silver-soft p-2.5 text-sm">
                     {o.items.map((i, n) => <li key={n} className="flex justify-between gap-3"><span className="min-w-0 break-words [overflow-wrap:anywhere]">{i.description}</span><span className="max-w-[45%] shrink-0 break-words text-right font-semibold tabular-nums [overflow-wrap:anywhere]">{i.qty} {i.unit}</span></li>)}
                   </ul>
@@ -173,7 +173,7 @@ function SupplierForm({ supplier, onClose, onSaved }: { supplier?: Supplier; onC
         <Field label="Who to address it to (optional)"><Input value={v.contact} onChange={(e) => setV({ ...v, contact: e.target.value })} maxLength={80} /></Field>
         <Field label="Our account number (optional)"><Input value={v.account} onChange={(e) => setV({ ...v, account: e.target.value })} maxLength={40} /></Field>
         <Field label="Notes (optional)" className="sm:col-span-2"><Textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} maxLength={300} /></Field>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm sm:col-span-2"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="h-4 w-4 shrink-0 accent-[#b11017]" /> Use this supplier for new orders</label>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm sm:col-span-2"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand" /> Use this supplier for new orders</label>
         <p className="text-xs text-steel sm:col-span-2">Add at least an email or a mobile. Orders go to both if you give both.</p>
         <div className="sm:col-span-2"><FormError>{error}</FormError></div>
         <div className="flex flex-wrap justify-between gap-2 sm:col-span-2">

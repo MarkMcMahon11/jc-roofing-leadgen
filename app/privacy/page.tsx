@@ -8,7 +8,7 @@ export default function Privacy() {
     <main className="mx-auto max-w-xl space-y-4 px-4 py-8 leading-relaxed">
       <Link href="/" className="text-mute underline">← Back to your quote</Link>
       <h1 className="text-2xl font-bold">Privacy notice</h1>
-      <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Draft for preview. The wording must be reviewed and approved by JC Roofing (and ideally checked against ICO guidance) before this goes live.</p>
+      <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Draft for preview. The wording must be reviewed and approved by Cairn Campbell Roofing (and ideally checked against ICO guidance) before this goes live.</p>
 
       <h2 className="text-lg font-bold">Who we are</h2>
       <p>{BUSINESS.name}, {BUSINESS.address}, is the controller of the information you give us here.</p>
@@ -19,7 +19,7 @@ export default function Privacy() {
       <p>We also count, anonymously, how far people get through this form (for example &quot;reached step 3&quot;) so we can make it easier to use. These counts contain no personal information.</p>
 
       <h2 className="text-lg font-bold">Who else handles it</h2>
-      <p>The JC Roofing team, and the services that run this page on our behalf. They handle it only on our instructions:</p>
+      <p>The Cairn Campbell Roofing team, and the services that run this page on our behalf. They handle it only on our instructions:</p>
       <ul className="list-disc space-y-1 pl-5">
         <li><b>Address search:</b> the address or postcode you type is sent to an address service to suggest matches: OpenStreetMap-based search (Photon), the free Postcodes.io service to check postcodes, or Google Maps if we switch it on.</li>
         <li><b>Hosting and storage:</b> our website host and database.</li>

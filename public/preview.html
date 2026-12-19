@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JC Roofing – App Preview</title>
+<title>Cairn Campbell Roofing – App Preview</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--blue:#b11017;--blue-d:#8f0d13;--blue-l:#fbeeee;--ink:#34342b;--mute:#5f5f57;--line:#d6d4c7;--bg:#f4f4eb;--ok:#15803d;--warn:#b45309;--gold:#ffb507}
+  :root{--blue:#1d4fb8;--blue-d:#153b8c;--blue-l:#e8effc;--ink:#34342b;--mute:#5f5f57;--line:#d6d4c7;--bg:#f4f4eb;--ok:#15803d;--warn:#b45309;--gold:#ffb507}
   *{box-sizing:border-box;margin:0}
   body{font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
   .top{max-width:1100px;margin:0 auto;padding:20px 16px 0}
@@ -71,7 +71,7 @@
 </head>
 <body>
 <div class="top">
-  <h1>JC Roofing quote app – branded preview</h1>
+  <h1>Cairn Campbell Roofing quote app – branded preview</h1>
   <p>All data is fake and lives in this page only. Nothing is sent anywhere.</p>
   <div class="tabs">
     <button class="on" data-tab="cust">1 · Customer (phone)</button>
@@ -138,7 +138,7 @@ function go(n){err='';step=n;render()}
 
 function renderCust(){
   const paused=S.paused&&step===1?`<div class="card" style="background:#fffbeb;border-color:#fde68a;color:#92400e">We're very busy right now, but you can still get a price and join the waiting list.</div>`:'';
-  let h=`<div class="hdr"><img src="/logo.png" alt="JC Roofing"><a href="tel:07808528293">Call 07808 528293</a></div>`;
+  let h=`<div class="hdr"><img src="/logo.png" alt="Cairn Campbell Roofing"><a href="tel:07808528293">Call 07808 528293</a></div>`;
   if(step===1) h+=`<div class="hero"><h1>Get your roof price in 2 minutes</h1><p>Trusted, local and fully certified roofers in Dumfries &amp; Galloway. No phone call needed.</p></div><div class="trust"><span>Trusted Trader</span><span><b class="st">★★★★★</b> 50+ reviews</span><span>250+ customers</span></div>`;
   if(step<=5) h+=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:6px"><span>Step ${step} of 5</span><span>${['','About 90 seconds left','About 75 seconds left','About 45 seconds left','About 30 seconds left','Last step'][step]}</span></div><div class="bar"><i style="width:${step*20}%"></i></div>`+paused;
   if(step===1){
@@ -179,7 +179,7 @@ function renderCust(){
     <input type="text" placeholder="Your name" value="${esc(d.name||'')}" oninput="d.name=this.value">
     <input type="tel" placeholder="Mobile number" value="${esc(d.phone||'')}" oninput="d.phone=this.value">
     <input type="email" placeholder="Email" value="${esc(d.email||'')}" oninput="d.email=this.value">
-    <label class="consent"><input type="checkbox" ${d.consent?'checked':''} onchange="d.consent=this.checked"> I agree to JC Roofing contacting me about this enquiry by text, email or phone and storing my details for that purpose.</label>
+    <label class="consent"><input type="checkbox" ${d.consent?'checked':''} onchange="d.consent=this.checked"> I agree to Cairn Campbell Roofing contacting me about this enquiry by text, email or phone and storing my details for that purpose.</label>
     ${err?`<div class="err">${err}</div>`:''}
     <button class="cta" onclick="submit()">Show my price</button>`;
   }
@@ -204,7 +204,7 @@ function renderCust(){
     h+=`<div class="card" style="text-align:center;border-color:#86efac;background:#f0fdf4"><h2 style="color:var(--ok)">Inspection booked ✓</h2><p>${esc(d.booked)} at ${slot}</p><p class="sub">${esc(d.address)}, ${esc(d.postcode.toUpperCase())}</p><p class="sub">We've texted and emailed your confirmation. Optional: upload 2–3 photos of your roof to speed things up.</p></div><button class="back" onclick="reset()">Start again</button>`;
   }
   if(step>1&&step<=5) h+=`<button class="back" onclick="go(${step-1})">Back</button>`;
-  h+=`<div class="foot">JC Roofing Dumfries · 28 Auchenkeld Avenue, Heathhall, Dumfries DG1 3QX<br>Your details are only used for this enquiry.</div>`;
+  h+=`<div class="foot">Cairn Campbell Roofing · 28 Auchenkeld Avenue, Heathhall, Dumfries DG1 3QX<br>Your details are only used for this enquiry.</div>`;
   $('c').innerHTML=h;
 }
 const PC=/^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/i;
@@ -231,12 +231,12 @@ function reset(){d={};acQ='';manual=false;step=1;res=null;slot=null;render()}
 
 function renderAlert(){
   const l=leads[0],isNew=l&&l.st==='new'||(l&&l.when.startsWith('Inspection'));
-  $('a').innerHTML=`<div class="brand" style="font-size:16px;color:var(--mute)">Messages · JC Roofing quote app</div><br>
+  $('a').innerHTML=`<div class="brand" style="font-size:16px;color:var(--mute)">Messages · Cairn Campbell Roofing quote app</div><br>
   ${leads.filter(x=>x.score!=='nofit').slice(0,3).map(x=>`<div class="sms own" style="margin-bottom:6px"><b>${x.score.toUpperCase()} lead</b>: ${esc(x.name)}, ${esc(x.where)}.<br>${esc(x.mat)} · ${esc(x.range)}<br>${esc(x.when)}<br><span style="color:var(--blue)">Open lead ›</span></div>`).join('')}
   <p class="sub" style="margin-top:16px;font-size:13px">Sent within seconds of the customer seeing their price. Out-of-area enquiries send the owner nothing. Fill in the customer flow (tab 1) and a new alert appears here.</p>`;
 }
 function renderAdmin(){
-  $('m').innerHTML=`<div class="brand">Owner page</div><div class="sub">JC Roofing</div>
+  $('m').innerHTML=`<div class="brand">Owner page</div><div class="sub">Cairn Campbell Roofing</div>
   <div class="card"><h3 style="margin-top:0">Settings</h3>
     <label class="row"><span>Pause: not taking new work</span><input type="checkbox" style="width:22px;height:22px" ${S.paused?'checked':''} onchange="S.paused=this.checked;renderNotes()"></label>
     <label class="row"><span>Weeks until crew free</span><input type="number" value="${S.backlog}" onchange="S.backlog=+this.value"></label>
