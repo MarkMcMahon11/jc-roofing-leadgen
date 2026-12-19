@@ -9,9 +9,9 @@ import { getSettings } from "@/lib/store";
 const MAX_WRONG = 10;
 const WINDOW = 10 * 60_000;
 
-/** Emails that may sign in: OWNER_EMAIL (comma separated), the owner email saved in settings, and the business email. */
+/** Names that may sign in: the username "admin", OWNER_EMAIL (comma separated), the owner email saved in settings, and the business email. */
 async function allowedEmails(): Promise<string[]> {
-  const list = [...(process.env.OWNER_EMAIL ?? "").split(","), BUSINESS.email];
+  const list = ["admin", ...(process.env.OWNER_EMAIL ?? "").split(","), BUSINESS.email];
   try {
     list.push((await getSettings()).ownerEmail);
   } catch {}
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const passOk = expected.length > 0 && (await passwordMatches(password, expected));
   if (!emailOk || !passOk) {
     limited(fail, MAX_WRONG, WINDOW);
-    return bad("Incorrect email or password.", 401);
+    return bad("Incorrect username or password.", 401);
   }
 
   const token = await signSession({ email, name: "Owner" });
