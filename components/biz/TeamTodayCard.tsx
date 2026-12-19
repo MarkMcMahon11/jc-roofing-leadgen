@@ -28,7 +28,7 @@ export function TeamTodayCard({ db, supplierId, className = "", canEdit = false 
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-xs">
                 {!busy && <span className="text-mute">Free — nothing assigned</span>}
                 {m.picking.length > 0 && <><span className="text-mute">Picking</span>{m.picking.map((o) => chip(o, "bg-warn-tint text-warn"))}</>}
-                {m.toPick.length > 0 && <><span className="text-mute">Next to pick</span>{m.toPick.map((o) => chip(o, "bg-slate-100 text-slate-800"))}</>}
+                {m.toPick.length > 0 && <><span className="text-mute">Next to pick</span>{m.toPick.map((o) => chip(o, "bg-slate-100 text-ink"))}</>}
                 {m.toLoad.length > 0 && <><span className="text-mute">To load</span>{m.toLoad.map((o) => chip(o, "bg-warn-tint text-warn"))}</>}
                 {m.onRoad.length > 0 && <><span className="text-mute">On the road</span>{m.onRoad.map((o) => chip(o, "bg-good-tint text-good"))}</>}
               </span>

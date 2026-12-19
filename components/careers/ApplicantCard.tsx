@@ -39,9 +39,9 @@ export function ApplicantCard({ a, miles, isNew, stage, interested, clamp = true
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-inset ${look.chip}`}><Icon size={13} aria-hidden />{ROLES[a.role]}</span>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-800 ring-1 ring-inset ring-slate-200">{EXPERIENCE[a.experience]}</span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-slate-800 ring-1 ring-inset ring-slate-200"><Clock size={12} aria-hidden />{START[a.start]} · {HOURS[a.hours].toLowerCase()}</span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-slate-800 ring-1 ring-inset ring-slate-200"><Route size={12} aria-hidden />Travels {a.travel} miles</span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-ink ring-1 ring-inset ring-slate-200 dark:ring-slate-300">{EXPERIENCE[a.experience]}</span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-ink ring-1 ring-inset ring-slate-200 dark:ring-slate-300"><Clock size={12} aria-hidden />{START[a.start]} · {HOURS[a.hours].toLowerCase()}</span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-ink ring-1 ring-inset ring-slate-200 dark:ring-slate-300"><Route size={12} aria-hidden />Travels {a.travel} miles</span>
       </div>
       {a.about && <blockquote className={`mt-3 border-l-4 pl-3 text-[15px] leading-relaxed ${clamp ? "line-clamp-3" : "whitespace-pre-wrap"}`} style={{ borderColor: "color-mix(in srgb, var(--color-brand) 35%, transparent)" }}>&ldquo;{a.about}&rdquo;</blockquote>}
       {(a.skills.length > 0 || a.tickets.length > 0) && (

@@ -53,7 +53,7 @@ export default async function CustomerReport({ params }: { params: Promise<{ tok
           <PrintButton />
         </div>
       </header>
-      <main className="mx-auto max-w-3xl space-y-5 px-4 py-5 text-slate-900 print:px-0">
+      <main className="mx-auto max-w-3xl space-y-5 px-4 py-5 text-ink print:px-0">
         <section className="report-card rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <h1 className="text-2xl font-bold">Job report · {job.title}</h1>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
