@@ -47,7 +47,8 @@ export function sampleTimesheets(db: Pick<FleetDB, "jobs" | "crew">, now = Date.
     for (const c of db.crew.filter((x) => x.status === "active" && (!only || only.has(x.id)))) {
       const office = c.role === "Office";
       const job = office ? undefined : jobs.find((j) => j.crewIds.includes(c.id) && j.date <= day && (j.endDate ?? j.date) >= day && (j.status !== "scheduled" || day >= T));
-      if (!office && !job && hash01(c.id + day + "w") < 0.25) continue; // the odd day off or on another firm's job
+      const example = (day === longDay && c.id === "c3") || (day === forgotDay && c.id === "c6"); // the two shifts the Hours checks should always show
+      if (!office && !job && !example && hash01(c.id + day + "w") < 0.25) continue; // the odd day off or on another firm's job
       const start = office ? 8 * 60 + 50 + Math.floor(hash01(c.id + day + "s") * 15) : 7 * 60 + 25 + Math.floor(hash01(c.id + day + "s") * 35); // 07:25 to 08:00
       const end = office ? 16 * 60 + 55 + Math.floor(hash01(c.id + day + "e") * 20) : 16 * 60 + Math.floor(hash01(c.id + day + "e") * 70); // 16:00 to 17:10
       if (day === T && (start > nowHm || c.id === "c6")) continue; // not started yet today / one person not clocked in yet
