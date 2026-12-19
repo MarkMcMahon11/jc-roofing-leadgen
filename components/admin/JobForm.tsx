@@ -196,7 +196,11 @@ export function JobForm({ open, onClose, job, lead, kind: kindIn, prefill }: { o
         <FormError>{error}</FormError>
         <div className="flex flex-wrap justify-between gap-2 sm:col-span-2">
           {editing ? (
-            <Button variant="danger" onClick={() => { if (job && confirm("Delete this from the schedule?")) { mutate((d) => deleteJob(d, job.id)); onClose(); } }}>Delete</Button>
+            <Button variant="danger" onClick={() => {
+              if (!job) return;
+              if (db.timesheets.some((t) => t.jobId === job.id)) return setError("Hours have been clocked on this job, so it can't be deleted (the pay records need it). Set it to Cancelled or Done instead.");
+              if (confirm("Delete this from the schedule?")) { mutate((d) => deleteJob(d, job.id)); onClose(); }
+            }}>Delete</Button>
           ) : <span />}
           <div className="flex gap-2">
             <Button variant="secondary" onClick={onClose}>Cancel</Button>

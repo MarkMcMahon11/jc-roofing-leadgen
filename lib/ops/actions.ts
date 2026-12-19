@@ -114,6 +114,7 @@ export function setJobStatus(d: FleetDB, id: string, status: JobStatus) {
 }
 
 export function deleteJob(d: FleetDB, id: string) {
+  if (d.timesheets.some((t) => t.jobId === id)) throw new Error("Hours have been clocked on this job, so it can't be deleted (the pay records need it). Set it to Cancelled or Done instead.");
   const j = d.jobs.find((x) => x.id === id);
   d.jobs = d.jobs.filter((x) => x.id !== id);
   if (j) {

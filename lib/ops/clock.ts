@@ -55,6 +55,8 @@ export function askClockOut(d: FleetDB, p: { tsId: string; out: string; now: num
   if (ts.clockOut) throw new Error("That shift already has a finish time.");
   const t = Date.parse(p.out);
   if (!Number.isFinite(t) || t <= Date.parse(ts.clockIn) || t - Date.parse(ts.clockIn) > MAX_SHIFT_HOURS * HOUR) throw new Error(`That finish time doesn't fit a shift that started at ${ukHm(ts.clockIn)}.`);
+  const clash = overlapsShift(d, ts.crewId, ts.clockIn, p.out, p.now, ts.id);
+  if (clash) throw new Error(`That runs into another shift that day from ${ukHm(clash.clockIn)}. Ask the office to fix it.`);
   ts.ask = { out: p.out, at: new Date(p.now).toISOString() };
   log(d, "hours", `${nameOf(d, ts.crewId)} says they finished at ${ukHm(p.out)} on ${fmtDay(ts.date)} (waiting for you to approve)`, "/admin/timesheets");
   return ts;
@@ -64,6 +66,9 @@ export function askClockOut(d: FleetDB, p: { tsId: string; out: string; now: num
 export function approveAsk(d: FleetDB, p: { tsId: string; now: number }) {
   const ts = d.timesheets.find((x) => x.id === p.tsId);
   if (!ts?.ask) throw new Error("There's nothing waiting to approve on that shift.");
+  // the office may have added another shift since they asked: never pay the same hours twice
+  const clash = overlapsShift(d, ts.crewId, ts.clockIn, ts.ask.out, p.now, ts.id);
+  if (clash) throw new Error(`${ukHm(ts.ask.out)} runs into their other shift from ${ukHm(clash.clockIn)}. Use Change it to put in the right finish time.`);
   ts.clockOut = ts.ask.out;
   ts.changes = [...(ts.changes ?? []), { at: new Date(p.now).toISOString(), what: `Finish time ${ukHm(ts.ask.out)} approved (they forgot to clock out)` }].slice(-30);
   delete ts.ask;
@@ -90,6 +95,11 @@ export function saveShift(d: FleetDB, p: { id?: string; crewId: string; jobId?: 
     const ts = d.timesheets.find((x) => x.id === p.id);
     if (!ts) throw new Error("That shift doesn't exist.");
     const was = `${ukHm(ts.clockIn)}–${ts.clockOut ? ukHm(ts.clockOut) : "?"}`;
+    if (ts.crewId !== p.crewId) {
+      // moved to someone else: it's paid at their rate, not the first person's
+      if (c.dayRate) ts.rate = c.dayRate;
+      else delete ts.rate;
+    }
     ts.crewId = p.crewId;
     if (p.jobId) ts.jobId = p.jobId;
     else delete ts.jobId;

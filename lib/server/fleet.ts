@@ -77,6 +77,7 @@ function integrityProblem(doc: FleetDB, rows: Row[], deletes: Delete[]): string 
 
   const vans = new Set(post("vehicles").map((v) => v.id));
   const crew = new Set(post("crew").map((c) => c.id));
+  const jobs = touched.has("timesheets") || touched.has("jobs") ? new Set(post("jobs").map((j) => j.id)) : new Set<string>();
 
   // deleting something that is still in use
   const deletedVans = deletes.filter((x) => x.collection === "vehicles").map((x) => x.id);
@@ -94,6 +95,9 @@ function integrityProblem(doc: FleetDB, rows: Row[], deletes: Delete[]): string 
       post("jobs").some((j) => (j.crewIds as string[]).includes(id)) || post("fines").some((f) => f.crewId === id) || post("vehicles").some((v) => v.assignedCrewId === id);
     if (deletedCrew.some(used) || deletedCrew.some((id) => post("timesheets").some((t) => t.crewId === id))) return "That team member is still on jobs, notices, a van or timesheets. Mark them as having left instead of deleting them.";
   }
+  const deletedJobs = new Set(deletes.filter((x) => x.collection === "jobs").map((x) => x.id));
+  if (deletedJobs.size && post("timesheets").some((t) => t.jobId && deletedJobs.has(t.jobId as string)))
+    return "Hours have been clocked on that job, so it can't be deleted (the pay records need it). Mark it cancelled or done instead.";
 
   // records written by this batch must point at things that exist
   for (const r of rows) {
@@ -103,7 +107,7 @@ function integrityProblem(doc: FleetDB, rows: Row[], deletes: Delete[]): string 
     if (r.collection === "fines" && (!vans.has(d.vehicleId as string) || (d.crewId && !crew.has(d.crewId as string)))) return "A notice points at a van or driver that doesn't exist.";
     if (r.collection === "expenses" && d.vehicleId && !vans.has(d.vehicleId as string)) return "A cost points at a van that doesn't exist.";
     if (r.collection === "vehicles" && d.assignedCrewId && !crew.has(d.assignedCrewId as string)) return "A van's usual driver doesn't exist.";
-    if (r.collection === "timesheets" && (!crew.has(d.crewId as string) || (d.jobId && !post("jobs").some((j) => j.id === d.jobId)))) return "A timesheet points at a team member or job that doesn't exist.";
+    if (r.collection === "timesheets" && (!crew.has(d.crewId as string) || (d.jobId && !jobs.has(d.jobId as string)))) return "A timesheet points at a team member or job that doesn't exist.";
   }
   return null;
 }
@@ -115,14 +119,21 @@ export function applyBatch(rows: Row[], deletes: Delete[]): Promise<BatchResult>
     const problem = integrityProblem(doc, rows, deletes);
     if (problem) return rejected(problem, problem.startsWith("There are too many") ? 413 : 400);
     let changed = false;
+    const at = new Map<Collection, Map<string, number>>(); // id → position, built once per collection (not a search per row)
+    const indexOf = (c: Collection, id: string) => {
+      let m = at.get(c);
+      if (!m) at.set(c, (m = new Map((doc[c] as { id: string }[]).map((x, i) => [x.id, i]))));
+      return m.get(id) ?? -1;
+    };
     for (const r of rows) {
       const list = doc[r.collection] as { id: string }[];
-      const i = list.findIndex((x) => x.id === r.id);
+      const i = indexOf(r.collection, r.id);
       if (i >= 0) {
         if (JSON.stringify(list[i]) !== JSON.stringify(r.data)) changed = true;
         list[i] = r.data;
       } else {
         list.push(r.data);
+        at.get(r.collection)?.set(r.id, list.length - 1);
         changed = true;
       }
     }

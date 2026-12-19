@@ -25,7 +25,7 @@ const SAMPLE_PAY: Record<string, Pick<CrewMember, "dayRate" | "employment" | "ci
  * Three weeks of made-up clock-ins for the crew on the jobs that are running or recently finished, with a few things
  * for the hours checks to find: a forgotten clock-out with "I finished at…" waiting, and one very long day.
  */
-export function sampleTimesheets(db: Pick<FleetDB, "jobs" | "crew">, now = Date.now()): Timesheet[] {
+export function sampleTimesheets(db: Pick<FleetDB, "jobs" | "crew">, now = Date.now(), only?: Set<string>): Timesheet[] {
   const T = dayOf(now);
   const out: Timesheet[] = [];
   const at = (day: string, hm: string) => ukTimeToIso(day, hm)!;
@@ -44,7 +44,7 @@ export function sampleTimesheets(db: Pick<FleetDB, "jobs" | "crew">, now = Date.
   for (let day = addDays(T, -21); day <= T; day = addDays(day, 1)) {
     const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
     if (dow === 0 || dow === 6) continue;
-    for (const c of db.crew.filter((x) => x.status === "active")) {
+    for (const c of db.crew.filter((x) => x.status === "active" && (!only || only.has(x.id)))) {
       const office = c.role === "Office";
       const job = office ? undefined : jobs.find((j) => j.crewIds.includes(c.id) && j.date <= day && (j.endDate ?? j.date) >= day && (j.status !== "scheduled" || day >= T));
       if (!office && !job && hash01(c.id + day + "w") < 0.25) continue; // the odd day off or on another firm's job
@@ -62,15 +62,16 @@ export function sampleTimesheets(db: Pick<FleetDB, "jobs" | "crew">, now = Date.
 }
 
 /** A couple of made-up slips for Money watch to catch in the sample data: a fuel receipt entered twice, and fuel put on a van while it's in the garage. */
-export function sampleMoneyExtras(db: Pick<FleetDB, "vehicles" | "maintenance" | "expenses">, now = Date.now()): Expense[] {
+export function sampleMoneyExtras(db: Pick<FleetDB, "vehicles" | "maintenance" | "expenses">, now = Date.now(), vans?: Set<string>): Expense[] {
+  const ok = (id: string) => !vans || vans.has(id);
   const T = dayOf(now);
   const out: Expense[] = [];
   const has = (id: string) => db.expenses.some((e) => e.id === id);
-  if (db.vehicles.some((v) => v.id === "v3") && !has("e-sample-dup-a")) {
+  if (db.vehicles.some((v) => v.id === "v3") && ok("v3") && !has("e-sample-dup-a")) {
     out.push({ id: "e-sample-dup-a", date: addDays(T, -6), category: "fuel", amount: 58.4, description: "Diesel, Annan", vehicleId: "v3", method: "fuel_card" });
     out.push({ id: "e-sample-dup-b", date: addDays(T, -6), category: "fuel", amount: 58.4, description: "Diesel, Annan", vehicleId: "v3", method: "fuel_card" });
   }
-  const garage = db.vehicles.find((v) => v.status === "in_garage");
+  const garage = db.vehicles.find((v) => v.status === "in_garage" && ok(v.id));
   const order = garage && db.maintenance.find((m) => m.vehicleId === garage.id && m.status === "in_progress");
   if (garage && order && !has("e-sample-garage")) {
     const day = addDays(order.openedAt, 1) <= T ? (addDays(T, -1) > order.openedAt ? addDays(T, -1) : T) : null;
@@ -84,13 +85,19 @@ export function upgradeFleet(doc: FleetDB): FleetDB {
   const d = doc as unknown as Record<string, unknown>;
   for (const c of COLLECTIONS) if (!Array.isArray(d[c])) d[c] = [];
   if (doc.sample) {
-    for (const c of doc.crew) if (SAMPLE_PAY[c.id] && c.dayRate === undefined) Object.assign(c, SAMPLE_PAY[c.id]);
+    // only the made-up people and vans: real staff or vans added (or renamed) since get no invented hours, pay or costs
+    const seed = buildSeed();
+    const sameCrew = new Set(seed.crew.filter((s) => doc.crew.some((c) => c.id === s.id && c.name === s.name)).map((s) => s.id));
+    const sameVans = new Set(seed.vehicles.filter((s) => doc.vehicles.some((v) => v.id === s.id && v.reg === s.reg)).map((s) => s.id));
+    for (const c of doc.crew) if (SAMPLE_PAY[c.id] && sameCrew.has(c.id) && c.dayRate === undefined) Object.assign(c, SAMPLE_PAY[c.id]);
     if (!doc.timesheets.length) {
-      doc.timesheets = sampleTimesheets(doc);
-      doc.expenses.push(...sampleMoneyExtras(doc));
+      doc.timesheets = sampleTimesheets(doc, Date.now(), sameCrew);
+      doc.expenses.push(...sampleMoneyExtras(doc, Date.now(), sameVans));
       doc.expenses.sort((a, b) => (a.date < b.date ? 1 : -1));
     }
   }
+  // a new revision, so pages already open reload the upgraded copy (and can't save over the new fields with an old one)
+  doc.rev = (doc.rev ?? 0) + 1;
   return doc;
 }
 

@@ -14,19 +14,20 @@ import type { Ctx } from "./ctx";
 
 const IN = /^\s*(in|clock(ing|ed)? in|on site|starting( work)?|started( work)?|here)\s*(\d)?\s*[.!]?\s*$/i;
 const OUT = /^\s*(out|clock(ing|ed)? out|done for (the|today)( day)?|finished( for (the|today)( day)?)?|knocking off|home time)\s*[.!]?\s*$/i;
-const FINISHED_AT = /\b(finish(ed)?|clock(ed)? out|left( site)?|stopped|done)\s+(at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\b/i;
-const HOURS = /^\s*(my\s+)?hours\??\s*$|how many hours/i;
+// whole-message only, so "fell off the ladder, stopped at 2" or "left site at 11, van broke down" go to the safety/van rules instead
+const FINISHED_AT = /^\s*(?:i\s+)?(?:finish(?:ed)?\s+(?:at\s+)?|(?:clock(?:ed)?\s+out|left(?:\s+site)?|stopped|done)\s+at\s+)(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*[.!]?\s*$/i;
+const HOURS = /^\s*(?:my\s+)?hours\??\s*$|^\s*how many hours (?:have|did) i\b[^?]*\??\s*$/i;
 
 const h1 = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 1 })} h`;
 
-/** "4:30" → "16:30" (a time before 7 with no am/pm is taken as the afternoon). */
-export function parseFinish(hh: string, mm: string | undefined, ampm: string | undefined): string | null {
+/** "4:30" → "16:30". With no am/pm, a time before 7, or one that isn't after they clocked in ("finished at 7" after an 07:30 start), is the afternoon/evening. */
+export function parseFinish(hh: string, mm: string | undefined, ampm: string | undefined, startedHm?: string): string | null {
   let h = Number(hh);
   const m = Number(mm ?? "0");
   if (!Number.isInteger(h) || !Number.isInteger(m) || h > 23 || m > 59) return null;
   if (ampm?.toLowerCase() === "pm" && h < 12) h += 12;
   else if (ampm?.toLowerCase() === "am" && h === 12) h = 0;
-  else if (!ampm && h < 7) h += 12;
+  else if (!ampm && h < 12 && (h < 7 || (startedHm && `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}` <= startedHm))) h += 12;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
@@ -79,16 +80,17 @@ export async function clockCommand(ctx: Ctx, crew: CrewMember, text: string, now
 
   const fin = FINISHED_AT.exec(t);
   if (fin) {
-    const hm = parseFinish(fin[5], fin[6], fin[7]);
-    if (!hm) return "I didn't understand that time. Try \"finished at 16:30\".";
     const open = openShift(db, crew.id, now);
+    // the most recent day they forgot to clock out (yesterday's shift is the usual one)
+    const forgot = open ? undefined : db.timesheets.filter((x) => x.crewId === crew.id && missingClockOut(x, now) && x.date >= addDays(today, -14)).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const started = open ?? forgot;
+    const hm = parseFinish(fin[1], fin[2], fin[3], started ? ukHm(started.clockIn) : undefined);
+    if (!hm) return "I didn't understand that time. Try \"finished at 16:30\".";
     if (open) {
       const at = ukTimeToIso(today, hm);
       const res = await applyFleet((d) => { clockOut(d, { crewId: crew.id, at: at ?? undefined, by: "whatsapp", now }); });
       return res.ok ? `Clocked out at ${hm}.` : `I couldn't clock you out: ${res.error}`;
     }
-    // the most recent day they forgot to clock out (yesterday's shift is the usual one)
-    const forgot = db.timesheets.filter((x) => x.crewId === crew.id && missingClockOut(x, now) && x.date >= addDays(today, -14)).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (!forgot) return "You don't have a shift waiting for a finish time.";
     const out = ukTimeToIso(forgot.date, hm);
     if (!out) return "I didn't understand that time. Try \"finished at 16:30\".";

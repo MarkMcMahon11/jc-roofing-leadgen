@@ -111,7 +111,7 @@ export function moneyWatch(db: FleetDB, leads: Lead[], orders: Order[] | null, n
   // ---- vans and costs ----
   for (const v of db.vehicles.filter((x) => x.status !== "off_road")) {
     const since = addDays(t, -89);
-    const exp = db.expenses.filter((e) => e.vehicleId === v.id && e.date >= since && e.date <= t && e.category !== "insurance" && e.category !== "road_tax" && e.category !== "fuel");
+    const exp = db.expenses.filter((e) => e.vehicleId === v.id && e.date >= since && e.date <= t && !["insurance", "road_tax", "fuel", "fines", "parking", "equipment"].includes(e.category));
     const spend = r2(exp.reduce((s, e) => s + e.amount, 0));
     if (v.value > 0 && spend > Math.max(600, v.value * 0.15))
       out.push({ key: `vancost|${v.id}|${t.slice(0, 7)}`, kind: "vancost", level: "medium", at: t, amount: spend, href: `/admin/costs?show=van:${v.id}&at=all-costs`, action: "See its costs",
@@ -177,9 +177,9 @@ export function moneyWatch(db: FleetDB, leads: Lead[], orders: Order[] | null, n
         title: `Order ${o.ref} to ${o.supplierName} for ${o.site.name} ${o.status === "declined" ? "was turned down" : "didn't send"}`,
         why: "The crew may turn up on site with no materials, and a lost day costs wages for nothing.",
         fix: o.status === "declined" ? "Ring the supplier, or order from another one." : "Check the supplier's details and send it again, or ring the order through." });
-    else if (o.status === "sent" && o.deliverBy <= addDays(t, 2) && o.deliverBy >= t)
-      out.push({ key: `order|${o.id}|unconfirmed`, kind: "order", level: "medium", at: o.deliverBy, href: "/admin/orders", action: "Open the order",
-        title: `${o.supplierName} hasn't confirmed order ${o.ref} for ${o.site.name}, due ${o.deliverBy === t ? "today" : `on ${fmtDay(o.deliverBy)}`}`,
+    else if (o.status === "sent" && o.deliverBy <= addDays(t, 2) && o.deliverBy >= addDays(t, -14))
+      out.push({ key: `order|${o.id}|unconfirmed`, kind: "order", level: o.deliverBy < t ? "high" : "medium", at: o.deliverBy, href: "/admin/orders", action: "Open the order",
+        title: `${o.supplierName} hasn't confirmed order ${o.ref} for ${o.site.name}, ${o.deliverBy < t ? "which was due" : "due"} ${o.deliverBy === t ? "today" : `on ${fmtDay(o.deliverBy)}`}`,
         why: "If it doesn't turn up, the crew stand on site with nothing to fit.",
         fix: "Ring the supplier to confirm the delivery." });
   }

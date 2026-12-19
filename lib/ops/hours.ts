@@ -9,7 +9,7 @@ import { addDays, TZ, ukDate } from "./format";
 import type { CisStatus, CrewMember, FleetDB, Job, Timesheet } from "./types";
 
 const HOUR = 3_600_000;
-export const MAX_SHIFT_HOURS = 14; // a shift never counts for more than this (a forgotten clock-out can't run up pay)
+export const MAX_SHIFT_HOURS = 14; // a shift still open (or a forgotten clock-out being fixed) never counts for more than this
 export const LONG_SHIFT = 10; // hours
 export const WEEK_LIMIT = 48; // Working Time Regulations: 48 hours a week on average unless they've opted out in writing
 export const REST_HOURS = 11; // 11 hours' rest between working days
@@ -61,7 +61,8 @@ export function shiftHours(t: Timesheet, now: number): number {
   if (!Number.isFinite(a)) return 0;
   if (t.clockOut) {
     const b = Date.parse(t.clockOut);
-    return Number.isFinite(b) && b > a ? Math.min(MAX_SHIFT_HOURS, (b - a) / HOUR) : 0;
+    // a finished shift counts in full (saving checks it's under 24 h and Hours checks flag long ones); only a shift still open is capped
+    return Number.isFinite(b) && b > a ? Math.min(24, (b - a) / HOUR) : 0;
   }
   if (t.date !== dayOf(now)) return 0;
   return Math.max(0, Math.min(MAX_SHIFT_HOURS, (now - a) / HOUR));
@@ -233,9 +234,12 @@ export function hoursWatch(db: FleetDB, now: number): HoursFinding[] {
     const week = mine.filter((t) => t.date >= mon && t.date <= today).reduce((s, t) => s + shiftHours(t, now), 0);
     if (week > WEEK_LIMIT)
       out.push({ key: `week|${c.id}|${mon}`, level: "warning", crewId: c.id, text: `${c.name} has worked ${week.toFixed(1)} hours this week`, why: `The legal limit is ${WEEK_LIMIT} hours a week on average, unless they've opted out in writing.`, fix: "Check they've signed an opt-out, or give them time off to bring the average down." });
-    const last7 = new Set(mine.filter((t) => t.date > addDays(today, -7) && t.date <= today && shiftHours(t, now) > 0).map((t) => t.date));
-    if (last7.size >= 7)
-      out.push({ key: `rest7|${c.id}|${today}`, level: "warning", crewId: c.id, text: `${c.name} has worked 7 days in a row`, why: "Workers need at least 24 hours off every week.", fix: "Give them a day off." });
+    // 7 days in a row ending today, or ending yesterday (so a Mon–Sun run still shows on the Monday)
+    const worked = new Set(mine.filter((t) => shiftHours(t, now) > 0).map((t) => t.date));
+    const run7 = (end: string) => Array.from({ length: 7 }, (_, i) => addDays(end, -i)).every((d) => worked.has(d));
+    const end7 = run7(today) ? today : run7(addDays(today, -1)) ? addDays(today, -1) : null;
+    if (end7)
+      out.push({ key: `rest7|${c.id}|${end7}`, level: "warning", crewId: c.id, text: `${c.name} has worked 7 days in a row`, why: "Workers need at least 24 hours off every week.", fix: "Give them a day off." });
     const done = mine.filter((t) => t.clockOut && t.date >= addDays(today, -7)).sort((a, b) => a.clockIn.localeCompare(b.clockIn));
     for (let i = 1; i < done.length; i++) {
       const gap = (Date.parse(done[i].clockIn) - Date.parse(done[i - 1].clockOut!)) / HOUR;
