@@ -35,7 +35,7 @@ export function OrderForm({ site, onClose }: { site?: OrderSiteInput; onClose: (
   const [rows, setRows] = useState<Row[]>([{ description: "", qty: "", unit: "pcs" }]);
   const [deliverBy, setDeliverBy] = useState(dayBefore);
   const [win, setWin] = useState<DeliveryWindow>("morning");
-  const [contactName, setContactName] = useState("Jamie");
+  const [contactName, setContactName] = useState("Cairn");
   const [contactPhone, setContactPhone] = useState(biz.settings.ownerPhone ?? "");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");

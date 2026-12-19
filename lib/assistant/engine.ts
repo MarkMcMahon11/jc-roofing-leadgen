@@ -1,6 +1,6 @@
 // The front door: one inbound WhatsApp message in, the right behaviour out.
-//   owner  -> Jamie: asks questions, gives instructions; every change waits for his YES
-//   staff  -> a recognised employee: own schedule/van/deadlines, job start/finish, issues for Jamie
+//   owner  -> Cairn: asks questions, gives instructions; every change waits for their YES
+//   staff  -> a recognised employee: own schedule/van/deadlines, job start/finish, issues for Cairn
 //   public -> anyone else: front desk for customers and suppliers, collects details, never commits to prices or dates
 // The role comes only from the sender's verified number (see ctx.resolveRole).
 
@@ -38,7 +38,7 @@ export async function deliver(phone: string, text: string, by: "bot" | "owner" =
     const doc = await loadAssistant();
     const c = findContact(doc, phone);
     let res: SendResult;
-    if (c?.blocked) res = "skipped"; // they asked us to stop (Jamie can press "Allow replies" first)
+    if (c?.blocked) res = "skipped"; // they asked us to stop (Cairn can press "Allow replies" first)
     else if (dry.getStore() || !waConfigured()) res = "demo";
     else {
       res = windowOpen(c?.lastInboundAt) ? await sendText(phone, text) : "failed";
@@ -59,13 +59,13 @@ export async function deliver(phone: string, text: string, by: "bot" | "owner" =
   }
 }
 
-/** Tell Jamie. Urgent things always go; the rest only while his 24 h window is open (otherwise they wait for the morning briefing). */
+/** Tell Cairn. Urgent things always go; the rest only while the owner's 24 h window is open (otherwise they wait for the morning briefing). */
 export async function notifyOwner(ctx: Ctx, text: string, urgent: boolean): Promise<void> {
   if (!ctx.ownerDigits) return;
   const doc = await loadAssistant();
   if (!urgent && !windowOpen(doc.ownerLastInboundAt)) return;
   const r = await deliver(ctx.ownerDigits, text, "bot");
-  // WhatsApp can't carry it (his 24 h window is closed and no template is set up): an urgent alert still reaches him by text
+  // WhatsApp can't carry it (the owner's 24 h window is closed and no template is set up): an urgent alert still reaches them by text
   const smsTo = ctx.settings.ownerPhone || `+${ctx.ownerDigits}`;
   if (urgent && (r === "skipped" || r === "failed") && smsTo.length > 5) await textOwner(smsTo, text.replace(/^🚨\s*/, "").slice(0, 300));
 }
@@ -104,7 +104,7 @@ export async function handleInbound(m: WaInbound): Promise<void> {
       c.name = crew.name;
     } else if (role === "owner") {
       c.kind = "staff";
-      c.name = "Jamie (owner)";
+      c.name = "Cairn (owner)";
       d.ownerLastInboundAt = now;
     } else {
       const nm = clean(m.name ?? "", 60);
@@ -134,7 +134,7 @@ export async function handleInbound(m: WaInbound): Promise<void> {
         return;
       }
     }
-    // someone flooding us: not stored, no reply, no AI spend. A genuine emergency still reaches Jamie.
+    // someone flooding us: not stored, no reply, no AI spend. A genuine emergency still reaches Cairn.
     if (role === "public" && looksUrgent(text)) {
       const r = await addTask({ phone: m.from, who: rec.name ?? pretty(m.from), role: "public", kind: "urgent", urgent: true, summary: `Possibly urgent (sent while rate-limited): "${text.slice(0, 250)}"` });
       if (r.fresh || r.becameUrgent) await notifyOwner(ctx, ping(r.task), true);
@@ -153,11 +153,11 @@ export async function handleInbound(m: WaInbound): Promise<void> {
   }
 
   if (!text) {
-    // a photo, voice note or file: we can't read it, but Jamie should know it arrived
+    // a photo, voice note or file: we can't read it, but Cairn should know it arrived
     const who = role === "staff" && crew ? crew.name : rec.name ?? pretty(m.from);
     const r = await addTask({ phone: m.from, who, role: role === "staff" ? "staff" : "public", ...(crew ? { crewId: crew.id } : {}), kind: "other", urgent: false, summary: `Sent something other than text (${m.type}). Check WhatsApp on the business phone.` });
     if (r.fresh && role !== "owner") await notifyOwner(ctx, ping(r.task), false);
-    if (rec.enabled && !rec.blocked) await deliver(m.from, "Thanks. I can only read text messages here, so please type what you need. I've let Jamie know you sent something.", "bot");
+    if (rec.enabled && !rec.blocked) await deliver(m.from, "Thanks. I can only read text messages here, so please type what you need. I've let Cairn know you sent something.", "bot");
     return;
   }
 
@@ -208,7 +208,7 @@ async function handleSupplier(ctx: Ctx, phone: string, name: string, supplierId:
   const ref = await logSupplierMessage(supplierId, text).catch(() => undefined);
   const summary = `${name}${ref ? ` (${ref})` : ""}: "${text.slice(0, 400)}"`;
   const r = await addTask({ phone, who: name, role: "public", kind: "supplier", urgent: false, summary });
-  // supplier answers are exactly what the owner is waiting for: tell him now, even if his 24 h window is closed (by text).
+  // supplier answers are exactly what the owner is waiting for: tell the owner now, even if their 24 h window is closed (by text).
   // At most one alert every 5 minutes per supplier (follow-ups still fold into the same task), so a burst isn't a burst of texts.
   if ((shouldPing || r.fresh) && !blocked) await notifyOwner(ctx, `📦 ${name}${ref ? ` about ${ref}` : ""}: ${text.slice(0, 500)}`, true);
 }
@@ -217,7 +217,7 @@ async function handleSupplier(ctx: Ctx, phone: string, name: string, supplierId:
 async function handlePublic(ctx: Ctx, rec: Rec, text: string) {
   const who = rec.name ?? pretty(rec.phone);
   if (rec.blocked || !rec.enabled || !rec.botOn) {
-    // the assistant is off, they asked us to stop, or Jamie has taken this conversation: stay quiet but make sure he sees it
+    // the assistant is off, they asked us to stop, or Cairn has taken this conversation: stay quiet but make sure Cairn sees it
     const urgent = looksUrgent(text);
     const r = await addTask({ phone: rec.phone, who, role: "public", kind: urgent ? "urgent" : "other", urgent, summary: `"${text.slice(0, 300)}"` });
     if (r.fresh || r.becameUrgent) await notifyOwner(ctx, ping(r.task), r.task.urgent);
@@ -335,7 +335,7 @@ async function handleOwner(ctx: Ctx, rec: Rec, text: string) {
   return reply(`${out.reply ? out.reply + "\n\n" : ""}I'll do this:\n${list}\n\nReply YES to confirm or NO to cancel.`);
 }
 
-/** The same effects Jamie can confirm by message, for buttons he presses on the dashboard. */
+/** The same effects Cairn can confirm by message, for buttons pressed on the dashboard. */
 export const dashboardIo = (): Io => makeIo();
 
 function makeIo(): Io {

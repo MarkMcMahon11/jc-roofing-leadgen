@@ -53,7 +53,7 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // the menu badge: how many WhatsApp messages are waiting for Jamie (checked each minute while the tab is showing)
+  // the menu badge: how many WhatsApp messages are waiting for Cairn (checked each minute while the tab is showing)
   useEffect(() => {
     let live = true;
     const load = () => {

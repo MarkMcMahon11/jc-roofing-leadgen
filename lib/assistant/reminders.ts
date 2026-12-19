@@ -1,5 +1,5 @@
-// The daily round (Vercel cron, once a morning): each opted-in team member gets today's and tomorrow's jobs, Jamie gets
-// a briefing of what's on and what needs him, and old conversations are deleted. Each reminder is claimed before it is
+// The daily round (Vercel cron, once a morning): each opted-in team member gets today's and tomorrow's jobs, Cairn gets
+// a briefing of what's on and what needs the owner, and old conversations are deleted. Each reminder is claimed before it is
 // sent, so running the round twice can never message anyone twice.
 
 import { addDays, fmtDay } from "@/lib/ops/format";
@@ -36,7 +36,7 @@ export function ownerBriefing(ctx: Ctx, doc: AssistantDoc): string {
   const alerts = buildAlerts(ctx.fleet, ctx.leads).slice(0, 5);
   const newLeads = ctx.leads.filter((l) => l.status === "new" && l.score !== "not-a-fit").length;
   return [
-    `Morning Jamie. ${fmtDay(ctx.today)}.`,
+    `Morning Cairn. ${fmtDay(ctx.today)}.`,
     today.length ? `Today:\n${today.map((i) => `• ${strip(itemLine(ctx, i))}`).join("\n")}` : "Nothing booked today.",
     tomorrow.length ? `Tomorrow: ${tomorrow.length} on (${tomorrow.map((i) => i.title).slice(0, 3).join(", ")})` : "",
     newLeads ? `${newLeads} new quote enquir${newLeads === 1 ? "y" : "ies"} waiting.` : "",
@@ -47,7 +47,7 @@ export function ownerBriefing(ctx: Ctx, doc: AssistantDoc): string {
     .join("\n\n");
 }
 
-/** The "send me the briefing now" button: goes to Jamie's own number only. */
+/** The "send me the briefing now" button: goes to Cairn's own number only. */
 export async function sendOwnerBriefingNow(): Promise<"sent" | "no-number" | "not-delivered"> {
   const ctx = await loadCtx();
   if (!ctx.ownerDigits) return "no-number";

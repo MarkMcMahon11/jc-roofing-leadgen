@@ -267,7 +267,7 @@ function Chats({ s, act }: { s: State; act: (b: Record<string, unknown>) => Prom
 function TryIt({ s, onDone }: { s: State; onDone: () => void }) {
   const people = [
     { value: TEST_CUSTOMER, label: "A customer (test number)" },
-    ...(s.config.ownerPhone ? [{ value: s.config.ownerPhone.replace(/\D/g, ""), label: "You (Jamie)" }] : []),
+    ...(s.config.ownerPhone ? [{ value: s.config.ownerPhone.replace(/\D/g, ""), label: "You (Cairn)" }] : []),
     ...s.team.filter((t) => t.phone).map((t) => ({ value: t.phone, label: `${t.name} (team)` })),
   ];
   const [from, setFrom] = useState(people[0].value);
@@ -291,7 +291,7 @@ function TryIt({ s, onDone }: { s: State; onDone: () => void }) {
 
   return (
     <Card className="space-y-3 p-4">
-      <p className="text-sm text-steel">Send a pretend message and see how the real assistant answers. <b className="text-night">Nothing is sent to any phone.</b> Anything it records (a customer enquiry, a team issue, a job started) is real, so use the test customer, or delete the test conversation afterwards. As Jamie, changes still wait for a YES, so you can type &ldquo;yes&rdquo; to try it.</p>
+      <p className="text-sm text-steel">Send a pretend message and see how the real assistant answers. <b className="text-night">Nothing is sent to any phone.</b> Anything it records (a customer enquiry, a team issue, a job started) is real, so use the test customer, or delete the test conversation afterwards. As Cairn, changes still wait for a YES, so you can type &ldquo;yes&rdquo; to try it.</p>
       <form onSubmit={run} className="grid gap-3 sm:grid-cols-[14rem_1fr_auto] sm:items-end">
         <Field label="Message as"><Select value={from} onChange={(e) => setFrom(e.target.value)}>{people.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</Select></Field>
         <Field label="Message"><Input value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder="e.g. Hi, I've got a leak in my roof in Dumfries" /></Field>

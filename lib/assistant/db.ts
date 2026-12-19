@@ -96,7 +96,7 @@ export const historyFor = (d: AssistantDoc, phone: string, n = 10) => d.messages
 export function takeAiCall(d: AssistantDoc, cap: number, role: "owner" | "staff" | "public" = "public"): boolean {
   const t = today();
   if (d.ai.day !== t) d.ai = { day: t, n: 0 };
-  // the public can use at most 70% of the day's budget, so a flood of strangers can never switch off Jamie and the team
+  // the public can use at most 70% of the day's budget, so a flood of strangers can never switch off Cairn and the team
   if (d.ai.n >= (role === "public" ? Math.floor(cap * 0.7) : cap)) return false;
   d.ai.n += 1;
   return true;

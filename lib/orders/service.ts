@@ -493,7 +493,7 @@ export async function supplierRespond(token: string, action: "confirm" | "declin
   });
   if (!r.order) return { ok: false, error: r.err ?? "This link isn't valid." };
   if (r.sameAnswer) return { ok: true, order: r.order }; // pressing the same button again shouldn't text the owner again
-  // tell the owner (text + email; and WhatsApp if his window is open)
+  // tell the owner (text + email; and WhatsApp if their window is open)
   try {
     const o = r.order;
     const settings = await getSettings();

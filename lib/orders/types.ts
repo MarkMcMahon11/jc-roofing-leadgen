@@ -1,6 +1,6 @@
 import { directorySuppliers } from "./directory";
 
-// Materials orders: Jamie picks a customer site, chooses a supplier and the materials, and the supplier is asked to
+// Materials orders: Cairn picks a customer site, chooses a supplier and the materials, and the supplier is asked to
 // deliver them to that site. The supplier gets an email/text with a one-tap page to confirm the delivery date.
 
 export type Supplier = {
