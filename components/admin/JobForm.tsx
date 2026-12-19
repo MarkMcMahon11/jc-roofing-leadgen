@@ -176,9 +176,11 @@ export function JobForm({ open, onClose, job, lead, kind: kindIn, prefill }: { o
         {kind === "job" && <Field label="Agreed price (£)"><Input type="number" min={0} step="any" value={value} onChange={(e) => setValue(e.target.value)} /></Field>}
         {kind === "job" && labour && labour.shifts > 0 && (
           <div className="sm:col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-edge bg-silver-soft px-3 py-2 text-sm">
-            <Clock size={15} className="text-brand" aria-hidden />
-            <span><b>Labour so far:</b> {labour.hours.toLocaleString("en-GB", { maximumFractionDigits: 1 })} h · {gbp(labour.cost)}{labourShare !== null && <> · <span className={labourShare >= 60 ? "font-semibold text-red-700" : ""}>{labourShare}% of the price</span></>}</span>
-            <Link href={jumpHref("/admin/timesheets", `job:${job!.id}`, "list")} className="ml-auto text-brand underline-offset-2 hover:underline">See the shifts</Link>
+            <span className="flex min-w-0 items-start gap-2">
+              <Clock size={15} className="mt-0.5 shrink-0 text-brand" aria-hidden />
+              <span><b>Labour so far:</b> {labour.hours.toLocaleString("en-GB", { maximumFractionDigits: 1 })} h · {gbp(labour.cost)}{labourShare !== null && <> · <span className={labourShare >= 60 ? "font-semibold text-red-700" : ""}>{labourShare}% of the price</span></>}</span>
+            </span>
+            <Link href={jumpHref("/admin/timesheets", `job:${job!.id}`, "list")} className="ml-auto inline-flex min-h-10 items-center text-brand underline-offset-2 hover:underline">See the shifts</Link>
           </div>
         )}
         {editing && (

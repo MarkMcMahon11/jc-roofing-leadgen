@@ -187,10 +187,7 @@ export default function QuoteWizard() {
         {step === 1 && (
           <div className="mb-4">
             <h1 className="text-[1.375rem] font-bold leading-tight tracking-tight">Get your roof price in 2 minutes</h1>
-            <p className="mt-1 text-[0.9375rem] leading-snug text-mute">Local, fully certified roofers in Dumfries &amp; Galloway. No phone call needed.</p>
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.75rem] font-medium text-ink/80">
-              <span><span aria-hidden className="text-[#b07a00]">★★★★★</span><span className="sr-only">Rated five stars, </span> 50+ reviews</span><span aria-hidden className="text-sand">|</span><span>Trusted Trader</span><span aria-hidden className="text-sand">|</span><span>250+ customers</span>
-            </p>
+            <p className="mt-1 text-[0.9375rem] leading-snug text-mute">Local roofers in Dumfries &amp; Galloway. No phone call needed.</p>
           </div>
         )}
 

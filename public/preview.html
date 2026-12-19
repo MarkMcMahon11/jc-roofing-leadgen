@@ -139,7 +139,7 @@ function go(n){err='';step=n;render()}
 function renderCust(){
   const paused=S.paused&&step===1?`<div class="card" style="background:#fffbeb;border-color:#fde68a;color:#92400e">We're very busy right now, but you can still get a price and join the waiting list.</div>`:'';
   let h=`<div class="hdr"><img src="/logo.png" alt="Cairn Campbell Roofing"><a href="tel:07808528293">Call 07808 528293</a></div>`;
-  if(step===1) h+=`<div class="hero"><h1>Get your roof price in 2 minutes</h1><p>Trusted, local and fully certified roofers in Dumfries &amp; Galloway. No phone call needed.</p></div><div class="trust"><span>Trusted Trader</span><span><b class="st">★★★★★</b> 50+ reviews</span><span>250+ customers</span></div>`;
+  if(step===1) h+=`<div class="hero"><h1>Get your roof price in 2 minutes</h1><p>Local roofers in Dumfries &amp; Galloway. No phone call needed.</p></div>`;
   if(step<=5) h+=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:6px"><span>Step ${step} of 5</span><span>${['','About 90 seconds left','About 75 seconds left','About 45 seconds left','About 30 seconds left','Last step'][step]}</span></div><div class="bar"><i style="width:${step*20}%"></i></div>`+paused;
   if(step===1){
     h+=`<h2>What's the address of the property?</h2>`;

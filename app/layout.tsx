@@ -6,7 +6,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Cairn Campbell Roofing – Instant Roof Quote",
-  description: "Trusted, local roofers in Dumfries & Galloway. Get a roof price in 2 minutes and book a free inspection.",
+  description: "Local roofers in Dumfries & Galloway. Get a roof price in 2 minutes and book a free inspection.",
   icons: { icon: "/logo.png" },
   // Previews must not appear in Google. Set ALLOW_INDEXING=1 on the live site.
   robots: process.env.ALLOW_INDEXING === "1" ? { index: true, follow: true } : { index: false, follow: false },

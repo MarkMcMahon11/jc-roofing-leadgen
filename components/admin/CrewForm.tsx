@@ -93,7 +93,6 @@ export function CrewForm({ onClose, member }: { onClose: () => void; member?: Cr
           </>
         )}
         <div className="sm:col-span-2 text-sm font-semibold text-night">Pay (only you see this)</div>
-        <Field label="Day rate (£ for 8 hours)" hint="Pay on the Hours page = hours worked ÷ 8 × this. Before tax, NI or CIS."><Input name="dayRate" inputMode="decimal" defaultValue={m?.dayRate ?? ""} placeholder="e.g. 170" maxLength={9} /></Field>
         <Field label="Works as">
           <Select value={employment} onChange={(e) => setEmployment(e.target.value as typeof employment)}>
             <option value="employee">Employee (PAYE)</option>
@@ -107,6 +106,7 @@ export function CrewForm({ onClose, member }: { onClose: () => void; member?: Cr
             </Select>
           </Field>
         )}
+        <Field label="Day rate (£ for 8 hours)" hint="Pay on the Hours page = hours worked ÷ 8 × this. Before tax, NI or CIS." className={employment === "subcontractor" ? "sm:col-span-2" : ""}><Input name="dayRate" inputMode="decimal" defaultValue={m?.dayRate ?? ""} placeholder="e.g. 170" maxLength={9} /></Field>
         <div className="sm:col-span-2 text-sm font-semibold text-night">Site cards and training</div>
         <Field label="CSCS card colour">
           <Select name="cscsCard" defaultValue={m?.cscsCard ?? ""}>

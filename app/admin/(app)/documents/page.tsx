@@ -38,14 +38,14 @@ export default function DocumentsPage() {
               options={[
                 { value: "all", label: "Everything", count: alerts.length },
                 { value: "urgent", label: "Urgent", count: alerts.filter((a) => a.severity === "high").length },
+                { value: "money", label: "Money", count: n("money") },
+                { value: "hours", label: "Hours", count: n("hours") },
                 { value: "vans", label: "Vans", count: n("vans") },
                 { value: "service", label: "Servicing", count: n("service") },
                 { value: "crew", label: "Team", count: n("crew") },
                 { value: "fines", label: "Notices", count: n("fines") },
                 { value: "leads", label: "Leads", count: n("leads") },
                 { value: "jobs", label: "Jobs", count: n("jobs") },
-                { value: "hours", label: "Hours", count: n("hours") },
-                { value: "money", label: "Money", count: n("money") },
               ]}
             />
           </div>

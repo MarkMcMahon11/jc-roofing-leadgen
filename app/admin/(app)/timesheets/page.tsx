@@ -36,6 +36,7 @@ export default function TimesheetsPage() {
   const [monday, setMonday] = useState(() => mondayOf(today));
   const [who, setWho] = useState("");
   const [jobF, setJobF] = useState(""); // only the shifts clocked on one job (from the job's "See the shifts" link)
+  const [shown, setShown] = useState(40); // the list grows with "Show more" (no scroll box inside the page)
   const [from, setFrom] = useState(() => addDays(today, -27));
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState("");
@@ -108,7 +109,7 @@ export default function TimesheetsPage() {
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
         <Stat href={jumpHref("/admin/timesheets", "now", "now")} label="On the clock now" value={onClock.length} sub={onClock.length ? onClock.map((t) => name(t.crewId).split(" ")[0]).join(", ") : "Nobody"} />
         <Stat href={jumpHref("/admin/timesheets", "week", "week")} label="Hours this week" value={hrs(thisWeek.hours)} sub={`${thisWeek.rows.filter((r) => r.hours > 0).length} people`} />
-        <Stat href={jumpHref("/admin/timesheets", "week", "week")} label="Pay this week" value={gbp(thisWeek.pay)} sub="Before tax, NI and CIS" />
+        <Stat href={jumpHref("/admin/timesheets", "week", "week")} label="Pay this week" value={gbp(Math.round(thisWeek.pay))} sub="Before tax, NI and CIS" />
         <Stat href={jumpHref("/admin/timesheets", "checks", "checks")} label="To check" value={findings.filter((f) => f.level !== "info").length} tone={findings.some((f) => f.level !== "info") ? "bad" : "good"} sub={findings.length ? `${findings.length} in total` : "All in order"} />
       </div>
 
@@ -162,7 +163,7 @@ export default function TimesheetsPage() {
             {findings.map((f) => (
               <li key={f.key} id={anchorOf(f.key)} className="scroll-mt-24 space-y-2 px-5 py-3 text-sm">
                 <div className="flex items-start gap-2">
-                  <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${f.level === "warning" ? "bg-danger" : f.level === "action" ? "bg-amber-500" : "bg-sky-500"}`} />
+                  <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${f.level === "action" ? "bg-danger" : f.level === "warning" ? "bg-amber-500" : "bg-sky-500"}`} />
                   <div className="min-w-0 flex-1">
                     <div className="font-medium">{f.text}</div>
                     <div className="mt-0.5 text-xs text-steel"><b>Why:</b> {f.why} <b>Fix:</b> {f.fix}</div>
@@ -189,27 +190,28 @@ export default function TimesheetsPage() {
             </div>
           }
         />
-        <Table minWidth={760}>
+        {/* totals first and the name pinned, so on a phone the important figures show before you scroll sideways to the days */}
+        <Table minWidth={700}>
           <thead>
             <tr>
-              <Th>Name</Th>
-              {grid.days.map((d) => <Th key={d} right>{new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</Th>)}
+              <Th className="sticky left-0 z-10">Name</Th>
               <Th right>Hours</Th>
               <Th right>Pay</Th>
               <Th right>CIS held</Th>
+              {grid.days.map((d) => <Th key={d} right>{new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</Th>)}
             </tr>
           </thead>
           <tbody>
             {grid.rows.map((r) => (
               <tr key={r.crew.id} className="hover:bg-silver-soft">
-                <Td>
-                  <button type="button" className="text-left font-medium hover:underline" onClick={() => { setWho(r.crew.id); setFrom(monday); document.getElementById("list")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{r.crew.name}</button>
+                <Td className="sticky left-0 z-10 bg-surface">
+                  <button type="button" className="inline-flex min-h-10 items-center text-left font-medium hover:underline" onClick={() => { setWho(r.crew.id); setFrom(monday); document.getElementById("list")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{r.crew.name}</button>
                   {r.noRate && <div className="text-xs text-amber-700">No day rate</div>}
                 </Td>
-                {r.perDay.map((h, i) => <Td key={i} right className={grid.days[i] === today ? "bg-brand/5" : ""}>{h ? h.toFixed(1) : <span className="text-ctrl">·</span>}</Td>)}
                 <Td right className="font-semibold">{hrs(r.hours)}</Td>
                 <Td right>{gbp(r.pay)}</Td>
                 <Td right>{r.cisHeld ? gbp(r.cisHeld) : "—"}</Td>
+                {r.perDay.map((h, i) => <Td key={i} right className={grid.days[i] === today ? "bg-brand/5" : ""}>{h ? h.toFixed(1) : <span className="text-ctrl">·</span>}</Td>)}
               </tr>
             ))}
           </tbody>
@@ -221,7 +223,7 @@ export default function TimesheetsPage() {
         {jobF && (
           <p className="mx-5 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-silver-soft px-3 py-2 text-sm">
             Only shifts on <b>{jobLabel(db, jobF)}</b>
-            <button type="button" onClick={() => setJobF("")} className="ml-auto text-brand underline-offset-2 hover:underline">Show all jobs</button>
+            <button type="button" onClick={() => setJobF("")} className="ml-auto inline-flex min-h-10 items-center text-brand underline-offset-2 hover:underline">Show all jobs</button>
           </p>
         )}
         <div className="grid gap-3 px-5 pb-3 sm:grid-cols-2">
@@ -233,8 +235,8 @@ export default function TimesheetsPage() {
           </Field>
           <Field label="From"><Input type="date" value={from} max={today} onChange={(e) => e.target.value && setFrom(e.target.value)} /></Field>
         </div>
-        <ul className="max-h-[32rem] divide-y divide-silver overflow-y-auto border-t border-silver">
-          {shifts.slice(0, 200).map((t) => (
+        <ul className="divide-y divide-silver border-t border-silver">
+          {shifts.slice(0, shown).map((t) => (
             <li key={t.id}>
               <button type="button" onClick={() => setDialog({ kind: "shift", ts: t })} className="flex w-full items-center justify-between gap-3 px-5 py-2.5 text-left text-sm hover:bg-silver-soft">
                 <div className="min-w-0">
@@ -252,6 +254,11 @@ export default function TimesheetsPage() {
           ))}
           {shifts.length === 0 && <Empty>No shifts in this period.</Empty>}
         </ul>
+        {shifts.length > shown && (
+          <div className="border-t border-silver px-5 py-3 text-center">
+            <Button variant="secondary" size="sm" onClick={() => setShown((n) => n + 40)}>Show more ({shifts.length - shown} older)</Button>
+          </div>
+        )}
       </Card>
 
       {dialog?.kind === "in" && <ClockInDialog db={db} crewId={dialog.crewId} onClose={() => setDialog(null)} run={run} />}
