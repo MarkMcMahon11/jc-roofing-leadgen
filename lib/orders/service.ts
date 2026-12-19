@@ -3,7 +3,7 @@
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { BUSINESS } from "@/lib/config";
+import { BUSINESS, orCall, SITE_URL } from "@/lib/config";
 import { formatPostcode, normalisePhone, UK_POSTCODE, validEmail } from "@/lib/format";
 import { alertOwner, emailSupplier, textSupplier, type SendStatus } from "@/lib/notify";
 import { loadFleet } from "@/lib/server/fleet";
@@ -58,7 +58,7 @@ export function publicBase(req?: Request): string {
     const host = h.get("x-forwarded-host") ?? h.get("host");
     if (host) return `${h.get("x-forwarded-proto") ?? "https"}://${host}`;
   }
-  return "https://www.jcroofingdumfries.com";
+  return SITE_URL;
 }
 
 const realDate = z
@@ -207,7 +207,7 @@ export function emailBody(o: Order, s: Supplier, base: string, cancelled = false
     "Please confirm you can deliver (or tell us if you can't) with one tap:",
     supplierLink(base, o),
     "",
-    `Or reply to this email or call ${BUSINESS.phone}. Please quote ${o.ref} on the delivery note and invoice.`,
+    `Or reply to this email${orCall(" or call ")}. Please quote ${o.ref} on the delivery note and invoice.`,
     "",
     "Thanks,",
     BUSINESS.name,

@@ -1,5 +1,5 @@
 import type { Lead, Settings } from "./types";
-import { addMessage, type Message } from "./store";
+import { addMessage, getSettings, type Message } from "./store";
 import { BUSINESS } from "./config";
 import { fmtMonth, fmtSlot } from "./dates";
 import { detailsText, SERVICE_INFO } from "./services";
@@ -118,10 +118,10 @@ export async function notify(l: Lead, s: Settings) {
   const text = !fit
     ? `Hi ${first}, thanks for your interest in ${BUSINESS.name}. Sorry, we only cover Dumfries & Galloway so can't help with ${l.postcode} yet.`
     : l.waitlist
-      ? `Hi ${first}, thanks for your ${BUSINESS.name} enquiry. We're fully booked right now, so we've put you on our waiting list and will be in touch. Estimate ${range(l)}. Questions? ${BUSINESS.phone}`
+      ? `Hi ${first}, thanks for your ${BUSINESS.name} enquiry. We're fully booked right now, so we've put you on our waiting list and will be in touch. Estimate ${range(l)}.${BUSINESS.phone ? ` Questions? ${BUSINESS.phone}` : ""}`
       : l.noPrice
-        ? `Hi ${first}, thanks for your ${BUSINESS.name} enquiry. We'll be in touch soon to talk through what you need. Questions? ${BUSINESS.phone}`
-        : `Hi ${first}, thanks for your ${BUSINESS.name} enquiry. Estimate ${range(l)} (final price after a free inspection). Earliest start: around ${fmtMonth(l.earliestStart)}. Questions? ${BUSINESS.phone}`;
+        ? `Hi ${first}, thanks for your ${BUSINESS.name} enquiry. We'll be in touch soon to talk through what you need.${BUSINESS.phone ? ` Questions? ${BUSINESS.phone}` : ""}`
+        : `Hi ${first}, thanks for your ${BUSINESS.name} enquiry. Estimate ${range(l)} (final price after a free inspection). Earliest start: around ${fmtMonth(l.earliestStart)}.${BUSINESS.phone ? ` Questions? ${BUSINESS.phone}` : ""}`;
   const emailText = fit
     ? `${text}\n\nProperty: ${shortAddress(l)}\nJob: ${jobLine(l, s)}\n\n${l.noPrice ? "We will confirm the details and price with you." : "This is an estimate only. We confirm the final price at a free inspection."}\n\n${BUSINESS.name}\n${BUSINESS.phone}`
     : `${text}\n\n${BUSINESS.name}`;
@@ -140,4 +140,10 @@ export async function notifyBooking(l: Lead, s: Settings, when: string) {
     sms(l.phone, `Hi ${firstName(l)}, your free ${BUSINESS.name} roof inspection is booked for ${nice}. Need to change it? Call ${BUSINESS.phone}.`, "customer", l.id),
     email(l.email, `Your ${BUSINESS.name} inspection: ${nice}`, `Hi ${firstName(l)},\n\nYour free roof inspection is booked for ${nice} at ${where}.\n\nIf you can, have your loft hatch and any old roof paperwork to hand. Need to change the time? Call ${BUSINESS.phone}.\n\n${BUSINESS.name}`, "customer", l.id),
   ]);
+}
+
+/** A privacy request (e.g. "delete my data") for the owner: emailed, or previewed under Texts and emails when email isn't switched on. */
+export async function emailOwnerPrivacyRequest(subject: string, text: string) {
+  const s = await getSettings();
+  return email(s.ownerEmail || BUSINESS.email, subject, text, "owner", "");
 }

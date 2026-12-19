@@ -4,7 +4,7 @@ import { openAdmin, SESSION_COOKIE, verifySession, type Session } from "@/lib/se
 
 /** The signed-in owner, or null. Real check (the proxy in front of /admin is only an optimistic gate). */
 export async function ownerSession(): Promise<Session | null> {
-  if (openAdmin()) return { email: BUSINESS.email, name: "Owner", exp: Date.now() + 3_600_000 };
+  if (openAdmin()) return { email: BUSINESS.email || "admin", name: "Owner", exp: Date.now() + 3_600_000 };
   try {
     return await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
   } catch {

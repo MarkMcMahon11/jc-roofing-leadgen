@@ -1,6 +1,6 @@
 // What the assistant knows about the business right now, and who a verified phone number belongs to.
 
-import { BUSINESS } from "@/lib/config";
+import { BUSINESS, SITE_URL } from "@/lib/config";
 import { SERVICE_INFO } from "@/lib/services";
 import { getLeads, getSettings } from "@/lib/store";
 import { loadFleet } from "@/lib/server/fleet";
@@ -34,14 +34,14 @@ export function resolveRole(ctx: Ctx, from: string): { role: Role; crew?: CrewMe
   return crew ? { role: "staff", crew } : { role: "public" };
 }
 
-export const SITE_URL = (process.env.SITE_URL?.trim() || "https://www.jcroofingdumfries.com").replace(/\/+$/, "");
+export { SITE_URL };
 
 /** Everything the public-facing assistant is allowed to say about the business. It is given nothing else. */
 export function publicFacts(ctx: Ctx): string {
   const services = Object.values(SERVICE_INFO).map((s) => `${s.label} (${s.blurb})`).join("; ");
   return [
-    `Business: ${BUSINESS.name}, ${BUSINESS.address}.`,
-    `Phone: ${BUSINESS.phone}. Email: ${BUSINESS.email}.`,
+    `Business: ${[BUSINESS.name, BUSINESS.address].filter(Boolean).join(", ")}.`,
+    ...(BUSINESS.phone ? [`Phone: ${BUSINESS.phone}.`] : []), ...(BUSINESS.email ? [`Email: ${BUSINESS.email}.`] : []),
     `Services we quote online: ${services}.`,
     `Areas covered (postcode areas): ${ctx.settings.serviceAreaPrefixes.join(", ")}.`,
     `Instant online quote and free inspection booking: ${SITE_URL}`,

@@ -2,15 +2,17 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 import { InlineWidget } from "react-calendly";
 import AddressField, { type Place } from "./AddressField";
 import BookingPicker from "./BookingPicker";
 import PhotoCapture from "./PhotoCapture";
 import { Field, Ghost, inputCls, Label, Opt, Primary, Seg, StickyBar, Swatches } from "./ui";
 import { OPTIONS, SERVICE_IDS, SERVICE_INFO, type ServiceId } from "@/lib/services";
-import { BUSINESS, telHref } from "@/lib/config";
+import { BUSINESS, orCall, telHref } from "@/lib/config";
 import { fmtMonth, fmtSlot } from "@/lib/dates";
 import { normalisePhone, UK_POSTCODE, validEmail } from "@/lib/format";
+import { readAcceptance } from "@/lib/legal-client";
 
 type Mat = { id: string; label: string; blurb: string; colours: string[] };
 type Cfg = { businessName: string; paused: boolean; placesEnabled: boolean; materials: Mat[] };
@@ -125,7 +127,7 @@ export default function QuoteWizard() {
     setBusy(true);
     setSubmitErr(null);
     try {
-      const res = await fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) });
+      const res = await fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...d, legal: readAcceptance() }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
         setSubmitErr({ msg: j.error ?? "Something went wrong. Please try again.", field: j.field });
@@ -137,7 +139,7 @@ export default function QuoteWizard() {
       setBooked("");
       go(STEPS + 1);
     } catch {
-      setSubmitErr({ msg: `We couldn't reach our server. Please check your connection and try again, or call us on ${BUSINESS.phone}.` });
+      setSubmitErr({ msg: `We couldn't reach our server. Please check your connection and try again, ${orCall()}.` });
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -177,7 +179,7 @@ export default function QuoteWizard() {
       <header className="sticky top-0 z-20 border-b border-sand bg-white">
         <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-1.5">
           <Image src="/logo.png" alt={cfg.businessName} width={512} height={198} priority className="h-9 w-auto" />
-          <a href={telHref} className="inline-flex min-h-10 items-center rounded-full border border-ink/70 px-3.5 text-[0.8125rem] font-semibold">Call {BUSINESS.phone}</a>
+          {BUSINESS.phone && <a href={telHref} className="inline-flex min-h-10 items-center rounded-full border border-ink/70 px-3.5 text-[0.8125rem] font-semibold">Call {BUSINESS.phone}</a>}
         </div>
       </header>
 
@@ -331,7 +333,7 @@ export default function QuoteWizard() {
             </div>
             <label className="mt-3 flex gap-2.5 text-[0.8125rem] leading-snug text-mute">
               <input id="f-consent" type="checkbox" className="mt-0.5 h-[18px] w-[18px] flex-none accent-brand" checked={!!d.consent} onChange={(e) => set("consent", e.target.checked)} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? "f-consent-err" : undefined} />
-              <span>I agree to {cfg.businessName} contacting me about this enquiry by text, email or phone, and storing my details for that purpose. <Link href="/privacy" target="_blank" className="underline">Privacy notice<span className="sr-only"> (opens in a new tab)</span></Link></span>
+              <span>I&apos;m 18 or over and own this property or have the owner&apos;s permission. I agree to {cfg.businessName} contacting me about this enquiry by text, email or phone, and storing my details for that purpose. <Link href="/legal#privacy" target="_blank" className="underline">Privacy notice<span className="sr-only"> (opens in a new tab)</span></Link></span>
             </label>
             {errors.consent && <p id="f-consent-err" className="mt-1 text-[0.8125rem] text-danger">{errors.consent}</p>}
             {submitErr && (
@@ -358,11 +360,13 @@ export default function QuoteWizard() {
             ) : (
               <>
                 <h2 tabIndex={-1} data-step-heading className="text-[1.0625rem] font-semibold outline-none">Your estimate</h2>
-                {d.urgency === "urgent" && (
+                {d.urgency === "urgent" && (BUSINESS.phone ? (
                   <a href={telHref} className="block rounded-xl border-[1.5px] border-danger bg-danger-tint px-3.5 py-3 text-[0.875rem] font-semibold text-danger">
                     Active leak? Call us now on {BUSINESS.phone}. We&apos;ve flagged your enquiry as urgent.
                   </a>
-                )}
+                ) : (
+                  <p className="rounded-xl border-[1.5px] border-danger bg-danger-tint px-3.5 py-3 text-[0.875rem] font-semibold text-danger">We&apos;ve flagged your enquiry as urgent. If anyone is at risk, ring 999.</p>
+                ))}
                 {result.noPrice ? (
                   <div className="rounded-xl bg-white px-4 py-3.5 ring-1 ring-line">
                     <p className="font-semibold">Thanks, we&apos;ll be in touch</p>
@@ -407,7 +411,7 @@ export default function QuoteWizard() {
                 )}
               </>
             )}
-            <p className="pt-1 text-center text-[0.875rem] text-mute">Prefer to talk? <a className="inline-block px-1 py-2.5 font-semibold text-brand underline" href={telHref}>{BUSINESS.phone}</a></p>
+            {BUSINESS.phone && <p className="pt-1 text-center text-[0.875rem] text-mute">Prefer to talk? <a className="inline-block px-1 py-2.5 font-semibold text-brand underline" href={telHref}>{BUSINESS.phone}</a></p>}
             <p className="text-center"><button type="button" className="min-h-11 px-3 text-[0.8125rem] text-mute underline" onClick={startAgain}>Start a new quote</button></p>
           </section>
         )}
@@ -415,8 +419,9 @@ export default function QuoteWizard() {
 
       <footer className="mx-auto w-full max-w-lg px-4 pb-6">
         <div className="border-t border-sand pt-3 text-center text-[0.75rem] leading-relaxed text-mute">
-          {BUSINESS.name} · {BUSINESS.address}<br />
-          Your details are only used for this enquiry. <Link href="/privacy" className="inline-block px-1 py-2.5 underline">Privacy</Link>
+          {[BUSINESS.name, BUSINESS.address].filter(Boolean).join(" · ")}<br />
+          Your details are only used for this enquiry.<br />
+          <Link href="/legal" className="inline-flex min-h-11 items-center gap-1 px-1 font-medium text-brand underline"><ShieldCheck size={14} aria-hidden /> Legal, privacy &amp; terms</Link>
         </div>
       </footer>
     </>

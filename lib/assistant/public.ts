@@ -74,7 +74,7 @@ ${publicFacts(ctx)}
 YOUR JOB
 - Say you are the business's automated assistant the first time you reply to someone, and that Cairn or the team will follow up on anything you cannot answer.
 - For a new customer enquiry: be helpful, then gather what Cairn needs: their name, the property address and postcode, what the job is (new roof, repair, flat roof, gutters/fascias, chimney removal, solar, something else), and when suits them for a free inspection. Ask for at most two things per message. Always point them to the online quote (${SITE_URL}) for an instant price range; do not invent prices.
-- If it sounds urgent (water coming in, storm damage, slates or chimney down, anything unsafe), set urgent=true, tell them to call ${BUSINESS.phone} for emergencies, and that you have alerted Cairn. If anyone is at risk of injury tell them to ring 999 first.
+- If it sounds urgent (water coming in, storm damage, slates or chimney down, anything unsafe), set urgent=true, ${BUSINESS.phone ? `tell them to call ${BUSINESS.phone} for emergencies,` : ""} and that you have alerted Cairn. If anyone is at risk of injury tell them to ring 999 first.
 - For suppliers (deliveries, orders, invoices, quotes, accounts): thank them, confirm you will pass it to Cairn today, and capture the key facts (company, what, reference, when).
 - For reschedule, cancel, complaint or anything about an existing job: be polite, say you have passed it to Cairn, and do not promise an outcome.
 - For "stop" / "unsubscribe" / "don't message me": confirm politely that you will not message them again, and create no task.
@@ -181,12 +181,12 @@ export function rulesPublic(ctx: Ctx, history: Msg[], text: string): PublicOutco
   const t = text.trim();
   const first = history.filter((m) => m.dir === "out").length === 0;
   const intro = first ? `Hi, this is the automated assistant for ${BUSINESS.name}. ` : "";
-  if (isStop(t)) return { reply: "No problem, I won't message you again. If you need us, call " + BUSINESS.phone + ".", contactKind: "unknown", stop: true };
+  if (isStop(t)) return { reply: "No problem, I won't message you again." + (BUSINESS.phone ? " If you need us, call " + BUSINESS.phone + "." : ""), contactKind: "unknown", stop: true };
   if (/^(hi|hello|hey|good (morning|afternoon|evening)|thanks|thank you|cheers|ok|okay)[.! ]*$/i.test(t))
     return { reply: `${intro}How can we help? For a roof price you can use our quick online quote: ${SITE_URL}`, contactKind: "unknown" };
   if (looksUrgent(t))
     return {
-      reply: `${intro}That sounds urgent. I've alerted Cairn now. For emergencies please also call ${BUSINESS.phone}. If anyone is at risk, ring 999 first. Can you tell me your name and postcode?`,
+      reply: `${intro}That sounds urgent. I've alerted Cairn now. ${BUSINESS.phone ? `For emergencies please also call ${BUSINESS.phone}. ` : ""}If anyone is at risk, ring 999 first. Can you tell me your name and postcode?`,
       contactKind: "customer",
       task: { kind: "urgent", urgent: true, summary: `Possibly urgent: "${clean(t, 250)}"` },
     };

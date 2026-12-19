@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowRight, CalendarDays, Inbox, TrendingUp, Truck } fro
 import { Badge, Card, CardHeader, Plate, Progress, Stat } from "@/components/admin/ui";
 import { BarChart, Donut, HBar } from "@/components/admin/charts";
 import { ProjectMap } from "@/components/admin/ProjectMap";
+import { PrivacyAlert } from "@/components/admin/PrivacyAlert";
 import { addDays, fmtDateTime, fmtDay, fmtShort, gbp, monthKey, parseDate, pct, sum, ukDate } from "@/lib/ops/format";
 import { crewName, jobIssues, pipeline, projectPins, scheduleItems, STAGES, vanReg, vanUtilisation, vehicleCosts, weeklyLeads, type Stage } from "@/lib/ops/selectors";
 import { vehicleStatus } from "@/lib/ops/labels";
@@ -71,6 +72,8 @@ export default function Dashboard() {
           Your business at a glance · {parseDate(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
         </p>
       </div>
+
+      <PrivacyAlert />
 
       <section aria-label="Project map">
         <div className="glass mb-2 flex items-center justify-between gap-3 rounded-2xl px-3 py-2">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, CalendarClock, CalendarDays, Clock, ExternalLink, HandCoins, Inbox, LayoutDashboard, LogOut, MapPinned, Menu, MessageSquare, MessagesSquare, Package, PoundSterling, Printer, ShieldAlert, Truck, Users, Wallet, Wrench, X } from "lucide-react";
+import { Activity, CalendarClock, CalendarDays, Clock, ExternalLink, HandCoins, Inbox, LayoutDashboard, LogOut, MapPinned, Menu, MessageSquare, MessagesSquare, Package, PoundSterling, Printer, ShieldAlert, ShieldCheck, Truck, Users, Wallet, Wrench, X } from "lucide-react";
 import { GuideProvider, GuideToggle, PageGuide } from "./Guide";
 import { BackgroundButton, BackgroundLayer } from "./Background";
 import { Logo } from "./Logo";
@@ -19,7 +19,7 @@ import { useOps, type SyncState } from "@/lib/ops/store";
 
 type Item = { href: string; icon: React.ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>; label: string; badge?: number; tone?: "red" | "amber" };
 
-export function Shell({ children, open: openMode, ownerName, background, theme: initialTheme, systemDark }: { children: React.ReactNode; open?: boolean; ownerName: string; background: BackgroundMeta; theme: Theme; systemDark: boolean }) {
+export function Shell({ children, open: openMode, ownerName, background, theme: initialTheme, systemDark, overlay }: { children: React.ReactNode; open?: boolean; ownerName: string; background: BackgroundMeta; theme: Theme; systemDark: boolean; overlay?: React.ReactNode }) {
   const { db, biz, sync, notice, clearNotice, resetFleet, day, alerts } = useOps();
   const path = usePathname();
   const router = useRouter();
@@ -147,6 +147,7 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
         { href: "/admin/pricing", icon: PoundSterling, label: "Quote prices" },
         { href: "/admin/messages", icon: MessageSquare, label: "Texts and emails" },
         { href: "/admin/activity", icon: Activity, label: "Activity log" },
+        { href: "/admin/legal", icon: ShieldCheck, label: "Legal & privacy" },
       ],
     },
   ];
@@ -189,6 +190,7 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
     <GuideProvider>
       <div data-theme={resolved} className="admin-root admin-bg isolate min-h-screen transition-[padding] duration-200 lg:pl-64 print:pl-0">
         <BackgroundLayer bg={bg} />
+        {overlay}
         <a href="#main" className="sr-only z-[2000] rounded-lg bg-surface px-4 py-2 font-semibold text-brand focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
         <aside className="side-shell fixed inset-y-0 left-0 hidden w-64 lg:block print:hidden">{renderSidebar(false)}</aside>
 

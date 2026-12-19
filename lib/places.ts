@@ -122,7 +122,7 @@ async function photonSearch(input: string): Promise<Suggestion[]> {
   if (hit && Date.now() - hit.t < FREE_TTL) return hit.v;
   if (!upstreamBudgetLeft()) throw new Error("free provider budget exhausted");
   const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(input)}&limit=10&lang=en&lat=${DUMFRIES.latitude}&lon=${DUMFRIES.longitude}`;
-  const res = await fetch(url, { headers: { "User-Agent": "jc-roofing-quote-app" }, signal: AbortSignal.timeout(6000) });
+  const res = await fetch(url, { headers: { "User-Agent": "cairn-roofing-quote-app" }, signal: AbortSignal.timeout(6000) });
   if (!res.ok) throw new Error(`Photon ${res.status}`);
   const json = await res.json();
   const seen = new Set<string>();

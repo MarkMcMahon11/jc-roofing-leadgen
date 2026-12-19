@@ -18,6 +18,8 @@ import { logSupplierMessage, supplierByNumber } from "@/lib/orders/service";
 import { aiPublic, looksUrgent, rulesPublic, type PublicOutcome } from "./public";
 import { aiStaff, rulesStaff, type NewTask } from "./staff";
 import { clockCommand } from "./clock";
+import { SITE_URL } from "@/lib/config";
+import { staffNoticeLine } from "@/lib/legal";
 import type { Msg, Role, Task } from "./types";
 import { sendTemplate, sendText, templateName, waConfigured, type WaInbound } from "./wa";
 
@@ -255,15 +257,24 @@ async function handleStaff(ctx: Ctx, rec: Rec, crew: CrewMember, text: string) {
     if (r.fresh) await notifyOwner(ctx, ping(r.task), false);
     return;
   }
+  // the first time a team member uses the line, tell them once what's recorded (and that nobody tracks their location)
+  const notice = await mutateAssistant<string | null>((d) => {
+    const c = ensureContact(d, rec.phone);
+    if (c.privacyNoticeAt) return null;
+    c.privacyNoticeAt = new Date().toISOString();
+    return staffNoticeLine(SITE_URL);
+  }).catch(() => null);
   // clocking in and out: plain commands, answered straight away without the AI
   const clocked = await clockCommand(ctx, crew, text).catch((e) => `I couldn't do that just now (${(e as Error).message}). Try again, or tell Cairn.`);
   if (clocked) {
     await deliver(rec.phone, clocked, "bot");
+    if (notice) await deliver(rec.phone, notice, "bot");
     return;
   }
   const useAi = await takeAi("staff");
   const out = (useAi && (await aiStaff(ctx, crew, rec.history, text, rec.staffAuto))) || rulesStaff(ctx, crew, text);
   await deliver(rec.phone, out.reply, "bot");
+  if (notice) await deliver(rec.phone, notice, "bot");
   for (const nt of out.tasks as NewTask[]) {
     const r = await addTask({ phone: rec.phone, who: crew.name, role: "staff", crewId: crew.id, kind: nt.kind, urgent: nt.urgent, summary: nt.summary, detail: nt.detail, expense: nt.expense });
     if (r.fresh || r.becameUrgent) await notifyOwner(ctx, ping(r.task), r.task.urgent);

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { BUSINESS } from "@/lib/config";
+import { BUSINESS, orCall } from "@/lib/config";
 import { fmtDay } from "@/lib/ops/format";
 import { orderForToken } from "@/lib/orders/service";
 import { WINDOW_LABEL } from "@/lib/orders/types";
@@ -16,7 +16,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
     return (
       <Shell>
         <h1 className="text-xl font-bold">This link isn&apos;t valid</h1>
-        <p className="mt-2 text-sm text-mute">It may have been copied wrongly. Please check the email or text we sent, or call us on {BUSINESS.phone}.</p>
+        <p className="mt-2 text-sm text-mute">It may have been copied wrongly. Please check the email or text we sent{orCall()}.</p>
       </Shell>
     );
   }
@@ -80,7 +80,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <main className="mx-auto min-h-screen max-w-lg px-4 py-8">
       <Image src="/logo-clean.png" alt={BUSINESS.name} width={512} height={198} className="mb-6 h-12 w-auto" />
       <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">{children}</div>
-      <p className="mt-4 text-center text-xs text-mute">{BUSINESS.name} · {BUSINESS.phone}</p>
+      <p className="mt-4 text-center text-xs text-mute">{[BUSINESS.name, BUSINESS.phone].filter(Boolean).join(" · ")}</p>
     </main>
   );
 }

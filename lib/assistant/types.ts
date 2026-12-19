@@ -14,6 +14,7 @@ export type Contact = {
   createdAt: string;
   lastInboundAt?: string;
   supplierPingAt?: string; // last time the owner was alerted about this supplier (at most one alert every 5 minutes)
+  privacyNoticeAt?: string; // team members: when they were sent the one-line privacy notice (sent once)
 };
 
 export type Msg = {

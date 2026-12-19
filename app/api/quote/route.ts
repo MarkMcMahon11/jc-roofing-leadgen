@@ -8,8 +8,9 @@ import { lookupPostcode, placesEnabled } from "@/lib/places";
 import { parseQuote } from "@/lib/validate";
 import { bad, isObj, readJson } from "@/lib/http";
 import { clientIp, limited } from "@/lib/limits";
-import { BUSINESS, CONSENT_VERSION } from "@/lib/config";
+import { BUSINESS, CONSENT_VERSION, orCall } from "@/lib/config";
 import type { Lead } from "@/lib/types";
+import { cleanConsents, LEGAL_VERSION, requiredMet } from "@/lib/legal";
 
 // Public config for the form (no owner contact details).
 export async function GET() {
@@ -25,7 +26,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const ip = clientIp(req);
-  if (limited(`quote:ip:${ip}`, 12, 10 * 60_000)) return bad(`We've had a lot of enquiries from your connection. Please try again later or call us on ${BUSINESS.phone}.`, 429);
+  if (limited(`quote:ip:${ip}`, 12, 10 * 60_000)) return bad(`We've had a lot of enquiries from your connection. Please try again later${orCall()}.`, 429);
 
   const body = await readJson(req);
   if (!body.ok) return body.res;
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
 
   // One person can't be texted / emailed over and over through this form.
   if (limited(`quote:phone:${input.phone}`, 3, 3_600_000) || limited(`quote:email:${input.email.toLowerCase()}`, 3, 3_600_000))
-    return bad(`We already have your enquiry. If it's urgent please call us on ${BUSINESS.phone}.`, 429);
+    return bad(`We already have your enquiry. ${BUSINESS.phone ? `If it's urgent please call us on ${BUSINESS.phone}.` : "We'll be in touch soon."}`, 429);
 
   // Free, keyless check that the postcode really exists; also gives coordinates for manually typed addresses.
   const pc = await lookupPostcode(input.postcode);
@@ -51,6 +52,12 @@ export async function POST(req: Request) {
   const { area, source } = input.service === "roof" ? await getRoofArea({ ...input, ...geo }) : { area: 0, source: "estimate" as const };
   const est = estimate(input, s, area, source);
   const now = new Date().toISOString();
+  // The privacy pop-up choices made in this browser (whitelisted). Kept on the lead so the owner sees exactly what was agreed.
+  const rawLegal = isObj(body.data) && isObj(body.data.legal) ? body.data.legal : null;
+  const legalConsents = rawLegal ? cleanConsents(rawLegal.consents) : null;
+  const legal = legalConsents && requiredMet(legalConsents)
+    ? { version: typeof rawLegal?.version === "string" ? rawLegal.version.slice(0, 20) : LEGAL_VERSION, at: typeof rawLegal?.at === "string" && !Number.isNaN(Date.parse(rawLegal.at)) ? new Date(rawLegal.at).toISOString() : now, consents: legalConsents }
+    : undefined;
   const lead: Lead = {
     ...input,
     ...geo,
@@ -68,12 +75,13 @@ export async function POST(req: Request) {
     score: scoreLead(input, s), // out of area stays "not-a-fit" even when paused
     ...(s.paused && inArea ? { waitlist: true } : {}),
     status: "new",
+    ...(legal ? { legal } : {}),
   };
   try {
     await addLead(lead);
   } catch (e) {
     console.error("[quote] could not save enquiry:", (e as Error).message);
-    return bad(`We couldn't save your enquiry just now. Please call us on ${BUSINESS.phone} and we'll help straight away.`, 503);
+    return bad(`We couldn't save your enquiry just now. Please try again in a few minutes${orCall(', or call us on ')}.`, 503);
   }
   // Runs after the response is sent, but the host waits for it (so alerts aren't lost on serverless hosts).
   after(() => notify(lead, s));
