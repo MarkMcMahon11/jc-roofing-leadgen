@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, CalendarClock, CalendarDays, ExternalLink, Inbox, LayoutDashboard, LogOut, MapPinned, Menu, MessageSquare, MessagesSquare, Package, PoundSterling, Printer, ShieldAlert, Truck, Users, Wallet, Wrench, X } from "lucide-react";
+import { Activity, CalendarClock, CalendarDays, Clock, ExternalLink, HandCoins, Inbox, LayoutDashboard, LogOut, MapPinned, Menu, MessageSquare, MessagesSquare, Package, PoundSterling, Printer, ShieldAlert, Truck, Users, Wallet, Wrench, X } from "lucide-react";
 import { GuideProvider, GuideToggle, PageGuide } from "./Guide";
 import { BackgroundButton, BackgroundLayer } from "./Background";
 import { Logo } from "./Logo";
@@ -88,6 +88,10 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
       garage: db.vehicles.filter((v) => v.status === "in_garage").length,
       fines: db.fines.filter((f) => f.status === "to_name").length,
       docs: alerts.filter((a) => (a.group === "vans" || a.group === "crew" || a.group === "service") && a.severity !== "low").length,
+      hours: alerts.filter((a) => a.group === "hours").length,
+      hoursUrgent: alerts.some((a) => a.group === "hours" && a.severity === "high"),
+      money: alerts.filter((a) => a.group === "money").length,
+      moneyUrgent: alerts.some((a) => a.group === "money" && a.severity === "high"),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `day` makes the badges roll over at midnight
   }, [db, biz.leads, day]);
@@ -109,6 +113,7 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
       items: [
         { href: "/admin/vans", icon: Truck, label: "Vans" },
         { href: "/admin/crew", icon: Users, label: "Team" },
+        { href: "/admin/timesheets", icon: Clock, label: "Hours and pay", badge: counts.hours, tone: counts.hoursUrgent ? "red" : "amber" },
         { href: "/admin/maintenance", icon: Wrench, label: "Servicing", badge: counts.garage, tone: "amber" },
         { href: "/admin/fines", icon: ShieldAlert, label: "Fines and notices", badge: counts.fines, tone: "red" },
         { href: "/admin/documents", icon: CalendarClock, label: "Documents and deadlines", badge: counts.docs, tone: "amber" },
@@ -117,6 +122,7 @@ export function Shell({ children, open: openMode, ownerName, background, theme: 
     {
       title: "Money",
       items: [
+        { href: "/admin/money-watch", icon: HandCoins, label: "Money watch", badge: counts.money, tone: counts.moneyUrgent ? "red" : "amber" },
         { href: "/admin/costs", icon: Wallet, label: "Costs" },
         { href: "/admin/reports", icon: Printer, label: "Reports" },
       ],

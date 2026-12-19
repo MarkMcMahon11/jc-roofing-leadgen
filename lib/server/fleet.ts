@@ -2,7 +2,7 @@
 // The document lives in the same store as leads and settings (Supabase "kv" row "fleet", or a JSON file locally).
 
 import { getFleetDoc, mutateFleetDoc, noWrite } from "@/lib/store";
-import { buildSeed, emptyFleet } from "@/lib/ops/seed";
+import { buildSeed, emptyFleet, upgradeFleet } from "@/lib/ops/seed";
 import { SCHEMAS } from "@/lib/ops/schema";
 import { COLLECTIONS, type Collection, type FleetDB } from "@/lib/ops/types";
 
@@ -15,10 +15,16 @@ export const MAX_ROWS = 200;
 
 const isCollection = (c: unknown): c is Collection => typeof c === "string" && (COLLECTIONS as readonly string[]).includes(c);
 
+/** Documents saved before hours and Money watch existed get the new (empty) lists, plus sample hours while the sample data is in. */
+function needsUpgrade(doc: FleetDB) {
+  return COLLECTIONS.some((c) => !Array.isArray(doc[c]));
+}
+
 /** A brand-new site starts with the sample data, saved on first visit. */
 export async function loadFleet(): Promise<FleetDB> {
   const doc = await getFleetDoc<FleetDB | null>(null);
-  if (doc) return doc;
+  if (doc && !needsUpgrade(doc)) return doc;
+  if (doc) return mutateFleetDoc<FleetDB, FleetDB>(buildSeed, (cur) => (needsUpgrade(cur) ? upgradeFleet(cur) : noWrite(cur)));
   // the fallback (sample data) is what gets stored when the document doesn't exist yet
   return mutateFleetDoc<FleetDB, FleetDB>(buildSeed, (cur) => cur);
 }
@@ -51,7 +57,7 @@ export function validateBatch(body: unknown): { ok: true; rows: Row[]; deletes: 
   return { ok: true, rows, deletes };
 }
 
-const CAPS: Record<Collection, number> = { vehicles: 60, crew: 120, jobs: 5000, maintenance: 3000, fines: 2000, expenses: 30000, activity: MAX_ACTIVITY };
+const CAPS: Record<Collection, number> = { vehicles: 60, crew: 120, jobs: 5000, maintenance: 3000, fines: 2000, expenses: 30000, activity: MAX_ACTIVITY, timesheets: 40000, moneyChecks: 3000 };
 
 type Rec = Record<string, unknown> & { id: string };
 export type BatchResult = { ok: true; rev: number } | { ok: false; error: string; status: number };
@@ -86,7 +92,7 @@ function integrityProblem(doc: FleetDB, rows: Row[], deletes: Delete[]): string 
   if (deletedCrew.length) {
     const used = (id: string) =>
       post("jobs").some((j) => (j.crewIds as string[]).includes(id)) || post("fines").some((f) => f.crewId === id) || post("vehicles").some((v) => v.assignedCrewId === id);
-    if (deletedCrew.some(used)) return "That team member is still on jobs, notices or a van. Mark them as having left instead of deleting them.";
+    if (deletedCrew.some(used) || deletedCrew.some((id) => post("timesheets").some((t) => t.crewId === id))) return "That team member is still on jobs, notices, a van or timesheets. Mark them as having left instead of deleting them.";
   }
 
   // records written by this batch must point at things that exist
@@ -97,6 +103,7 @@ function integrityProblem(doc: FleetDB, rows: Row[], deletes: Delete[]): string 
     if (r.collection === "fines" && (!vans.has(d.vehicleId as string) || (d.crewId && !crew.has(d.crewId as string)))) return "A notice points at a van or driver that doesn't exist.";
     if (r.collection === "expenses" && d.vehicleId && !vans.has(d.vehicleId as string)) return "A cost points at a van that doesn't exist.";
     if (r.collection === "vehicles" && d.assignedCrewId && !crew.has(d.assignedCrewId as string)) return "A van's usual driver doesn't exist.";
+    if (r.collection === "timesheets" && (!crew.has(d.crewId as string) || (d.jobId && !post("jobs").some((j) => j.id === d.jobId)))) return "A timesheet points at a team member or job that doesn't exist.";
   }
   return null;
 }
@@ -104,6 +111,7 @@ function integrityProblem(doc: FleetDB, rows: Row[], deletes: Delete[]): string 
 /** Apply a validated batch atomically (checked write, retried on conflict) and bump the revision. */
 export function applyBatch(rows: Row[], deletes: Delete[]): Promise<BatchResult> {
   return mutateFleetDoc<FleetDB, BatchResult>(buildSeed, (doc) => {
+    if (needsUpgrade(doc)) upgradeFleet(doc);
     const problem = integrityProblem(doc, rows, deletes);
     if (problem) return rejected(problem, problem.startsWith("There are too many") ? 413 : 400);
     let changed = false;

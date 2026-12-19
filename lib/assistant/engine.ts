@@ -17,6 +17,7 @@ import { pretty } from "./phone";
 import { logSupplierMessage, supplierByNumber } from "@/lib/orders/service";
 import { aiPublic, looksUrgent, rulesPublic, type PublicOutcome } from "./public";
 import { aiStaff, rulesStaff, type NewTask } from "./staff";
+import { clockCommand } from "./clock";
 import type { Msg, Role, Task } from "./types";
 import { sendTemplate, sendText, templateName, waConfigured, type WaInbound } from "./wa";
 
@@ -252,6 +253,12 @@ async function handleStaff(ctx: Ctx, rec: Rec, crew: CrewMember, text: string) {
   if (!rec.enabled) {
     const r = await addTask({ phone: rec.phone, who: crew.name, role: "staff", crewId: crew.id, kind: "other", urgent: false, summary: `"${text.slice(0, 300)}"` });
     if (r.fresh) await notifyOwner(ctx, ping(r.task), false);
+    return;
+  }
+  // clocking in and out: plain commands, answered straight away without the AI
+  const clocked = await clockCommand(ctx, crew, text).catch((e) => `I couldn't do that just now (${(e as Error).message}). Try again, or tell Cairn.`);
+  if (clocked) {
+    await deliver(rec.phone, clocked, "bot");
     return;
   }
   const useAi = await takeAi("staff");

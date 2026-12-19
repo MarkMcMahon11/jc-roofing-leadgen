@@ -79,6 +79,8 @@ const tools: Anthropic.Tool[] = [
 function system(ctx: Ctx, crew: CrewMember): string {
   return `You are the WhatsApp work assistant for ${BUSINESS.name} (roofers in Dumfries and Galloway). You are talking to ${crew.name} (${crew.role}), who works for the company. Today is ${fmtDay(ctx.today)} ${ctx.today}. Be brief, friendly and practical (UK English, short messages, at most one emoji).
 
+Clocking in and out is done by texting "in", "out" or "finished at 4:30" on its own; "hours" shows their hours. If they ask how to clock in or out, tell them that.
+
 You help with: their schedule and job details (use the tools; never guess), their van, their own deadlines, recording that a job has started or finished and van mileage (use the tools; this updates the company system), and passing issues to Jamie with raise_issue (van faults, safety incidents, materials, running late, off sick, time off, expense claims, questions).
 
 RULES
@@ -209,6 +211,6 @@ export function rulesStaff(ctx: Ctx, crew: CrewMember, text: string): StaffOutco
   }
   const kind: TaskKind = VAN.test(t) ? "van_issue" : "question";
   tasks.push({ kind, urgent: false, summary: `${t.slice(0, 400)}` });
-  return { reply: "Thanks, I've passed that to Jamie. Nothing is approved until he replies. (Ask me for \"today\", \"tomorrow\", \"week\", \"my van\" or \"my deadlines\".)", tasks };
+  return { reply: "Thanks, I've passed that to Jamie. Nothing is approved until he replies. (Text \"in\" or \"out\" to clock in or out, \"hours\" for your hours, or ask for \"today\", \"tomorrow\", \"week\", \"my van\" or \"my deadlines\".)", tasks };
 }
 

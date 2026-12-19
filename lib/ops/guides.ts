@@ -61,6 +61,23 @@ export const PAGE_GUIDES: Record<string, Guide> = {
       "Expired cards and training show up on the dashboard and warn you when you schedule them on a job.",
     ],
   },
+  "/admin/timesheets": {
+    title: "Hours and pay",
+    steps: [
+      "The crew clock in and out by texting “in” and “out” to the company WhatsApp, or you clock them in here with “Clock someone in”. Forgot to clock out? They text “finished at 4:30” and it waits here for you to approve.",
+      "“Hours checks” lists forgotten clock-outs, people still on the clock late, very long shifts, over 48 hours in a week, short rest between shifts and named crew not clocked in by 9:30.",
+      "The week grid shows everyone's hours and pay (hours ÷ 8 × their day rate, before tax, NI and CIS). Press Spreadsheet to download the week for payroll.",
+      "Click any shift to fix the times. Every change is kept on the shift's history.",
+    ],
+  },
+  "/admin/money-watch": {
+    title: "Money watch",
+    steps: [
+      "Automatic checks so no money slips through: jobs where labour is eating the price, finished jobs with no price, won enquiries never booked, notice discounts missed, van repairs and fuel out of line, costs entered twice, and supplier orders turned down or unconfirmed.",
+      "Each one says why it matters and how to fix it. Press the blue button to open the records behind it.",
+      "Press “Checked, it's fine” to clear it, or “Look into it” to keep it flagged until you've sorted it.",
+    ],
+  },
   "/admin/crew/": {
     title: "Team member page",
     steps: [

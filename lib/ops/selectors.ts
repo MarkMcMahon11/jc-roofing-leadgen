@@ -3,7 +3,12 @@
 import { detailsText, SERVICE_INFO } from "@/lib/services";
 import type { Lead } from "@/lib/types";
 import { addDays, addMonths, daysBetween, eachDay, inLastDays, monthKey, parseDate, sum, today, ukDate, weekStart } from "./format";
+import { hoursWatch } from "./hours";
+import { moneyWatch } from "./moneywatch";
 import type { CrewMember, FleetDB, Job, Vehicle } from "./types";
+
+/** An element id for a finding, so a link can scroll straight to it. */
+export const anchorOf = (key: string) => `f-${key.replace(/[^a-zA-Z0-9-]/g, "_")}`;
 
 // ---------- documents and deadlines ----------
 
@@ -12,7 +17,7 @@ const plural = (n: number, w: string) => `${n.toLocaleString("en-GB")} ${w}${n =
 /** A service is flagged when fewer than this many miles are left. */
 export const SERVICE_MILES_WARN = 1000;
 
-export type AlertGroup = "vans" | "crew" | "service" | "fines" | "leads" | "jobs";
+export type AlertGroup = "vans" | "crew" | "service" | "fines" | "leads" | "jobs" | "hours" | "money";
 export type Alert = { id: string; severity: "high" | "medium" | "low"; text: string; href: string; days?: number; group: AlertGroup };
 
 export const sev = (days: number): Alert["severity"] => (days <= 7 ? "high" : days <= 15 ? "medium" : "low");
@@ -94,6 +99,11 @@ export function buildAlerts(db: FleetDB, leads: Lead[]): Alert[] {
     const issues = jobIssues(db, j);
     for (const [i, text] of issues.entries()) out.push({ id: `jobiss-${j.id}-${i}`, severity: "high", text: `${text} (${j.title}, ${j.date})`, href: "/admin/jobs", days: Math.max(0, daysBetween(t, j.date)), group: "jobs" });
   }
+
+  for (const f of hoursWatch(db, Date.now()).filter((x) => x.level !== "info"))
+    out.push({ id: `hours-${f.key}`, severity: f.level === "action" ? "high" : "medium", text: f.text, href: `/admin/timesheets?show=checks&at=${anchorOf(f.key)}`, group: "hours" });
+  for (const f of moneyWatch(db, leads, null, Date.now(), t).filter((x) => x.level !== "low"))
+    out.push({ id: `money-${f.key}`, severity: f.level, text: f.title, href: `/admin/money-watch?show=open&at=${anchorOf(f.key)}`, group: "money" });
 
   const rank = { high: 0, medium: 1, low: 2 };
   return out.sort((a, b) => rank[a.severity] - rank[b.severity] || (a.days ?? 99) - (b.days ?? 99));

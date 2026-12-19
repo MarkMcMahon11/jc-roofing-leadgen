@@ -30,7 +30,7 @@ export default function DocumentsPage() {
       </div>
 
       <div className="grid gap-4 @3xl:grid-cols-5">
-        <Jump onShow={(s) => { if (["all", "urgent", "vans", "service", "crew", "fines", "leads", "jobs"].includes(s)) setGroup(s as typeof group); }} />
+        <Jump onShow={(s) => { if (["all", "urgent", "vans", "service", "crew", "fines", "leads", "jobs", "hours", "money"].includes(s)) setGroup(s as typeof group); }} />
         <Card id="todo" className="@3xl:col-span-3">
           <CardHeader title="To do" sub={`${shown.length} item${shown.length === 1 ? "" : "s"}`} />
           <div className="px-5 pt-4">
@@ -46,6 +46,8 @@ export default function DocumentsPage() {
                 { value: "fines", label: "Notices", count: n("fines") },
                 { value: "leads", label: "Leads", count: n("leads") },
                 { value: "jobs", label: "Jobs", count: n("jobs") },
+                { value: "hours", label: "Hours", count: n("hours") },
+                { value: "money", label: "Money", count: n("money") },
               ]}
             />
           </div>

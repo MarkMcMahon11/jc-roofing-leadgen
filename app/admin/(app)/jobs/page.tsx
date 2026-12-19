@@ -80,7 +80,10 @@ export default function JobsPage() {
 
       <Jump
         onShow={(s) => {
-          if (s === "today" || s === "schedule") setTab("schedule");
+          if (s.startsWith("job:")) {
+            const j = db.jobs.find((x) => x.id === s.slice(4));
+            if (j) setForm({ job: j });
+          } else if (s === "today" || s === "schedule") setTab("schedule");
           else if (s === "in_progress" || s === "booked" || s === "upcoming" || s === "done") { setTab("all"); setFilter(s); setQ(""); }
         }}
       />

@@ -9,7 +9,8 @@ import { addCrew, crewHasHistory, deleteCrew, updateCrew } from "@/lib/ops/actio
 import { today } from "@/lib/ops/format";
 import { crewRoles } from "@/lib/ops/labels";
 import { useOps } from "@/lib/ops/store";
-import type { CrewMember, CrewRole, CscsCard } from "@/lib/ops/types";
+import { CIS_LABEL } from "@/lib/ops/hours";
+import type { CisStatus, CrewMember, CrewRole, CscsCard } from "@/lib/ops/types";
 
 /** Add or edit a team member. Mount it only while open. */
 export function CrewForm({ onClose, member }: { onClose: () => void; member?: CrewMember }) {
@@ -18,6 +19,7 @@ export function CrewForm({ onClose, member }: { onClose: () => void; member?: Cr
   const nextStep = useNextStep();
   const [drives, setDrives] = useState(member?.drives ?? false);
   const [wa, setWa] = useState(member?.whatsappOk ?? false);
+  const [employment, setEmployment] = useState<"employee" | "subcontractor">(member?.employment ?? "employee");
   const [error, setError] = useState("");
   const m = member;
 
@@ -30,6 +32,8 @@ export function CrewForm({ onClose, member }: { onClose: () => void; member?: Cr
     const pts = s("licencePoints");
     if (pts !== "" && (!Number.isInteger(Number(pts)) || Number(pts) < 0 || Number(pts) > 36)) return setError("Licence points should be a whole number from 0 to 36.");
     if (drives && !s("licenceExpiry")) return setError("Add when their driving licence next needs checking, or untick “Drives company vans”.");
+    const rate = s("dayRate").replace(/[£,\s]/g, "");
+    if (rate !== "" && (!/^\d+(\.\d{1,2})?$/.test(rate) || Number(rate) > 2000)) return setError("The day rate should be an amount in pounds, like 170 or 172.50 (up to £2,000).");
 
     const base = {
       name: s("name"),
@@ -45,6 +49,9 @@ export function CrewForm({ onClose, member }: { onClose: () => void; member?: Cr
       ...(s("heightExpiry") ? { heightExpiry: s("heightExpiry") } : {}),
       ...(s("firstAidExpiry") ? { firstAidExpiry: s("firstAidExpiry") } : {}),
       ...(wa && s("phone") ? { whatsappOk: true } : {}),
+      ...(rate !== "" && Number(rate) > 0 ? { dayRate: Number(rate) } : {}),
+      employment,
+      ...(employment === "subcontractor" ? { cis: (s("cis") || "net20") as CisStatus } : {}),
       ...(s("notes") ? { notes: s("notes") } : {}),
     };
     if (member) {
@@ -84,6 +91,21 @@ export function CrewForm({ onClose, member }: { onClose: () => void; member?: Cr
             <Field label="Driving licence next checked by" hint="Photocard expiry, or when you next check it on the DVLA site."><Input name="licenceExpiry" type="date" defaultValue={m?.licenceExpiry} /></Field>
             <Field label="Points on licence"><Input name="licencePoints" type="number" min={0} max={36} defaultValue={m?.licencePoints ?? 0} /></Field>
           </>
+        )}
+        <div className="sm:col-span-2 text-sm font-semibold text-night">Pay (only you see this)</div>
+        <Field label="Day rate (£ for 8 hours)" hint="Pay on the Hours page = hours worked ÷ 8 × this. Before tax, NI or CIS."><Input name="dayRate" inputMode="decimal" defaultValue={m?.dayRate ?? ""} placeholder="e.g. 170" maxLength={9} /></Field>
+        <Field label="Works as">
+          <Select value={employment} onChange={(e) => setEmployment(e.target.value as typeof employment)}>
+            <option value="employee">Employee (PAYE)</option>
+            <option value="subcontractor">Subcontractor (CIS)</option>
+          </Select>
+        </Field>
+        {employment === "subcontractor" && (
+          <Field label="CIS status" hint="From HMRC when you verify them. Held back from their pay and paid to HMRC.">
+            <Select name="cis" defaultValue={m?.cis ?? "net20"}>
+              {(Object.keys(CIS_LABEL) as CisStatus[]).map((k) => <option key={k} value={k}>{CIS_LABEL[k]}</option>)}
+            </Select>
+          </Field>
         )}
         <div className="sm:col-span-2 text-sm font-semibold text-night">Site cards and training</div>
         <Field label="CSCS card colour">

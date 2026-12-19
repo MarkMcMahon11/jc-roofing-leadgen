@@ -57,8 +57,30 @@ export type CrewMember = {
   heightExpiry?: string; // working-at-height training
   firstAidExpiry?: string;
   whatsappOk?: boolean; // agreed to get work reminders on WhatsApp
+  dayRate?: number; // £ for an 8-hour day (pay = hours / 8 × day rate), before tax/NI or the CIS deduction
+  employment?: "employee" | "subcontractor"; // subcontractors are paid under CIS
+  cis?: CisStatus; // subcontractors: how much HMRC says to hold back
   notes?: string;
 };
+
+export type CisStatus = "gross" | "net20" | "net30";
+
+/** One shift on the clock: clocked in on WhatsApp ("in") or by the office, clocked out the same way. */
+export type Timesheet = {
+  id: string;
+  crewId: string;
+  jobId?: string; // the job they clocked on to
+  date: string; // UK day of the clock-in
+  clockIn: string; // ISO time
+  clockOut?: string; // ISO time; missing = still on the clock (today) or forgot (earlier day)
+  rate?: number; // the day rate when it was worked, so later pay rises don't change old pay
+  by: "whatsapp" | "office";
+  ask?: { out: string; at: string }; // forgot to clock out: "I finished at …", waiting for the owner to approve
+  changes?: { at: string; what: string }[]; // every edit by the office, kept for the record
+};
+
+/** The owner's answer to a Money watch finding: checked and fine, or to look into. */
+export type MoneyCheck = { id: string; key: string; verdict: "ok" | "investigate"; at: string; note?: string };
 
 export type JobKind = "inspection" | "job";
 export type JobStatus = "scheduled" | "in_progress" | "done" | "cancelled";
@@ -137,7 +159,7 @@ export type Expense = {
 export type Activity = {
   id: string;
   at: string; // ISO datetime
-  kind: "van" | "crew" | "job" | "maintenance" | "fine" | "expense" | "lead" | "system";
+  kind: "van" | "crew" | "job" | "maintenance" | "fine" | "expense" | "lead" | "system" | "hours" | "money";
   text: string;
   href?: string;
 };
@@ -153,7 +175,9 @@ export type FleetDB = {
   fines: Fine[];
   expenses: Expense[];
   activity: Activity[];
+  timesheets: Timesheet[];
+  moneyChecks: MoneyCheck[];
 };
 
-export const COLLECTIONS = ["vehicles", "crew", "jobs", "maintenance", "fines", "expenses", "activity"] as const;
+export const COLLECTIONS = ["vehicles", "crew", "jobs", "maintenance", "fines", "expenses", "activity", "timesheets", "moneyChecks"] as const;
 export type Collection = (typeof COLLECTIONS)[number];

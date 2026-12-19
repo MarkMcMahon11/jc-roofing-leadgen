@@ -4,18 +4,20 @@ import { Jump, jumpHref } from "@/components/admin/Jump";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, Pencil, Phone } from "lucide-react";
+import { ArrowLeft, Clock, Pencil, Phone } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Empty, Plate, Stat } from "@/components/admin/ui";
 import { CrewForm } from "@/components/admin/CrewForm";
 import { addDays, daysBetween, fmtDate, fmtDay, gbp, relDays, today } from "@/lib/ops/format";
 import { fineStatus, jobStatus } from "@/lib/ops/labels";
 import { vanReg } from "@/lib/ops/selectors";
+import { CIS_LABEL, crewHours, ukHm } from "@/lib/ops/hours";
 import { useOps } from "@/lib/ops/store";
 
 export default function CrewMemberPage() {
   const { id } = useParams<{ id: string }>();
   const { db } = useOps();
   const [edit, setEdit] = useState(false);
+  const [now] = useState(() => Date.now());
   const c = db.crew.find((x) => x.id === id);
   if (!c) return <Empty>That person wasn&apos;t found. <Link href="/admin/crew" className="underline">Back to Team</Link></Empty>;
 
@@ -23,6 +25,8 @@ export default function CrewMemberPage() {
   const jobs = db.jobs.filter((j) => j.crewIds.includes(c.id) && j.status !== "cancelled").sort((a, b) => (a.date < b.date ? 1 : -1));
   const recent = jobs.filter((j) => j.date >= addDays(today(), -90) && j.date <= today());
   const fines = db.fines.filter((f) => f.crewId === c.id);
+  const h = crewHours(db, c.id, now);
+  const hrs = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 1 })} h`;
 
   const docs: [string, string | undefined][] = [
     ...(c.drives ? ([["Driving licence check", c.licenceExpiry]] as [string, string | undefined][]) : []),
@@ -61,7 +65,32 @@ export default function CrewMemberPage() {
       </div>
 
       <div className="grid gap-4 @3xl:grid-cols-2">
-        <Jump />
+        <Jump onShow={(s) => { if (s === "edit") setEdit(true); }} />
+        {h && (
+          <Card id="hours" className="@3xl:col-span-2">
+            <CardHeader
+              title={<span className="inline-flex items-center gap-2"><Clock size={16} aria-hidden className="text-brand" /> Hours and pay</span>}
+              sub={h.open ? `On the clock since ${ukHm(h.open.clockIn)}` : c.dayRate ? `Day rate ${gbp(c.dayRate)} · ${c.employment === "subcontractor" ? `subcontractor, ${CIS_LABEL[c.cis ?? "net20"].toLowerCase()}` : "employee"}` : "No day rate yet: pay shows as £0"}
+              action={<Link href={jumpHref("/admin/timesheets", `crew:${c.id}`, "list")} className="inline-flex min-h-10 items-center whitespace-nowrap text-xs font-medium text-steel hover:text-night">Timesheets →</Link>}
+            />
+            <div className="grid grid-cols-2 gap-px bg-silver @3xl:grid-cols-4">
+              {([["This week", h.week], ["Last week", h.lastWeek], ["This month", h.month], ["Tax year", h.taxYear]] as const).map(([label, p]) => (
+                <Link key={label} href={jumpHref("/admin/timesheets", `crew:${c.id}:${p.from}`, "list")} className="bg-surface px-5 py-3 hover:bg-silver-soft">
+                  <div className="text-xs text-steel">{label}</div>
+                  <div className="text-lg font-semibold tabular-nums">{hrs(p.hours)}</div>
+                  <div className="text-xs text-steel tabular-nums">{gbp(p.pay)} · {p.days} day{p.days === 1 ? "" : "s"}</div>
+                </Link>
+              ))}
+            </div>
+            {(h.cis || h.forgotten.length > 0 || h.avgWeek > 0) && (
+              <div className="space-y-1 px-5 py-3 text-xs text-steel">
+                {h.avgWeek > 0 && <p>Usually works about {hrs(h.avgWeek)} a week (last 4 weeks).</p>}
+                {h.cis && <p>CIS this tax year: {gbp(h.cis.heldYear)} held back for HMRC, {gbp(h.cis.netYear)} paid to them.</p>}
+                {h.forgotten.length > 0 && <p className="font-medium text-danger">{h.forgotten.length} shift{h.forgotten.length === 1 ? "" : "s"} with no clock-out (counted as 0 hours until fixed). <Link href="/admin/timesheets?show=checks&at=checks" className="underline">Fix it</Link></p>}
+              </div>
+            )}
+          </Card>
+        )}
         <Card id="cards">
           <CardHeader title="Cards, training and checks" />
           <ul className="divide-y divide-silver">

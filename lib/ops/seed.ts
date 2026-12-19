@@ -3,10 +3,95 @@
 
 import { addDays, today, uid } from "./format";
 import { AREA_COORDS, hash01 } from "./geo";
-import type { Activity, CrewMember, Expense, FleetDB, Fine, Job, MaintenanceOrder, Vehicle } from "./types";
+import { dayOf, ukTimeToIso } from "./hours";
+import { COLLECTIONS, type Activity, type CrewMember, type Expense, type FleetDB, type Fine, type Job, type MaintenanceOrder, type Timesheet, type Vehicle } from "./types";
 
 export function emptyFleet(): FleetDB {
-  return { rev: 1, sample: false, seededAt: new Date().toISOString(), vehicles: [], crew: [], jobs: [], maintenance: [], fines: [], expenses: [], activity: [] };
+  return { rev: 1, sample: false, seededAt: new Date().toISOString(), vehicles: [], crew: [], jobs: [], maintenance: [], fines: [], expenses: [], activity: [], timesheets: [], moneyChecks: [] };
+}
+
+/** Sample pay details for the sample crew (made up). */
+const SAMPLE_PAY: Record<string, Pick<CrewMember, "dayRate" | "employment" | "cis">> = {
+  c1: { dayRate: 200, employment: "employee" },
+  c2: { dayRate: 170, employment: "employee" },
+  c3: { dayRate: 170, employment: "employee" },
+  c4: { dayRate: 165, employment: "subcontractor", cis: "net20" },
+  c5: { dayRate: 90, employment: "employee" },
+  c6: { dayRate: 120, employment: "subcontractor", cis: "net20" },
+  c7: { dayRate: 110, employment: "employee" },
+};
+
+/**
+ * Three weeks of made-up clock-ins for the crew on the jobs that are running or recently finished, with a few things
+ * for the hours checks to find: a forgotten clock-out with "I finished at…" waiting, and one very long day.
+ */
+export function sampleTimesheets(db: Pick<FleetDB, "jobs" | "crew">, now = Date.now()): Timesheet[] {
+  const T = dayOf(now);
+  const out: Timesheet[] = [];
+  const at = (day: string, hm: string) => ukTimeToIso(day, hm)!;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const hm = (mins: number) => `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
+  const rate = (id: string) => db.crew.find((c) => c.id === id)?.dayRate ?? SAMPLE_PAY[id]?.dayRate;
+  const nowHm = (() => {
+    const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(now));
+    return Number(p.slice(0, 2)) * 60 + Number(p.slice(3, 5));
+  })();
+  const jobs = db.jobs.filter((j) => j.kind === "job" && j.status !== "cancelled");
+  const weekday = (d: string) => ![0, 6].includes(new Date(`${d}T12:00:00Z`).getUTCDay());
+  const before = (d: string) => { let x = addDays(d, -1); while (!weekday(x)) x = addDays(x, -1); return x; };
+  const longDay = before(T); // the last working day: one very long shift
+  const forgotDay = before(longDay); // the one before: a forgotten clock-out
+  for (let day = addDays(T, -21); day <= T; day = addDays(day, 1)) {
+    const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    for (const c of db.crew.filter((x) => x.status === "active")) {
+      const office = c.role === "Office";
+      const job = office ? undefined : jobs.find((j) => j.crewIds.includes(c.id) && j.date <= day && (j.endDate ?? j.date) >= day && (j.status !== "scheduled" || day >= T));
+      if (!office && !job && hash01(c.id + day + "w") < 0.25) continue; // the odd day off or on another firm's job
+      const start = office ? 8 * 60 + 50 + Math.floor(hash01(c.id + day + "s") * 15) : 7 * 60 + 25 + Math.floor(hash01(c.id + day + "s") * 35); // 07:25 to 08:00
+      const end = office ? 16 * 60 + 55 + Math.floor(hash01(c.id + day + "e") * 20) : 16 * 60 + Math.floor(hash01(c.id + day + "e") * 70); // 16:00 to 17:10
+      if (day === T && (start > nowHm || c.id === "c6")) continue; // not started yet today / one person not clocked in yet
+      const base: Timesheet = { id: `t-${c.id}-${day}`, crewId: c.id, ...(job ? { jobId: job.id } : {}), date: day, clockIn: at(day, hm(start)), by: office ? "office" : "whatsapp", ...(rate(c.id) ? { rate: rate(c.id) } : {}) };
+      if (day === T) out.push(base); // on the clock now
+      else if (day === longDay && c.id === "c3") out.push({ ...base, clockOut: at(day, "18:05") }); // a long day
+      else if (day === forgotDay && c.id === "c6") out.push({ ...base, ask: { out: at(day, "16:45"), at: at(longDay, "07:10") } }); // forgot to clock out
+      else out.push({ ...base, clockOut: at(day, hm(end)) });
+    }
+  }
+  return out;
+}
+
+/** A couple of made-up slips for Money watch to catch in the sample data: a fuel receipt entered twice, and fuel put on a van while it's in the garage. */
+export function sampleMoneyExtras(db: Pick<FleetDB, "vehicles" | "maintenance" | "expenses">, now = Date.now()): Expense[] {
+  const T = dayOf(now);
+  const out: Expense[] = [];
+  const has = (id: string) => db.expenses.some((e) => e.id === id);
+  if (db.vehicles.some((v) => v.id === "v3") && !has("e-sample-dup-a")) {
+    out.push({ id: "e-sample-dup-a", date: addDays(T, -6), category: "fuel", amount: 58.4, description: "Diesel, Annan", vehicleId: "v3", method: "fuel_card" });
+    out.push({ id: "e-sample-dup-b", date: addDays(T, -6), category: "fuel", amount: 58.4, description: "Diesel, Annan", vehicleId: "v3", method: "fuel_card" });
+  }
+  const garage = db.vehicles.find((v) => v.status === "in_garage");
+  const order = garage && db.maintenance.find((m) => m.vehicleId === garage.id && m.status === "in_progress");
+  if (garage && order && !has("e-sample-garage")) {
+    const day = addDays(order.openedAt, 1) <= T ? (addDays(T, -1) > order.openedAt ? addDays(T, -1) : T) : null;
+    if (day) out.push({ id: "e-sample-garage", date: day, category: "fuel", amount: 64.1, description: "Diesel", vehicleId: garage.id, method: "fuel_card" });
+  }
+  return out;
+}
+
+/** Bring a document saved before hours and Money watch existed up to date (in place). */
+export function upgradeFleet(doc: FleetDB): FleetDB {
+  const d = doc as unknown as Record<string, unknown>;
+  for (const c of COLLECTIONS) if (!Array.isArray(d[c])) d[c] = [];
+  if (doc.sample) {
+    for (const c of doc.crew) if (SAMPLE_PAY[c.id] && c.dayRate === undefined) Object.assign(c, SAMPLE_PAY[c.id]);
+    if (!doc.timesheets.length) {
+      doc.timesheets = sampleTimesheets(doc);
+      doc.expenses.push(...sampleMoneyExtras(doc));
+      doc.expenses.sort((a, b) => (a.date < b.date ? 1 : -1));
+    }
+  }
+  return doc;
 }
 
 export function buildSeed(): FleetDB {
@@ -23,6 +108,7 @@ export function buildSeed(): FleetDB {
     { id: "c6", name: "Fraser Kerr", phone: "07700 900106", role: "Labourer", status: "active", startDate: d(-420), drives: true, licenceExpiry: d(600), licencePoints: 0, cscsCard: "Green", cscsExpiry: d(250), heightExpiry: d(180) },
     { id: "c7", name: "Morag Bell", phone: "07700 900107", role: "Office", status: "active", startDate: d(-900), drives: true, licenceExpiry: d(900), licencePoints: 0 },
   ];
+  for (const c of crew) Object.assign(c, SAMPLE_PAY[c.id]);
 
   const tracker = (area: string, online = true, hoursAgo = 0.1) => ({ online, lastSeen: ago(hoursAgo), area });
   const insurance = d(160);
@@ -43,7 +129,7 @@ export function buildSeed(): FleetDB {
     ["j3", "job", "Flat roof, GRP", "Mr Rae", "22 King Street, Castle Douglas", "DG7 1AA", "Castle Douglas", 3, 4, undefined, "scheduled", ["v3"], ["c2", "c5"], 3100],
     ["j4", "job", "Re-roof, concrete tile", "Mrs Armstrong", "8 Annan Road, Lockerbie", "DG11 2AA", "Lockerbie", 5, 9, undefined, "scheduled", ["v1", "v2"], ["c1", "c3", "c6", "c5"], 9650],
     ["j5", "job", "Chimney removal", "Mr Johnstone", "3 Well Road, Moffat", "DG10 9AS", "Moffat", 12, 12, undefined, "scheduled", ["v4"], ["c4", "c6"], 1900],
-    ["j6", "job", "Roof repair, slipped slates", "Mrs Beattie", "17 Buccleuch Street, Dalbeattie", "DG5 4AG", "Dalbeattie", -9, -9, undefined, "done", ["v3"], ["c2"], 420],
+    ["j6", "job", "Roof repair, slipped slates", "Mrs Beattie", "17 Buccleuch Street, Dalbeattie", "DG5 4AG", "Dalbeattie", -9, -9, undefined, "done", ["v3"], ["c2", "c5"], 420],
     ["j7", "job", "Re-roof, natural slate", "Mr Crichton", "41 Rotchell Road, Dumfries", "DG2 7RH", "Dumfries", -24, -19, undefined, "done", ["v1", "v2"], ["c1", "c3", "c4", "c6"], 11200],
     ["j8", "job", "Flat roof, GRP", "Ms Hyslop", "9 Victoria Street, Gretna", "DG16 5AA", "Gretna", -33, -32, undefined, "done", ["v3"], ["c2", "c5"], 2780],
     ["j9", "job", "Solar panel installation, 4 kW", "Mr Maxwell", "Mill Cottage, Thornhill", "DG3 5AB", "Thornhill", -45, -43, undefined, "done", ["v1"], ["c1", "c4"], 6000],
@@ -107,6 +193,7 @@ export function buildSeed(): FleetDB {
   add("equipment", d(-120), 360, "Hoist thorough examination (LOLER)", "v2", "bank");
   for (const o of maintenance.filter((x) => x.status === "done")) add(o.type === "tyres" ? "tyres" : o.type === "mot" ? "mot" : "repairs", o.closedAt ?? o.openedAt, o.cost, o.description, o.vehicleId, "card");
   add("fines", d(-70), 50, "PCN DG24773305", "v3", "bank");
+  expenses.push(...sampleMoneyExtras({ vehicles, maintenance, expenses }));
   expenses.sort((a, b) => (a.date < b.date ? 1 : -1));
 
   const act = (kind: Activity["kind"], text: string, hoursAgo: number, href?: string): Activity => ({ id: uid("a"), at: ago(hoursAgo), kind, text, ...(href ? { href } : {}) });
@@ -120,5 +207,5 @@ export function buildSeed(): FleetDB {
   ];
   activity.sort((a, b) => (a.at < b.at ? 1 : -1));
 
-  return { rev: 1, sample: true, seededAt: new Date().toISOString(), vehicles, crew, jobs, maintenance, fines, expenses, activity };
+  return { rev: 1, sample: true, seededAt: new Date().toISOString(), vehicles, crew, jobs, maintenance, fines, expenses, activity, timesheets: sampleTimesheets({ jobs, crew }), moneyChecks: [] };
 }

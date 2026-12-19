@@ -55,6 +55,9 @@ const crew = z.object({
   heightExpiry: optDate,
   firstAidExpiry: optDate,
   whatsappOk: z.boolean().optional(),
+  dayRate: money.refine((n) => n <= 2000, "A day rate over £2,000 looks wrong").optional(),
+  employment: z.enum(["employee", "subcontractor"]).optional(),
+  cis: z.enum(["gross", "net20", "net30"]).optional(),
   notes: optShort(500),
 });
 
@@ -121,12 +124,38 @@ const expense = z.object({
   method: z.enum(["card", "fuel_card", "bank", "cash"]).optional(),
 });
 
+const iso = z.string().max(40).refine((s) => Number.isFinite(Date.parse(s)) && s >= "2000" && s <= "2101", "Not a real time");
+
+const timesheet = z.object({
+  id,
+  crewId: id,
+  jobId: id.optional(),
+  date,
+  clockIn: iso,
+  clockOut: iso.optional(),
+  rate: money.refine((n) => n <= 2000, "A day rate over £2,000 looks wrong").optional(),
+  by: z.enum(["whatsapp", "office"]),
+  ask: z.object({ out: iso, at: iso }).optional(),
+  changes: z.array(z.object({ at: iso, what: short(200) })).max(30).optional(),
+})
+  .refine((t) => !t.clockOut || Date.parse(t.clockOut) > Date.parse(t.clockIn), { message: "Clocked out before clocking in", path: ["clockOut"] })
+  .refine((t) => !t.clockOut || Date.parse(t.clockOut) - Date.parse(t.clockIn) <= 24 * 3_600_000, { message: "A shift can't be longer than 24 hours", path: ["clockOut"] })
+  .refine((t) => !t.ask || Date.parse(t.ask.out) > Date.parse(t.clockIn), { message: "Finished before clocking in", path: ["ask"] });
+
+const moneyCheck = z.object({
+  id,
+  key: short(160),
+  verdict: z.enum(["ok", "investigate"]),
+  at: iso,
+  note: optShort(300),
+});
+
 const activity = z.object({
   id,
   at: short(40),
-  kind: z.enum(["van", "crew", "job", "maintenance", "fine", "expense", "lead", "system"]),
+  kind: z.enum(["van", "crew", "job", "maintenance", "fine", "expense", "lead", "system", "hours", "money"]),
   text: short(300),
   href: z.string().max(200).refine((h) => h.startsWith("/admin"), "Links must stay inside the dashboard").optional(),
 });
 
-export const SCHEMAS: Record<Collection, z.ZodType<{ id: string }>> = { vehicles: vehicle, crew, jobs: job, maintenance, fines: fine, expenses: expense, activity };
+export const SCHEMAS: Record<Collection, z.ZodType<{ id: string }>> = { vehicles: vehicle, crew, jobs: job, maintenance, fines: fine, expenses: expense, activity, timesheets: timesheet, moneyChecks: moneyCheck };
