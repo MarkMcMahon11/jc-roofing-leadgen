@@ -13,6 +13,7 @@ export type Contact = {
   blocked?: boolean;
   createdAt: string;
   lastInboundAt?: string;
+  supplierPingAt?: string; // last time the owner was alerted about this supplier (at most one alert every 5 minutes)
 };
 
 export type Msg = {

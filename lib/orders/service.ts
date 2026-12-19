@@ -9,6 +9,8 @@ import { alertOwner, emailSupplier, textSupplier, type SendStatus } from "@/lib/
 import { loadFleet } from "@/lib/server/fleet";
 import { getLeads, getProcurementDoc, getSettings, isNoWrite, mutateProcurementDoc, noWrite } from "@/lib/store";
 import { addDays, fmtDay, today, uid } from "@/lib/ops/format";
+import { toDigits } from "@/lib/assistant/phone";
+import { directorySuppliers } from "./directory";
 import { CAPS, emptyProcurement, WINDOW_LABEL, type Order, type Procurement, type Supplier } from "./types";
 
 export const loadProcurement = async (): Promise<Procurement> => {
@@ -81,6 +83,13 @@ export const SupplierInput = z.object({
   contact: text(80).optional().transform((v) => v || undefined),
   account: text(40).optional().transform((v) => v || undefined),
   notes: text(300).optional().transform((v) => v || undefined),
+  whatsapp: text(30).optional().transform((v) => v || undefined),
+  address: text(200).optional().transform((v) => v || undefined),
+  website: text(200).optional().transform((v) => v || undefined),
+  hours: text(120).optional().transform((v) => v || undefined),
+  source: text(200).optional().transform((v) => v || undefined),
+  directory: z.boolean().optional(),
+  unverified: z.boolean().optional(),
   active: z.boolean().default(true),
 });
 
@@ -126,11 +135,14 @@ const firstIssue = (e: z.ZodError) => {
 export function validateSupplier(raw: unknown): { ok: true; value: z.infer<typeof SupplierInput> } | { ok: false; error: string } {
   const p = SupplierInput.safeParse(raw);
   if (!p.success) return { ok: false, error: firstIssue(p.error) };
-  const v = p.data;
+  const v = { ...p.data, ...(p.data.phone ? { phone: p.data.phone.replace(/\(\s*0\s*\)/g, "") } : {}), ...(p.data.whatsapp ? { whatsapp: p.data.whatsapp.replace(/\(\s*0\s*\)/g, "") } : {}) };
+  if (!plain(v.name)) return { ok: false, error: "Enter the supplier's name" };
   if (v.email && !validEmail(v.email)) return { ok: false, error: "That email address doesn't look right." };
-  if (v.phone && !normalisePhone(v.phone)) return { ok: false, error: "That mobile number doesn't look right." };
-  if (!v.email && !v.phone) return { ok: false, error: "Add an email address or a mobile number so we can send them orders." };
-  return { ok: true, value: { ...v, name: plain(v.name), ...(v.contact ? { contact: plain(v.contact) } : {}), ...(v.account ? { account: plain(v.account) } : {}), ...(v.notes ? { notes: v.notes } : {}), ...(v.phone ? { phone: normalisePhone(v.phone)! } : {}) } };
+  if (v.phone && !normalisePhone(v.phone)) return { ok: false, error: "That phone number doesn't look right." };
+  if (v.whatsapp && !normalisePhone(v.whatsapp)) return { ok: false, error: "That WhatsApp number doesn't look right." };
+  if (v.website && !/^https?:\/\/[^\s<>"]+$/i.test(v.website)) return { ok: false, error: "The website should start with https:// (or http://)" };
+  if (!v.email && !v.phone && !v.whatsapp) return { ok: false, error: "Add at least a phone number, a WhatsApp number or an email so we can reach them." };
+  return { ok: true, value: { ...v, name: plain(v.name), ...(v.contact ? { contact: plain(v.contact) } : {}), ...(v.account ? { account: plain(v.account) } : {}), ...(v.notes ? { notes: v.notes } : {}), ...(v.phone ? { phone: normalisePhone(v.phone)! } : {}), ...(v.whatsapp ? { whatsapp: normalisePhone(v.whatsapp)! } : {}), ...(v.address ? { address: plain(v.address) } : {}), ...(v.hours ? { hours: plain(v.hours) } : {}), ...(v.source ? { source: plain(v.source) } : {}) } };
 }
 
 export async function saveSupplier(raw: unknown): Promise<{ ok: true; supplier: Supplier } | { ok: false; error: string }> {
@@ -213,23 +225,71 @@ const smsBody = (o: Order, base: string) => {
   return `${head.length > room ? head.slice(0, room - 2).trimEnd() + "… " : head}${link}`;
 };
 
+/** A UK mobile can take a text; a landline can only be rung. */
+const isMobile = (p?: string) => !!p && /^07\d{9}$/.test(p);
+/** Which ways we can reach this supplier online: "whatsapp", "email", "text". Empty = they have to be phoned. */
+export const channelsOf = (s: Supplier): ("whatsapp" | "email" | "text")[] => [...(s.whatsapp ? ["whatsapp" as const] : []), ...(s.email ? ["email" as const] : []), ...(isMobile(s.phone) ? ["text" as const] : [])];
+
+function whatsappBody(o: Order, s: Supplier, base: string, cancelled: boolean): string {
+  const hello = `Hi${s.contact ? ` ${s.contact.split(" ")[0]}` : ""}, it's ${BUSINESS.name}.`;
+  if (cancelled) return `${hello} Please cancel delivery request ${o.ref} for ${o.site.name}. Sorry for the change.`;
+  // the one-tap link goes near the top: WhatsApp template messages are cut at 900 characters, so a long order must not lose it
+  return [
+    `${hello} Delivery request ${o.ref}${s.account ? ` (our account ${s.account})` : ""}:`,
+    `Confirm in one tap (full order here): ${supplierLink(base, o)}`,
+    `Deliver to: ${o.site.name}, ${where(o)}`,
+    `Map: ${mapLink(o)}`,
+    `Deliver by: ${fmtDay(o.deliverBy)} · ${WINDOW_LABEL[o.window]}`,
+    o.contactName || o.contactPhone ? `On site: ${[o.contactName, o.contactPhone].filter(Boolean).join(" ")}` : "",
+    "",
+    "Materials:",
+    ...o.items.map(itemLine),
+    o.notes ? `\nNotes: ${o.notes.slice(0, 200)}` : "",
+    "",
+    "Or just reply here to confirm the date.",
+    `Quote ${o.ref} on the delivery note.`,
+  ]
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
+}
+
 async function sendTo(o: Order, s: Supplier, base: string, cancelled = false) {
   const settings = await getSettings();
   const out: Order["sends"] = [];
   const at = new Date().toISOString();
   const lead = o.site.leadId ?? o.msgLeadId ?? "";
+  if (s.whatsapp) {
+    const digits = toDigits(s.whatsapp);
+    let result: SendStatus = "failed";
+    try {
+      // the assistant owns the WhatsApp line: it sends, records the chat, and passes on whatever the supplier answers
+      const { deliver } = await import("@/lib/assistant/engine");
+      const { ensureContact, mutateAssistant } = await import("@/lib/assistant/db");
+      const r = await deliver(digits, whatsappBody(o, s, base, cancelled), "bot");
+      result = r === "sent" ? "sent" : r === "demo" ? "preview" : "failed";
+      await mutateAssistant((d) => {
+        const c = ensureContact(d, digits);
+        c.kind = "supplier";
+        c.name = s.name;
+      });
+    } catch (e) {
+      console.error("[orders] WhatsApp to supplier failed:", (e as Error).message);
+    }
+    out.push({ at, channel: "whatsapp", to: s.whatsapp, result });
+  }
   if (s.email) {
     const m = emailBody(o, s, base, cancelled);
     out.push({ at, channel: "email", to: s.email, result: (await emailSupplier(s.email, m.subject, m.body, lead, settings.ownerEmail || BUSINESS.email)) as SendStatus });
   }
-  if (s.phone) {
+  if (isMobile(s.phone) && s.phone !== s.whatsapp) {
     const t = cancelled ? `${BUSINESS.name}: please cancel delivery request ${o.ref} (${o.site.name}). Sorry for the change.` : smsBody(o, base);
-    out.push({ at, channel: "sms", to: s.phone, result: (await textSupplier(s.phone, t, lead)) as SendStatus });
+    out.push({ at, channel: "sms", to: s.phone!, result: (await textSupplier(s.phone!, t, lead)) as SendStatus });
   }
   return out;
 }
 
-const summary = (sends: Order["sends"]) => (sends.length ? sends.map((s) => `${s.channel === "email" ? "email" : "text"} ${s.result === "sent" ? "sent" : s.result === "preview" ? "previewed (not switched on yet)" : "FAILED"}`).join(", ") : "nothing sent");
+const s0Phone = (s?: Supplier) => !!s?.phone;
+const summary = (sends: Order["sends"]) => (sends.length ? sends.map((s) => `${s.channel === "email" ? "email" : s.channel === "whatsapp" ? "WhatsApp" : "text"} ${s.result === "sent" ? "sent" : s.result === "preview" ? "previewed (not switched on yet)" : "FAILED"}`).join(", ") : "nothing sent");
 const allFailed = (sends: Order["sends"]) => sends.length > 0 && sends.every((s) => s.result === "failed");
 
 const addLog = (o: Order, t: string) => {
@@ -280,7 +340,7 @@ export async function createOrder(raw: unknown, opts: { base: string; by: Order[
     }
     const s = d.suppliers.find((x) => x.id === v.supplierId);
     if (!s || !s.active) return noWrite<Created>({ kind: "err", error: "Choose a supplier." });
-    if (!s.email && !s.phone) return noWrite<Created>({ kind: "err", error: `${s.name} has no email or mobile saved, so we can't send the order.` });
+    if (!s.email && !s.phone && !s.whatsapp) return noWrite<Created>({ kind: "err", error: `${s.name} has no phone, WhatsApp or email saved yet. Add one on the Suppliers tab first.` });
     if (d.orders.filter((o) => Date.now() - Date.parse(o.createdAt) < 3_600_000).length >= CAPS.perHour) return noWrite<Created>({ kind: "err", error: "That's a lot of orders in an hour. Wait a little and try again." });
     d.seq += 1;
     const o: Order = {
@@ -315,7 +375,8 @@ export async function createOrder(raw: unknown, opts: { base: string; by: Order[
     const o = d.orders.find((x) => x.id === created.order.id)!;
     o.sends.push(...sends);
     if (allFailed(sends)) o.status = "failed";
-    addLog(o, `Sent to ${o.supplierName}: ${summary(sends)}`);
+    const ring = sends.some((x) => x.result === "failed") && s0Phone(created.supplier) ? ` Phone them on ${created.supplier!.phone} to place it (WhatsApp can only message someone who wrote to us in the last 24 hours unless a template is set up).` : "";
+    addLog(o, sends.length ? `Sent to ${o.supplierName}: ${summary(sends)}.${ring}` : `${o.supplierName} has no online channel, so phone them to place this order.`);
     return structuredClone(o);
   });
   return { ok: true, order: final };
@@ -327,7 +388,7 @@ export async function resendOrder(id: string, base: string): Promise<Result<{ or
   const s = o && cur.suppliers.find((x) => x.id === o.supplierId);
   if (!o) return { ok: false, error: "That order no longer exists." };
   if (!["sent", "failed", "confirmed"].includes(o.status)) return { ok: false, error: "That order is already finished." };
-  if (!s || (!s.email && !s.phone)) return { ok: false, error: "The supplier has no email or mobile saved." };
+  if (!s || (!s.email && !s.phone && !s.whatsapp)) return { ok: false, error: "The supplier has no phone, WhatsApp or email saved." };
   if (Date.now() - Date.parse(o.createdAt) > EXPIRE_OPEN_DAYS * 86_400_000) return { ok: false, error: "That order is too old to send again (the supplier's link has expired). Cancel it and make a new one." };
   // reserve the slot first (inside the checked write), so ten clicks at once can't send ten times
   const reserved = await mutateProcurement<boolean>((d) => {
@@ -372,7 +433,7 @@ export async function setOrderStatus(id: string, status: "delivered" | "cancelle
       const order = await mutateProcurement((d) => {
         const x = d.orders.find((y) => y.id === id)!;
         x.sends.push(...sends);
-        addLog(x, `Told ${x.supplierName} it's cancelled: ${summary(sends)}`);
+        addLog(x, sends.length ? `Told ${x.supplierName} it's cancelled: ${summary(sends)}` : `${x.supplierName} has no online channel: phone them to cancel ${x.ref}.`);
         return structuredClone(x);
       });
       return { ok: true, order };
@@ -476,5 +537,37 @@ export async function pruneOldOrders() {
     const before = d.orders.length;
     d.orders = d.orders.filter((o) => !FINISHED.includes(o.status) || Date.parse(o.createdAt) >= cutoff);
     return before - d.orders.length;
+  });
+}
+
+// ---------- suppliers who message us on WhatsApp ----------
+/** Which saved supplier is this WhatsApp/phone number? (so what they write is recognised, kept with their order and passed to the owner) */
+export async function supplierByNumber(digits: string): Promise<Supplier | undefined> {
+  if (digits.length < 10) return undefined;
+  const d = await loadProcurement();
+  return d.suppliers.find((x) => x.active && ((x.whatsapp && toDigits(x.whatsapp) === digits) || (x.phone && toDigits(x.phone) === digits)));
+}
+
+/** Writes what a supplier said on WhatsApp into their most recent open order's history. Returns that order's reference, if any. */
+export async function logSupplierMessage(supplierId: string, text: string): Promise<string | undefined> {
+  return mutateProcurement<string | undefined>((d) => {
+    const open = d.orders.filter((x) => x.supplierId === supplierId && ["sent", "confirmed", "failed", "declined"].includes(x.status));
+    // if they quote one of our references ("CC-0001") the reply belongs to that order, otherwise the newest one
+    const quoted = (text.match(/CC-\d{3,5}/gi) ?? []).map((r) => r.toUpperCase());
+    const o = open.find((x) => quoted.includes(x.ref.toUpperCase())) ?? open[0];
+    if (!o) return noWrite<string | undefined>(undefined);
+    addLog(o, `${o.supplierName} on WhatsApp: "${text.slice(0, 300)}"`);
+    return o.ref;
+  });
+}
+
+/** Adds any built-in directory suppliers that aren't in the list yet (never changes ones already there). */
+export async function addDirectory(): Promise<{ added: number }> {
+  return mutateProcurement<{ added: number }>((d) => {
+    const have = new Set(d.suppliers.map((s) => s.id));
+    const missing = directorySuppliers().filter((s) => !have.has(s.id) && d.suppliers.length < CAPS.suppliers);
+    if (!missing.length) return noWrite<{ added: number }>({ added: 0 });
+    d.suppliers.push(...missing);
+    return { added: missing.length };
   });
 }

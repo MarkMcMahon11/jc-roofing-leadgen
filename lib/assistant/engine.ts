@@ -14,6 +14,7 @@ import { applyFleet } from "./apply";
 import { loadCtx, resolveRole, type Ctx } from "./ctx";
 import { aiOwner, describe, execute, rulesOwner, type Io } from "./owner";
 import { pretty } from "./phone";
+import { logSupplierMessage, supplierByNumber } from "@/lib/orders/service";
 import { aiPublic, looksUrgent, rulesPublic, type PublicOutcome } from "./public";
 import { aiStaff, rulesStaff, type NewTask } from "./staff";
 import type { Msg, Role, Task } from "./types";
@@ -124,12 +125,30 @@ export async function handleInbound(m: WaInbound): Promise<void> {
   });
   if (!rec) return;
   if (rec.limited) {
+    // a saved supplier is never rate-limited into silence: their reply is exactly what the owner is waiting for
+    if (role === "public") {
+      const sup = await supplierByNumber(m.from).catch(() => undefined);
+      if (sup) {
+        await handleSupplier(ctx, m.from, sup.name, sup.id, text || `[${m.type}: a photo, voice note or file the assistant can't read here]`);
+        return;
+      }
+    }
     // someone flooding us: not stored, no reply, no AI spend. A genuine emergency still reaches Jamie.
     if (role === "public" && looksUrgent(text)) {
       const r = await addTask({ phone: m.from, who: rec.name ?? pretty(m.from), role: "public", kind: "urgent", urgent: true, summary: `Possibly urgent (sent while rate-limited): "${text.slice(0, 250)}"` });
       if (r.fresh || r.becameUrgent) await notifyOwner(ctx, ping(r.task), true);
     }
     return;
+  }
+
+  // A saved supplier (Healeys, a merchant...): never answered by the customer bot. Everything they write is kept with their
+  // order and passed straight on to the owner.
+  if (role === "public") {
+    const sup = await supplierByNumber(m.from).catch(() => undefined);
+    if (sup) {
+      await handleSupplier(ctx, m.from, sup.name, sup.id, text || `[${m.type}: a photo, voice note or file the assistant can't read here]`);
+      return;
+    }
   }
 
   if (!text) {
@@ -168,6 +187,30 @@ async function addTask(t: Omit<Task, "id" | "at" | "status">): Promise<{ task: T
 
 const kindWord = (t: Task) => (t.role === "staff" ? "Team" : t.kind === "supplier" ? "Supplier" : t.kind === "enquiry" ? "Enquiry" : "Message");
 const ping = (t: Task) => `${t.urgent ? "🚨 URGENT " : "📥 "}${kindWord(t)} from ${t.who}${t.role === "public" ? ` (${pretty(t.phone)})` : ""}: ${t.summary.slice(0, 350)}`;
+
+// ---------- a supplier we order from ----------
+async function handleSupplier(ctx: Ctx, phone: string, name: string, supplierId: string, raw: string) {
+  // one flat line: no line breaks (they could fake a task line), no direction-changing characters
+  const text = raw.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim();
+  let blocked = false;
+  let shouldPing = false;
+  await mutateAssistant((d) => {
+    const c = ensureContact(d, phone);
+    c.kind = "supplier";
+    c.name = name;
+    blocked = !!c.blocked;
+    if (!c.supplierPingAt || Date.now() - Date.parse(c.supplierPingAt) > 5 * 60_000) {
+      shouldPing = true;
+      c.supplierPingAt = new Date().toISOString();
+    }
+  });
+  const ref = await logSupplierMessage(supplierId, text).catch(() => undefined);
+  const summary = `${name}${ref ? ` (${ref})` : ""}: "${text.slice(0, 400)}"`;
+  const r = await addTask({ phone, who: name, role: "public", kind: "supplier", urgent: false, summary });
+  // supplier answers are exactly what the owner is waiting for: tell him now, even if his 24 h window is closed (by text).
+  // At most one alert every 5 minutes per supplier (follow-ups still fold into the same task), so a burst isn't a burst of texts.
+  if ((shouldPing || r.fresh) && !blocked) await notifyOwner(ctx, `📦 ${name}${ref ? ` about ${ref}` : ""}: ${text.slice(0, 500)}`, true);
+}
 
 // ---------- public ----------
 async function handlePublic(ctx: Ctx, rec: Rec, text: string) {

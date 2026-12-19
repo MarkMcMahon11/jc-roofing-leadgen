@@ -1,3 +1,5 @@
+import { directorySuppliers } from "./directory";
+
 // Materials orders: Jamie picks a customer site, chooses a supplier and the materials, and the supplier is asked to
 // deliver them to that site. The supplier gets an email/text with a one-tap page to confirm the delivery date.
 
@@ -9,6 +11,13 @@ export type Supplier = {
   contact?: string; // who to address it to
   account?: string; // Cairn Campbell Roofing's account number with them
   notes?: string;
+  whatsapp?: string; // orders and updates go here on WhatsApp (digits, UK or international)
+  address?: string;
+  website?: string;
+  hours?: string;
+  source?: string; // where these details came from
+  directory?: boolean; // part of the built-in Dumfries and Galloway list
+  unverified?: boolean; // details come from directories only: ring to confirm before the first order
   active: boolean;
 };
 
@@ -45,13 +54,13 @@ export type Order = {
   contactPhone?: string;
   notes?: string;
   status: OrderStatus;
-  sends: { at: string; channel: "email" | "sms"; to: string; result: "sent" | "preview" | "failed" }[];
+  sends: { at: string; channel: "email" | "sms" | "whatsapp"; to: string; result: "sent" | "preview" | "failed" }[];
   reply?: { at: string; action: "confirm" | "decline"; date?: string; note?: string };
   log: { at: string; text: string }[];
 };
 
 export type Procurement = { rev: number; seq: number; suppliers: Supplier[]; orders: Order[] };
-export const emptyProcurement = (): Procurement => ({ rev: 1, seq: 0, suppliers: [], orders: [] });
+export const emptyProcurement = (): Procurement => ({ rev: 1, seq: 0, suppliers: directorySuppliers(), orders: [] });
 
 /** What the supplier calls the site: just the customer's surname ("Mr and Mrs Carruthers" becomes "Carruthers"). */
 export const siteRef = (name: string) => {
@@ -59,5 +68,5 @@ export const siteRef = (name: string) => {
   return (parts.length > 1 ? parts[parts.length - 1] : name).slice(0, 80);
 };
 
-export const CAPS = { orders: 500, suppliers: 60, log: 40, perHour: 40 };
+export const CAPS = { orders: 500, suppliers: 100, log: 40, perHour: 40 };
 export const WINDOW_LABEL: Record<DeliveryWindow, string> = { morning: "Morning (7am to 12)", afternoon: "Afternoon (12 to 5pm)", any: "Any time that day" };

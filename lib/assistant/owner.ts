@@ -13,7 +13,7 @@ import { addDays, fmtDate, fmtDay, gbp, inLastDays, sum } from "@/lib/ops/format
 import { expenseCat, maintType } from "@/lib/ops/labels";
 import { buildAlerts, jobIssues, leadValue, scheduleItems } from "@/lib/ops/selectors";
 import type { ExpenseCategory, Job, MaintType } from "@/lib/ops/types";
-import { checkOrderInput, createOrder, loadProcurement, publicBase, setOrderStatus } from "@/lib/orders/service";
+import { channelsOf, checkOrderInput, createOrder, loadProcurement, publicBase, setOrderStatus } from "@/lib/orders/service";
 import { siteRef } from "@/lib/orders/types";
 import { aiConfigured } from "./llm";
 import { obj, runAgent, untrusted, type Turn } from "./agent";
@@ -95,7 +95,7 @@ export function describe(ctx: Ctx, a: OwnerAction, task?: Task): string {
     case "contact_bot":
       return a.bot ? `Hand ${pretty(a.phone)} back to the assistant` : `Take over ${pretty(a.phone)} (the assistant stops replying to them)`;
     case "order_materials":
-      return `Order materials from ${a.supplierName} to ${a.site.name} (${a.site.address}${a.site.postcode ? `, ${a.site.postcode}` : ""}) for ${fmtDay(a.deliverBy)}${a.window === "any" ? "" : `, ${a.window}`}: ${a.items.map((i) => `${i.qty} ${i.unit} ${i.description}`).join("; ")}${a.notes ? `. Note: ${a.notes}` : ""}. They'll get it by ${a.via} and can confirm with one tap`;
+      return `Order materials from ${a.supplierName} to ${a.site.name} (${a.site.address}${a.site.postcode ? `, ${a.site.postcode}` : ""}) for ${fmtDay(a.deliverBy)}${a.window === "any" ? "" : `, ${a.window}`}: ${a.items.map((i) => `${i.qty} ${i.unit} ${i.description}`).join("; ")}${a.notes ? `. Note: ${a.notes}` : ""}. ${/phone call/.test(a.via) ? `They have no WhatsApp or email, so it needs ${a.via}` : `They'll get it by ${a.via} and can confirm with one tap`}`;
     case "order_status":
       return `Mark materials order ${a.ref} as ${a.status}${a.status === "cancelled" ? " (the supplier is told)" : ""}`;
     case "book_service": {
@@ -206,8 +206,9 @@ export async function execute(ctx: Ctx, io: Io, a: OwnerAction): Promise<string>
     case "order_materials": {
       const r = await createOrder({ supplierId: a.supplierId, site: a.site, items: a.items, deliverBy: a.deliverBy, window: a.window, notes: a.notes, ...(ctx.settings.ownerPhone ? { contactName: "Jamie", contactPhone: ctx.settings.ownerPhone } : {}) }, { base: publicBase(), by: "whatsapp" });
       if (!r.ok) return `Couldn't: ${r.error}`;
-      const how = r.order.sends.map((s) => `${s.channel === "email" ? "email" : "text"} ${s.result === "sent" ? "sent" : s.result === "preview" ? "previewed only" : "FAILED"}`).join(", ");
-      return r.order.status === "failed" ? `Couldn't deliver ${r.order.ref} to ${a.supplierName} (${how}). Check their details in Materials orders.` : `Done: ${r.order.ref} sent to ${a.supplierName} (${how}). They can confirm with one tap and I'll tell you.`;
+      const how = r.order.sends.map((s) => `${s.channel === "email" ? "email" : s.channel === "whatsapp" ? "WhatsApp" : "text"} ${s.result === "sent" ? "sent" : s.result === "preview" ? "previewed only" : "FAILED"}`).join(", ");
+      if (!r.order.sends.length) return `Done: ${r.order.ref} is saved, but ${a.supplierName} has no WhatsApp or email, so you need to phone them to place it.`;
+      return r.order.status === "failed" ? `${r.order.ref} is saved but did NOT reach ${a.supplierName} (${how}). WhatsApp only lets us message someone who has written to us in the last 24 hours, so phone them to place it${r.order.log.length ? " (the number is on the order in Materials orders)" : ""}. Don't send it again.` : `Done: ${r.order.ref} sent to ${a.supplierName} (${how}). They can confirm with one tap and I'll tell you.`;
     }
     case "order_status": {
       const r = await setOrderStatus(a.orderId, a.status, publicBase());
@@ -428,7 +429,7 @@ async function runOwnerTool(ctx: Ctx, doc: AssistantDoc, actions: OwnerAction[],
     }
     case "suppliers_orders": {
       const p = await loadProcurement();
-      const sup = p.suppliers.filter((s) => s.active).map((s) => `${s.name}${s.email ? "" : " (text only)"} [id ${s.id}]`).join("\n") || "No suppliers saved yet.";
+      const sup = p.suppliers.filter((s) => s.active).map((s) => `${s.name} (${channelsOf(s).join(", ") || "phone call only"})${s.address ? `, ${s.address}` : ""} [id ${s.id}]`).join("\n") || "No suppliers saved yet.";
       const ord = p.orders.slice(0, 10).map((o) => `${o.ref} ${o.supplierName} to ${o.site.name}: ${o.items.length} item(s) by ${fmtDay(o.deliverBy)} [${o.status}]${o.reply?.date ? ` supplier says ${fmtDay(o.reply.date)}` : ""} [id ${o.id}]`).join("\n") || "No orders yet.";
       return untrusted(`Suppliers:\n${sup}\n\nRecent orders:\n${ord}`);
     }
@@ -448,9 +449,9 @@ async function runOwnerTool(ctx: Ctx, doc: AssistantDoc, actions: OwnerAction[],
         })
         .parse(input);
       const p = await loadProcurement();
-      const q = a.supplier.toLowerCase();
-      const sup = one(p.suppliers.filter((s) => s.active && (s.id === a.supplier || s.name.toLowerCase().includes(q))), a.supplier, (s) => s.name);
-      if (!sup.email && !sup.phone) throw new Error(`${sup.name} has no email or mobile saved.`);
+      const flat = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const sup = one(p.suppliers.filter((s) => s.active && (s.id === a.supplier || flat(s.name).includes(flat(a.supplier)))), a.supplier, (s) => s.name);
+      if (!sup.email && !sup.phone && !sup.whatsapp) throw new Error(`${sup.name} has no phone, WhatsApp or email saved yet.`);
       const job = a.job_id ? ctx.fleet.jobs.find((j) => j.id === a.job_id) : undefined;
       if (a.job_id && !job) throw new Error("No such job.");
       const leadId = a.lead_id ?? job?.leadId;
@@ -476,7 +477,7 @@ async function runOwnerTool(ctx: Ctx, doc: AssistantDoc, actions: OwnerAction[],
         type: "order_materials",
         supplierId: sup.id,
         supplierName: sup.name,
-        via: sup.email && sup.phone ? "email and text" : sup.email ? "email" : "text",
+        via: channelsOf(sup).map((c) => (c === "whatsapp" ? "WhatsApp" : c)).join(" and ") || `a phone call (${sup.phone}): they have to be rung to place it`,
         site: { ...v.site, ...(checked.postcode ? { postcode: checked.postcode } : {}) },
         items: v.items,
         deliverBy: v.deliverBy,

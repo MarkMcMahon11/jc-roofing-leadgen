@@ -92,7 +92,13 @@ with the site address, a map link, the materials and a private one-tap page (`/s
 site's pin shows what has been ordered, and everything is tracked on the Materials orders page (resend, "confirmed by phone",
 delivered, cancel: cancelling tells the supplier). Orders can also be made by WhatsApp ("order slate from Slate & Tile to the
 Carruthers job for Friday"); like every WhatsApp change, they only happen on YES.
-- Suppliers (name, email and/or mobile, account number) are kept under Materials orders > Suppliers.
+- Suppliers (WhatsApp, email, phone, address, hours, account number) are kept under Materials orders > Suppliers. A starting list of real
+  Dumfries & Galloway merchants (Healeys, SBS, MKM, Jewson, Travis Perkins, TAS and more, each with its source) is built in; the
+  "Add ... suppliers" button restores any that were removed. **WhatsApp orders** go through the assistant's WhatsApp line, anything the
+  supplier writes back (text, or a note that they sent a photo/voice note) is saved in the order's history, shown on the WhatsApp
+  assistant page, and sent to the owner at once (by text if his 24 h window is closed). The customer bot never answers a saved
+  supplier. WhatsApp only lets a business start a chat with a **template** message, so set `WHATSAPP_TEMPLATE_NAME` (one variable) to
+  reach a supplier who has never messaged; without one the first order shows a Call button, and once they reply the chat is open.
 - Emails need `RESEND_API_KEY` + `RESEND_FROM`, texts need the Twilio settings (same ones the quote form uses). Without them
   orders are **previewed**: saved and visible under Texts and emails, but nothing reaches the supplier.
 - The supplier's link uses `SITE_URL` if set, otherwise the address the dashboard is opened on. The supplier sees only the site

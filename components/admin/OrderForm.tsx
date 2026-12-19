@@ -17,6 +17,8 @@ const PRESETS = [
   "Natural slate (Welsh)", "Natural slate (Spanish)", "Fibre cement slate", "Concrete interlocking tiles", "Clay plain tiles", "Ridge tiles", "Hip tiles", "Roofing felt / breathable membrane", "Treated timber battens 38x25", "Counter battens 50x25",
   "Lead flashing code 4", "Lead flashing code 5", "Soakers", "Roofing nails (copper)", "Slate hooks", "Ridge vent", "Fascia board (uPVC)", "Soffit board (uPVC)", "Guttering 112mm half round", "Downpipe 68mm", "GRP flat roof kit", "EPDM membrane", "Roof insulation board",
 ];
+const isMobile = (p?: string) => !!p && /^07\d{9}$/.test(p);
+const channelNames = (s?: Supplier) => [s?.whatsapp && "WhatsApp", s?.email && "email", isMobile(s?.phone) && s?.phone !== s?.whatsapp && "text"].filter(Boolean) as string[];
 const UNITS = ["pcs", "bundles", "packs", "rolls", "pallets", "lengths", "m", "sheets", "bags", "tonnes", "litres"];
 
 /** Order materials to a site: pick a supplier, list what's needed and when. The supplier gets it by email/text and confirms with one tap. */
@@ -93,7 +95,7 @@ export function OrderForm({ site, onClose }: { site?: OrderSiteInput; onClose: (
       if (!(Number(r.qty) > 0)) return setError(`Enter a quantity for "${r.description.trim()}".`);
     }
     const sup = suppliers?.find((s) => s.id === supplierId);
-    if (!confirm(`Send this order to ${sup?.name ?? "the supplier"}?\n\n${items.length} item${items.length === 1 ? "" : "s"} to ${name.trim() || "the site"} for ${fmtDay(deliverBy)}.\nThey'll get it by ${[sup?.email && "email", sup?.phone && "text"].filter(Boolean).join(" and ")}.`)) return;
+    if (!confirm(`Send this order to ${sup?.name ?? "the supplier"}?\n\n${items.length} item${items.length === 1 ? "" : "s"} to ${name.trim() || "the site"} for ${fmtDay(deliverBy)}.\n${sup?.unverified ? `Heads up: ${sup.name}'s details come from directories and haven't been confirmed. Ring them first to check the number and address.\n\n` : ""}${channelNames(sup).length ? `They'll get it by ${channelNames(sup).join(" and ")}.` : `They have no WhatsApp or email, so you'll need to phone them${sup?.phone ? ` on ${sup.phone}` : ""} to place it. The order is saved with a Call button.`}`)) return;
     setBusy(true);
     try {
       const j = await post({
@@ -122,18 +124,22 @@ export function OrderForm({ site, onClose }: { site?: OrderSiteInput; onClose: (
 
   if (sent) {
     const failed = sent.status === "failed";
+    const delivered = sent.sends.some((x) => x.result === "sent");
+    const phoneIt = !failed && !delivered;
+    const sup2 = suppliers?.find((x) => x.id === sent.supplierId);
     return (
-      <Modal open onClose={onClose} title={failed ? "Order saved, not delivered" : "Order sent"}>
+      <Modal open onClose={onClose} title={failed ? "Order saved, not delivered" : phoneIt ? "Order saved: phone them" : "Order sent"}>
         <div className="space-y-3 text-sm">
-          <p className={`rounded-xl p-3 ${failed ? "border border-danger bg-danger-tint text-danger" : "bg-emerald-50 text-emerald-900"}`} role="status">
-            <b>{sent.ref}</b> {failed ? `couldn't be delivered to ${sent.supplierName}. Check their email or mobile, then press Send again on the Materials orders page.` : `has gone to ${sent.supplierName} for ${fmtDay(sent.deliverBy)}.`}
+          <p className={`rounded-xl p-3 ${failed ? "border border-danger bg-danger-tint text-danger" : phoneIt ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"}`} role="status">
+            <b>{sent.ref}</b> {failed ? `couldn't be delivered to ${sent.supplierName}. Check their email or mobile, then press Send again on the Materials orders page.` : phoneIt ? `is saved for ${fmtDay(sent.deliverBy)}, but ${sent.supplierName} has not received it yet. Phone them to place it.` : `has gone to ${sent.supplierName} for ${fmtDay(sent.deliverBy)}.`}
           </p>
           <ul className="space-y-1">
             {sent.sends.map((s, i) => (
-              <li key={i} className="flex items-center gap-2"><Check size={14} aria-hidden className={s.result === "failed" ? "text-danger" : "text-emerald-700"} /> {s.channel === "email" ? "Email" : "Text"} to {s.to}: {s.result === "sent" ? "sent" : s.result === "preview" ? "previewed only (not switched on yet, see Texts and emails)" : "failed"}</li>
+              <li key={i} className="flex items-center gap-2"><Check size={14} aria-hidden className={s.result === "failed" ? "text-danger" : "text-emerald-700"} /> {s.channel === "email" ? "Email" : s.channel === "whatsapp" ? "WhatsApp" : "Text"} to {s.to}: {s.result === "sent" ? "sent" : s.result === "preview" ? "previewed only (not switched on yet, see Texts and emails)" : "failed"}</li>
             ))}
           </ul>
-          <p className="text-steel">They can confirm the date or say they can&apos;t supply with one tap. You&apos;ll be told when they answer, and it shows on the site&apos;s pin and the Materials orders page.</p>
+          {phoneIt && sup2?.phone && <a href={`tel:${sup2.phone.replace(/\s/g, "")}`} className="flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark">Call {sup2.name.split(" ")[0]} on {sup2.phone}</a>}
+          {delivered && <p className="text-steel">They can confirm the date or say they can&apos;t supply with one tap. You&apos;ll be told when they answer, and it shows on the site&apos;s pin and the Materials orders page.</p>}
           <div className="flex justify-end gap-2">
             <Link href="/admin/orders" className="flex min-h-11 items-center rounded-xl border-[1.5px] border-ctrl px-4 py-2 font-semibold hover:bg-silver-soft">Materials orders</Link>
             <Button onClick={onClose}>Done</Button>
@@ -152,7 +158,7 @@ export function OrderForm({ site, onClose }: { site?: OrderSiteInput; onClose: (
           <Field label="Delivery address" className="sm:col-span-2">
             <Input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={200} required minLength={5} />
           </Field>
-          {!site && <button type="button" className="text-left text-xs font-semibold text-brand underline sm:col-span-2" onClick={() => { setName("Cairn Campbell Roofing yard"); setAddress(HQ.label); }}>Deliver to our yard instead</button>}
+          {!site && <button type="button" className="min-h-10 py-2 text-left text-xs font-semibold text-brand underline sm:col-span-2" onClick={() => { setName("Cairn Campbell Roofing yard"); setAddress(HQ.label); }}>Deliver to our yard instead</button>}
         </div>
 
         <div>
@@ -163,14 +169,14 @@ export function OrderForm({ site, onClose }: { site?: OrderSiteInput; onClose: (
           {suppliers === null ? <div className="text-sm text-steel">Loading…</div> : (
             suppliers.length > 0 && <Select aria-label="Supplier" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} required>
               <option value="">Choose a supplier</option>
-              {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}{s.email ? "" : " (text only)"}</option>)}
+              {suppliers.map((s) => <option key={s.id} value={s.id} disabled={!s.phone && !channelNames(s).length}>{channelNames(s).length ? `${channelNames(s).join(" / ")} · ${s.name}` : s.phone ? `Phone · ${s.name}` : `No contact yet · ${s.name}`}</option>)}
             </Select>
           )}
           {adding && (
             <div className="mt-2 grid gap-2 rounded-xl border border-edge bg-silver-soft p-3 sm:grid-cols-3">
               <Input aria-label="Supplier name" placeholder="Supplier name" value={ns.name} onChange={(e) => setNs({ ...ns, name: e.target.value })} maxLength={80} />
               <Input aria-label="Supplier email" type="email" placeholder="Email for orders" value={ns.email} onChange={(e) => setNs({ ...ns, email: e.target.value })} maxLength={254} />
-              <Input aria-label="Supplier mobile" type="tel" placeholder="Mobile (for texts)" value={ns.phone} onChange={(e) => setNs({ ...ns, phone: e.target.value })} maxLength={30} />
+              <Input aria-label="Supplier mobile" type="tel" placeholder="Phone or mobile" value={ns.phone} onChange={(e) => setNs({ ...ns, phone: e.target.value })} maxLength={30} />
               <div className="flex gap-2 sm:col-span-3">
                 <Button type="button" size="sm" onClick={() => void addSupplier()} disabled={busy || !ns.name.trim() || (!ns.email.trim() && !ns.phone.trim())}>Save supplier</Button>
                 {suppliers && suppliers.length > 0 && <Button type="button" size="sm" variant="secondary" onClick={() => setAdding(false)}>Cancel</Button>}

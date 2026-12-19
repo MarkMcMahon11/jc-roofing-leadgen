@@ -2,7 +2,7 @@ import { z } from "zod";
 import { bad } from "@/lib/http";
 import { clientIp, limited } from "@/lib/limits";
 import { crossSite, ownerSession, sameOrigin, unauthorized } from "@/lib/server/auth";
-import { createOrder, deleteSupplier, loadProcurement, publicBase, resendOrder, saveSupplier, setOrderStatus } from "@/lib/orders/service";
+import { addDirectory, createOrder, deleteSupplier, loadProcurement, publicBase, resendOrder, saveSupplier, setOrderStatus } from "@/lib/orders/service";
 
 export const maxDuration = 60;
 
@@ -23,13 +23,14 @@ export async function GET(req: Request) {
     suppliers: d.suppliers,
     orders: shown.map(({ token, ...o }) => ({ ...o, link: `${publicBase(req)}/supplier/order/${token}` })),
     awaiting,
-    config: { email: !!(process.env.RESEND_API_KEY && process.env.RESEND_FROM), sms: !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM) },
+    config: { whatsapp: !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID), email: !!(process.env.RESEND_API_KEY && process.env.RESEND_FROM), sms: !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM) },
   });
 }
 
 const Body = z.discriminatedUnion("op", [
   z.object({ op: z.literal("supplier_save"), supplier: z.unknown() }),
   z.object({ op: z.literal("supplier_delete"), id: z.string().max(60) }),
+  z.object({ op: z.literal("suppliers_directory") }),
   z.object({ op: z.literal("order_create"), order: z.unknown() }),
   z.object({ op: z.literal("order_resend"), id: z.string().max(60) }),
   z.object({ op: z.literal("order_status"), id: z.string().max(60), status: z.enum(["delivered", "cancelled", "confirmed"]) }),
@@ -48,6 +49,10 @@ export async function POST(req: Request) {
     case "supplier_save": {
       const r = await saveSupplier(b.supplier);
       return r.ok ? Response.json({ ok: true, supplier: r.supplier }) : bad(r.error);
+    }
+    case "suppliers_directory": {
+      const r = await addDirectory();
+      return Response.json({ ok: true, added: r.added });
     }
     case "supplier_delete": {
       const r = await deleteSupplier(b.id);
