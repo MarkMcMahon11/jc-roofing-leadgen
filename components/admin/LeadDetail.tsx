@@ -159,7 +159,7 @@ export function LeadDetail({ lead, onClose }: { lead: LeadView; onClose: () => v
           <p className="text-xs text-steel">Consent given {fmtDateTime(lead.consentAt ?? lead.createdAt)} (wording {lead.consentVersion ?? "v1"}).</p>
           {lead.legal ? (
             <p className="text-xs text-steel">
-              Privacy choices (version {lead.legal.version}, {fmtDateTime(lead.legal.at)}): contact {lead.legal.consents.contact ? "yes" : "no"} · 18+ and owner or permission {lead.legal.consents.adult ? "yes" : "no"} · offers and reminders {lead.legal.consents.marketing ? "yes" : "no"}. <Link href="/admin/legal" className="underline">Legal &amp; privacy</Link>
+              Privacy choices (version {lead.legal.version}, {fmtDateTime(lead.legal.at)}): 18+ and owner or permission {lead.legal.consents.adult ? "yes" : "no"} · offers and reminders {lead.legal.consents.marketing ? "yes" : "no"}. <Link href="/admin/legal" className="underline">Legal &amp; privacy</Link>
             </p>
           ) : (
             <p className="text-xs text-steel">No privacy pop-up record (enquiry made before it existed): no offers or reminders.</p>

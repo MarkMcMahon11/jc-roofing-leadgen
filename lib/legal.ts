@@ -32,6 +32,7 @@ export const DATA_WE_HOLD = [
   "Your inspection booking, notes from the visit, quotes, the job, payments and the messages about your enquiry.",
   "If we order materials for your job: the property address, and the name and number of whoever will be on site, go to the builders' merchant so they can deliver. Nothing else.",
   "Your privacy choices: which boxes you ticked, when, and which version of this wording you saw.",
+  "Photos taken on a phone can carry the place and time they were taken. We only use them to look at your roof.",
   "To keep the form safe, your internet address for a short time, and anonymous counts of how far people get through the form (no personal details).",
 ];
 
@@ -40,6 +41,9 @@ export const WHY = [
   "To carry out and guarantee the roofing work, and keep the records the law requires, such as tax records (contract and legal obligation).",
   "Only if you tick the box: occasional offers and seasonal roof-check reminders (consent). You can stop them at any time, and every message tells you how.",
   "To keep the website and the owner's dashboard secure and stop misuse (legitimate interests).",
+  "Your name, mobile and email are needed for us to give you a price and reply. Photos and extra details are optional.",
+  "Where the law or our insurance needs it, we may also share information with HMRC, our accountant and our insurers.",
+  "We don't make decisions about you by automated means alone. The app works out a guide price and checks the postcode is in our area; a person deals with every enquiry and every quote.",
 ];
 
 // ---- people who work for the business ----
@@ -55,7 +59,8 @@ export const STAFF_DATA = [
 export const STAFF_WHY = [
   "To pay you correctly and meet HMRC rules for PAYE and the Construction Industry Scheme (contract and legal obligation).",
   "To keep everyone safe on site and on the road: licence, card and training checks, rest breaks and long-day warnings (legal obligation and legitimate interests).",
-  "To deal fairly with fines, van costs and damage (legitimate interests).",
+  "To deal fairly with fines, van costs and damage (legitimate interests). Where your contract allows, a fine from your driving may be recharged to you.",
+  "Licence points and driving fines can count as information about offences. We hold them only to check you can drive the vans legally and to deal with fines, under the conditions the Data Protection Act 2018 sets, and only the owner sees them.",
 ];
 
 export const NO_TRACKING = "We don't track your location. The app has no GPS: your hours come only from the times you or the office record.";
@@ -69,7 +74,7 @@ export const SUPPLIER_DATA = "The business contact details of the builders' merc
 
 // ---- storage, sharing, retention, cookies ----
 export const WHERE_STORED =
-  "Our database is in London, UK (Supabase). The website is hosted by Vercel. When you type an address, the search goes to free address services (Photon, in Germany, and postcodes.io, in the UK). Maps on the owner's screens load map images from Esri (USA) and OpenStreetMap. Where a service is outside the UK, it's covered by the protections UK data law requires.";
+  "Our database is in London, UK (Supabase). The website is hosted by Vercel. When you type an address, the search goes to free address services (Photon, in Germany, and postcodes.io, in the UK). Maps on the owner's screens load map images from Esri (USA) and OpenStreetMap. Transfers to the EU rely on the UK's adequacy rules; transfers to the USA rely on the UK–US data bridge or the ICO's international data transfer addendum.";
 
 export const RETENTION = [
   "Enquiries with no inspection booked: deleted automatically after 6 months.",
@@ -78,7 +83,8 @@ export const RETENTION = [
   "Staff hours, pay and CIS records: 6 years after the end of the tax year (HMRC requires at least 3).",
   "Staff licence, card and training details: while you work for us, then 1 year.",
   "Messages on the business WhatsApp line (once it's switched on): 90 days.",
-  "Materials orders, which include the site address: 24 months after they're finished.",
+  "Materials orders, which include the site address: 24 months from the order.",
+  "Records of privacy choices and privacy requests: 6 years, as proof of what was agreed and done.",
   "Vans, costs and fines: 6 years, as business accounts.",
   "Photos and messages about an enquiry are deleted with it.",
   "While you fill in the quote form, your answers stay in this browser tab only (so a refresh doesn't lose them) until you press the button to get your price.",
@@ -97,28 +103,32 @@ export const SUBPROCESSORS: Subprocessor[] = [
   { name: "Resend", purpose: "Emails", location: "USA / EU", status: "off" },
   { name: "Anthropic", purpose: "Optional AI help (photo reads, the assistant)", location: "USA", status: "off" },
   { name: "Google Maps", purpose: "Address search and roof measuring", location: "USA / global", status: "off" },
+  { name: "Calendly", purpose: "Online inspection booking", location: "USA", status: "off" },
 ];
 export const SWITCHED_OFF_NOTE = "Services marked \"switched off\" are built in but don't receive any data. We'll update this page, and tell the business first, before any of them is switched on.";
 
 export const COOKIES =
-  "We only use what the site needs to work: a secure sign-in cookie for the owner's dashboard, your light or dark display choice there, and this browser's own storage to remember your privacy choices and your progress through the quote form. No advertising or analytics cookies, and no tracking across other websites. Because these are strictly necessary, the site doesn't need a cookie banner.";
+  "We only use what the site needs to work: a secure sign-in cookie for the owner's dashboard, your light or dark display choice there, and this browser's own storage to remember your privacy choices (with a random id for this browser, so your choices can be shown back to you) and your progress through the quote form. No advertising or analytics cookies, and no tracking across other websites. Because these are strictly necessary, the site doesn't need a cookie banner.";
 
 export const RIGHTS = [
   "See the information we hold about you and get a copy of it.",
   "Have it corrected if it's wrong, or deleted.",
   "Object to, or ask us to limit, how we use it.",
   "Withdraw any consent at any time (it doesn't affect what was done before).",
+  "Get the details you gave us in a format you can take elsewhere.",
   "Complain to the Information Commissioner's Office (ICO) if you're unhappy with how we handle it.",
 ];
 
-export const NEVER_SOLD = "We never sell your information, and we never use it for anything you haven't agreed to.";
+export const NEVER_SOLD = "We never sell your information, and we only use it as this notice explains.";
 
 // ---- terms ----
 export const TERMS = [
   "Prices on this website are guide prices, not quotes. Your written quote follows a free, no-obligation inspection.",
   "Booking an inspection doesn't commit you to anything.",
   "Please give accurate details, use only your own (or with permission), and don't misuse the form or send automated requests.",
+  "This site is for adults (18 or over).",
   "Your rights under consumer law, including the Consumer Rights Act 2015, aren't affected by anything here.",
+  "If you're unhappy with our work, please tell us first so we can put it right. You can also get free, independent consumer advice from Advice Direct Scotland (consumeradvice.scot).",
   `This site is run for ${CLIENT_COMPANY} by ${OPERATOR.company}. ${LAW.courts}`,
 ];
 
@@ -130,8 +140,9 @@ export const WORK_TERMS = [
 ];
 
 export const CANCELLATION = [
-  "If you agree a job with us at your home (or anywhere away from our premises), you can cancel within 14 days without giving a reason, and you'll get a cancellation form with your written terms.",
-  "We don't start work inside those 14 days unless you ask us to in writing. If you do and then cancel, you pay only for the work already done.",
+  "If you agree a job with us at your home, or by phone, email or online, you can cancel within 14 days of agreeing, without giving a reason. You'll get a cancellation form with your written quote.",
+  "We don't start inside those 14 days unless you ask us to in writing. If you do and then cancel, you pay a fair share for the work already done. Once the work is finished at your request, it can no longer be cancelled.",
+  "Urgent repairs you call us out for aren't covered by the 14 days, but any extra work we agree on that visit is.",
   "Any refund is paid within 14 days of you telling us you're cancelling.",
 ];
 
@@ -141,9 +152,8 @@ export type Consent = { id: string; label: string; required: boolean; roles?: Ro
 
 export const CONSENTS: Consent[] = [
   { id: "privacy", label: "I've read the privacy notice.", required: true },
-  { id: "contact", label: "Contact me about this quote (call, text or email).", required: true, roles: ["homeowner"] },
   { id: "adult", label: "I'm 18 or over, and I own this property or have the owner's permission to arrange work on it.", required: true, roles: ["homeowner"] },
-  { id: "marketing", label: "Occasional offers and seasonal roof-check reminders.", required: false, roles: ["homeowner"] },
+  { id: "marketing", label: `Occasional offers and roof-check reminders from ${CLIENT_COMPANY} by email or text.`, required: false, roles: ["homeowner"] },
 ];
 export const requiredCount = (role: Role = "homeowner") => CONSENTS.filter((c) => c.required && (!c.roles || c.roles.includes(role))).length;
 
@@ -240,15 +250,22 @@ export type LegalRecord = {
   at: string;
   userAgent: string;
 };
-export type PrivacyRequest = { id: string; userId: string; kind?: "delete" | "copy" | "correct" | "other"; contact: string; note: string; at: string; status: "open" | "done"; doneAt?: string };
+export type PrivacyRequest = { id: string; userId: string; kind?: "delete" | "copy" | "correct" | "stop" | "other"; contact: string; note: string; at: string; status: "open" | "done"; doneAt?: string };
 /** @deprecated old name, kept so older records still read */
 export type DeletionRequest = PrivacyRequest;
 export type LegalDoc = { rev: number; records: LegalRecord[]; requests: PrivacyRequest[] };
 export const emptyLegalDoc = (): LegalDoc => ({ rev: 0, records: [], requests: [] });
 
-/** Requests open longer than this are overdue (UK GDPR: one month). */
-export const REQUEST_DAYS = 30;
-export const requestDue = (r: PrivacyRequest) => new Date(Date.parse(r.at) + REQUEST_DAYS * 86_400_000).toISOString();
+/**
+ * UK GDPR gives one calendar month from the day a request arrives: 3 March → 3 April. When the next month has no such
+ * day, it's that month's last day (31 January → 28 or 29 February).
+ */
+export function requestDue(r: Pick<PrivacyRequest, "at">): string {
+  const d = new Date(r.at);
+  const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(d.getUTCDate(), last), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds())).toISOString();
+}
 
 /** The owner's current acceptance of the agreement (latest one for this version), if any. */
 export const ownerAcceptance = (doc: LegalDoc, version = LEGAL_VERSION) =>

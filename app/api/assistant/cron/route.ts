@@ -1,3 +1,4 @@
+import { purgeExpired } from "@/lib/store";
 import { timingSafeEqual } from "node:crypto";
 import { dailyRound } from "@/lib/assistant/reminders";
 
@@ -10,5 +11,6 @@ export async function GET(req: Request) {
   const got = Buffer.from(req.headers.get("authorization") ?? "");
   const want = Buffer.from(`Bearer ${secret}`);
   if (got.length !== want.length || !timingSafeEqual(got, want)) return Response.json({ error: "unauthorized" }, { status: 401 });
+  await purgeExpired().catch(console.error); // retention promised on the Legal & privacy page
   return Response.json(await dailyRound());
 }

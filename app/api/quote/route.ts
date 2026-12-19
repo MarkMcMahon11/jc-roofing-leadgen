@@ -19,6 +19,9 @@ export async function GET() {
     businessName: s.businessName,
     paused: s.paused,
     placesEnabled: placesEnabled(),
+    // say "we've texted / emailed you" only when those messages are switched on
+    sms: !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM),
+    email: !!(process.env.RESEND_API_KEY && process.env.RESEND_FROM),
     serviceAreaPrefixes: s.serviceAreaPrefixes,
     materials: s.materials.map(({ id, label, blurb, colours }) => ({ id, label, blurb, colours })),
   });
@@ -55,8 +58,11 @@ export async function POST(req: Request) {
   // The privacy pop-up choices made in this browser (whitelisted). Kept on the lead so the owner sees exactly what was agreed.
   const rawLegal = isObj(body.data) && isObj(body.data.legal) ? body.data.legal : null;
   const legalConsents = rawLegal ? cleanConsents(rawLegal.consents) : null;
-  const legal = legalConsents && requiredMet(legalConsents)
-    ? { version: typeof rawLegal?.version === "string" ? rawLegal.version.slice(0, 20) : LEGAL_VERSION, at: typeof rawLegal?.at === "string" && !Number.isNaN(Date.parse(rawLegal.at)) ? new Date(rawLegal.at).toISOString() : now, consents: legalConsents }
+  // only the current wording counts, and the time it was ticked must be believable (not in the future, not over 400 days ago)
+  const claimedAt = typeof rawLegal?.at === "string" ? Date.parse(rawLegal.at) : NaN;
+  const atOk = Number.isFinite(claimedAt) && claimedAt <= Date.now() + 5 * 60_000 && claimedAt >= Date.now() - 400 * 86_400_000;
+  const legal = legalConsents && requiredMet(legalConsents) && rawLegal?.version === LEGAL_VERSION
+    ? { version: LEGAL_VERSION, at: atOk ? new Date(claimedAt).toISOString() : now, consents: legalConsents }
     : undefined;
   const lead: Lead = {
     ...input,

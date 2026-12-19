@@ -188,7 +188,7 @@ export const supplierLink = (base: string, o: Order) => `${base}/supplier/order/
 
 export function emailBody(o: Order, s: Supplier, base: string, cancelled = false): { subject: string; body: string } {
   const hello = `Hello ${s.contact || s.name},`;
-  if (cancelled) return { subject: `CANCELLED: delivery request ${o.ref} (${o.site.name})`, body: `${hello}\n\nPlease cancel delivery request ${o.ref} for ${o.site.name} (${where(o)}). Sorry for the change.\n\n${BUSINESS.name}\n${BUSINESS.phone}` };
+  if (cancelled) return { subject: `CANCELLED: delivery request ${o.ref} (${o.site.name})`, body: `${hello}\n\nPlease cancel delivery request ${o.ref} for ${o.site.name} (${where(o)}). Sorry for the change.\n\n${[BUSINESS.name, BUSINESS.phone].filter(Boolean).join("\n")}` };
   const body = [
     hello,
     "",

@@ -15,7 +15,7 @@ import { normalisePhone, UK_POSTCODE, validEmail } from "@/lib/format";
 import { readAcceptance } from "@/lib/legal-client";
 
 type Mat = { id: string; label: string; blurb: string; colours: string[] };
-type Cfg = { businessName: string; paused: boolean; placesEnabled: boolean; materials: Mat[] };
+type Cfg = { businessName: string; paused: boolean; placesEnabled: boolean; materials: Mat[]; sms?: boolean; email?: boolean };
 type Result = { id: string; inArea: boolean; score: string; service?: ServiceId; low?: number; high?: number; basis?: string; noPrice?: boolean; earliestStart?: string; waitlist?: boolean };
 type D = Record<string, string | number | boolean | undefined>;
 
@@ -112,7 +112,7 @@ export default function QuoteWizard() {
     if (String(d.name ?? "").trim().length < 2) errs.name = "Please enter your name.";
     if (!normalisePhone(d.phone)) errs.phone = "Please enter a UK phone number, for example 07700 900123.";
     if (!validEmail(String(d.email ?? "").trim())) errs.email = "Please enter a valid email address.";
-    if (!d.consent) errs.consent = "Please tick the box so we can contact you.";
+    if (!d.consent) errs.consent = "Please tick the box to confirm.";
     setErrors(errs);
     const bad = ["name", "phone", "email", "consent"].find((k) => errs[k]);
     if (bad) { document.getElementById(`f-${bad}`)?.focus(); return; }
@@ -139,7 +139,7 @@ export default function QuoteWizard() {
       setBooked("");
       go(STEPS + 1);
     } catch {
-      setSubmitErr({ msg: `We couldn't reach our server. Please check your connection and try again, ${orCall()}.` });
+      setSubmitErr({ msg: `We couldn't reach our server. Please check your connection and try again${orCall()}.` });
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -322,7 +322,7 @@ export default function QuoteWizard() {
         {/* 6 · Contact */}
         {step === 6 && (
           <section>
-            <Label first hint="We'll text and email your price straight away.">Where should we send your price?</Label>
+            <Label first hint={cfg.sms && cfg.email ? "We'll text and email your price straight away." : cfg.sms ? "We'll text your price straight away." : cfg.email ? "We'll email your price straight away." : "Your price shows on the next screen, and we'll be in touch about it."}>Where should we send your price?</Label>
             <div className="space-y-2.5">
               <Field id="f-name" label="Your name" autoComplete="name" value={(d.name as string) ?? ""} onChange={(e) => set("name", e.target.value)} error={errors.name} />
               <Field id="f-phone" label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" value={(d.phone as string) ?? ""} onChange={(e) => set("phone", e.target.value)} error={errors.phone} />
@@ -333,7 +333,7 @@ export default function QuoteWizard() {
             </div>
             <label className="mt-3 flex gap-2.5 text-[0.8125rem] leading-snug text-mute">
               <input id="f-consent" type="checkbox" className="mt-0.5 h-[18px] w-[18px] flex-none accent-brand" checked={!!d.consent} onChange={(e) => set("consent", e.target.checked)} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? "f-consent-err" : undefined} />
-              <span>I&apos;m 18 or over and own this property or have the owner&apos;s permission. I agree to {cfg.businessName} contacting me about this enquiry by text, email or phone, and storing my details for that purpose. <Link href="/legal#privacy" target="_blank" className="underline">Privacy notice<span className="sr-only"> (opens in a new tab)</span></Link></span>
+              <span>I&apos;m 18 or over and own this property or have the owner&apos;s permission. I understand {cfg.businessName} will keep my details and use them to reply about this enquiry by phone, text or email. <Link href="/legal#privacy" target="_blank" className="underline">Privacy notice<span className="sr-only"> (opens in a new tab)</span></Link></span>
             </label>
             {errors.consent && <p id="f-consent-err" className="mt-1 text-[0.8125rem] text-danger">{errors.consent}</p>}
             {submitErr && (
@@ -355,7 +355,7 @@ export default function QuoteWizard() {
             {!result.inArea ? (
               <div className="rounded-xl bg-white p-4 ring-1 ring-line">
                 <h2 tabIndex={-1} data-step-heading className="text-[1.0625rem] font-semibold outline-none">Sorry, we only cover Dumfries &amp; Galloway</h2>
-                <p className="mt-1 text-[0.875rem] text-mute">We&apos;ve kept your details and will let you know if that changes.</p>
+                <p className="mt-1 text-[0.875rem] text-mute">We&apos;ll keep your enquiry for 6 months and let you know if that changes.</p>
               </div>
             ) : (
               <>
@@ -395,7 +395,7 @@ export default function QuoteWizard() {
                         <h3 className="text-[1.0625rem] font-bold text-green-800">Inspection booked ✓</h3>
                         <p className="mt-0.5 font-semibold">{fmtSlot(booked)}</p>
                         <p className="text-[0.875rem] text-mute">{d.address as string}</p>
-                        <p className="mt-2 text-[0.8125rem] text-mute">We&apos;ve texted and emailed your confirmation. If you can, have your loft hatch and any old roof paperwork to hand.</p>
+                        <p className="mt-2 text-[0.8125rem] text-mute">{cfg.sms && cfg.email ? "We've texted and emailed your confirmation." : cfg.sms ? "We've texted your confirmation." : cfg.email ? "We've emailed your confirmation." : "We'll be in touch to confirm."} If you can, have your loft hatch and any old roof paperwork to hand.</p>
                       </div>
                     ) : (
                       <>

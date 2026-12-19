@@ -67,7 +67,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
           <SupplierReply token={token} deliverBy={o.deliverBy} current={o.reply ? { action: o.reply.action, date: o.reply.date, note: o.reply.note } : undefined} />
         ) : (
           <p role="status" className="rounded-xl bg-cream p-3 text-sm">
-            {o.status === "delivered" ? "This order has been marked delivered. Thank you." : o.status === "cancelled" ? "This order has been cancelled." : o.status === "declined" ? "You told us you can't supply this order. Thank you." : "This link has expired."} Questions? Call {BUSINESS.phone}.
+            {o.status === "delivered" ? "This order has been marked delivered. Thank you." : o.status === "cancelled" ? "This order has been cancelled." : o.status === "declined" ? "You told us you can't supply this order. Thank you." : "This link has expired."}{BUSINESS.phone ? ` Questions? Call ${BUSINESS.phone}.` : ""}
           </p>
         )}
       </div>

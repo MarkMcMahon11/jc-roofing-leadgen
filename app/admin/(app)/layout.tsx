@@ -5,7 +5,8 @@ import { OpsProvider } from "@/lib/ops/store";
 import { ownerSession } from "@/lib/server/auth";
 import { metaOf } from "@/lib/server/background";
 import { openAdmin } from "@/lib/session";
-import { getLegalDoc } from "@/lib/store";
+import { after } from "next/server";
+import { getLegalDoc, purgeExpired } from "@/lib/store";
 import { ownerAcceptance } from "@/lib/legal";
 import { OwnerAgreementGate } from "@/components/admin/OwnerAgreement";
 import { parseTheme, resolveTheme, SCHEME_COOKIE, THEME_COOKIE } from "@/lib/theme";
@@ -18,6 +19,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const background = await metaOf();
   // Has the business accepted the current Service Agreement + DPA? null = records unreadable (the browser's copy decides).
   const agreed = await getLegalDoc().then((d) => !!ownerAcceptance(d)).catch(() => null);
+  // the deletions promised on the Legal & privacy page also run when the owner opens the dashboard (at most hourly)
+  after(() => purgeExpired().then(() => undefined).catch(console.error));
   const jar = await cookies();
   const theme = parseTheme(jar.get(THEME_COOKIE)?.value);
   const dark = jar.get(SCHEME_COOKIE)?.value === "dark";

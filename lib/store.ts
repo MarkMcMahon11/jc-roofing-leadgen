@@ -214,12 +214,21 @@ export const mutateLegalDoc = <R,>(fn: (doc: LegalDoc) => R) =>
   mutateDoc<LegalDoc, R>("legal", emptyLegalDoc, isLegal, (doc) => {
     const r = fn(doc);
     doc.rev += 1;
+    // privacy records are proof of what was agreed and done: kept 6 years (the owner's agreement always stays)
+    const sixYearsAgo = Date.now() - 6 * 365.25 * 86_400_000;
+    doc.records = doc.records.filter((x) => x.role === "owner" || Date.parse(x.at) >= sixYearsAgo);
+    doc.requests = doc.requests.filter((x) => x.status === "open" || Date.parse(x.doneAt ?? x.at) >= sixYearsAgo);
     if (doc.records.length > 3000) {
       // newest first; keep the document a sensible size, but never drop the owner's agreement records
       let homeowners = 0;
       doc.records = doc.records.filter((x) => x.role === "owner" || ++homeowners <= 2900);
     }
-    if (doc.requests.length > 500) doc.requests.length = 500;
+    if (doc.requests.length > 500) {
+      // never drop a request that still needs an answer; trim the oldest finished ones
+      const open = doc.requests.filter((x) => x.status === "open").length;
+      let done = 0;
+      doc.requests = doc.requests.filter((x) => x.status === "open" || ++done <= Math.max(0, 500 - open));
+    }
     return r;
   });
 

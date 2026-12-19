@@ -19,6 +19,7 @@ const DAY = 86_400_000;
 const KIND: Record<NonNullable<PrivacyRequest["kind"]>, { label: string; todo: string }> = {
   copy: { label: "Wants a copy", todo: "Check it's them (call or email the number or address on their enquiry). Open their enquiry under Leads and quotes and send them what we hold: details, answers, photos, quotes and messages." },
   correct: { label: "Wants a correction", todo: "Check it's them, open their enquiry under Leads and quotes, fix the detail, and tell them it's done." },
+  stop: { label: "No more offers", todo: "Stop sending them offers and reminders straight away (no need to check ID for this). Note it on their enquiry so nobody adds them back." },
   delete: { label: "Wants deleting", todo: "Check it's them. Open their enquiry under Leads and quotes and use Delete enquiry (photos and messages go too). If a job went ahead, tell them we must keep the job and tax records for 6 years, and delete the rest." },
   other: { label: "Asked something", todo: "Read their note, check it's them, and reply." },
 };
@@ -180,6 +181,14 @@ export default function LegalAdminPage() {
             how="Use the written quote template and cancellation form in the legal pack Max made you. Don't start inside the 14 days unless the customer asks in writing."
           />
           <Check
+            title="Privacy notice for your team"
+            state="Give to each person"
+            tone="amber"
+            why="People who work for you must be told what's kept about them (hours, pay, licence and card checks, fines). Licence points and fines count as information about offences, which needs a short written policy."
+            how="Give each team member the staff privacy notice from the legal pack (or the link to the staff section of the Legal & privacy page), and keep the policy document from the pack with your records."
+            action={<a href="/legal#staff" target="_blank" className={link}>Open the staff section</a>}
+          />
+          <Check
             title="Insurance"
             state="Check yours"
             tone="amber"
@@ -201,11 +210,11 @@ export default function LegalAdminPage() {
         <CardHeader title="How long we keep things" sub="Records past the time promised on the Legal & privacy page. Nothing is deleted without you." />
         <ul className="divide-y divide-silver">
           <Check
-            title="Customers whose job went ahead, over 6 years ago"
+            title="Job customers who first got in touch over 6 years ago"
             state={`${keep.oldWon}`}
             tone={keep.oldWon ? "amber" : "green"}
             why="Job records are kept 6 years (or as long as the guarantee) for guarantees, insurance and tax. After that they should go."
-            how="Open each one under Leads and quotes. If no guarantee is still running, use Delete enquiry."
+            how="Open each one under Leads and quotes. Count 6 years from when the work finished, not the enquiry. If that has passed and no guarantee is still running, use Delete enquiry."
             action={keep.oldWon ? <Link href="/admin/leads" className={link}>Open Leads and quotes</Link> : undefined}
           />
           <Check
@@ -231,7 +240,7 @@ export default function LegalAdminPage() {
         <CardHeader title="Customer consents on each enquiry" sub="What each customer agreed to, saved with their enquiry" />
         {leads.length ? (
           <Table minWidth={720}>
-            <thead><tr><Th>Customer</Th><Th>Enquiry</Th><Th>Version</Th><Th>Privacy notice</Th><Th>Contact</Th><Th>18+ and owner</Th><Th>Offers</Th></tr></thead>
+            <thead><tr><Th>Customer</Th><Th>Enquiry</Th><Th>Version</Th><Th>Privacy notice</Th><Th>18+ and owner</Th><Th>Offers</Th></tr></thead>
             <tbody>
               {leads.map((l) => (
                 <tr key={l.id}>
@@ -241,12 +250,11 @@ export default function LegalAdminPage() {
                     <>
                       <Td>{l.legal.version}</Td>
                       <Td>{yesNo(l.legal.consents.privacy)}</Td>
-                      <Td>{yesNo(l.legal.consents.contact)}</Td>
                       <Td>{yesNo(l.legal.consents.adult)}</Td>
                       <Td>{yesNo(l.legal.consents.marketing)}</Td>
                     </>
                   ) : (
-                    <td colSpan={5} className="border-b border-silver px-4 py-3 text-steel">Form consent only ({l.consentVersion ?? "v1"}): contact about this enquiry</td>
+                    <td colSpan={4} className="border-b border-silver px-4 py-3 text-steel">Form consent only ({l.consentVersion ?? "v1"}): contact about this enquiry</td>
                   )}
                 </tr>
               ))}

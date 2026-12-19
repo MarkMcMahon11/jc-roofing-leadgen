@@ -90,7 +90,7 @@ export default async function LegalPage() {
       <p>{SUPPLIER_DATA} We use this only to place, track and pay for orders.</p>
 
       <h2 id="sharing" className={h2}>{n("sharing")}. Who handles data for us</h2>
-      <p>Only these services, each under contract and only to run this app:</p>
+      <p>Vercel and Supabase work for us under contract. The address and map services are public services the app looks things up in. None of them may use your information for anything else.</p>
       <div className="overflow-x-auto rounded-xl ring-1 ring-line">
         <table className="w-full min-w-[30rem] bg-white text-left text-sm">
           <thead className="bg-cream"><tr><th className="p-2">Service</th><th className="p-2">What for</th><th className="p-2">Where</th></tr></thead>
@@ -118,7 +118,7 @@ export default async function LegalPage() {
 
       <h2 id="contact" className={h2}>{n("contact")}. Contact</h2>
       <ul className={list}>
-        <li>Privacy questions and requests: <a href={`mailto:${privacyEmail}`} className="underline">{privacyEmail}</a>{BUSINESS.phone ? `, or call ${BUSINESS.phone}` : ""}.</li>
+        <li>Privacy questions and requests: <a href={`mailto:${privacyEmail}`} className="underline">{privacyEmail}</a>{BUSINESS.phone ? `, or call ${BUSINESS.phone}` : ""}.{!BUSINESS.email && ` This address is run by ${OPERATOR.company}, which handles privacy requests for ${BUSINESS.name}.`}</li>
         <li>About your enquiry or your job: {BUSINESS.name}{BUSINESS.phone ? `, ${BUSINESS.phone}` : ""}{BUSINESS.email ? <>, <a href={`mailto:${BUSINESS.email}`} className="underline">{BUSINESS.email}</a></> : ""}.</li>
         <li>App operator: {OPERATOR.company} ({OPERATOR.name}), <a href={`mailto:${OPERATOR.email}`} className="underline">{OPERATOR.email}</a>.</li>
         {BUSINESS.icoNumber && <li>ICO registration number: {BUSINESS.icoNumber}.</li>}
@@ -129,7 +129,7 @@ export default async function LegalPage() {
       <h2 id="business" className={h2}>{n("business")}. The business and the app operator</h2>
       <p>{OPERATOR.company} and {CLIENT_COMPANY} have a Service Agreement and Data Processing Agreement (version {LEGAL_VERSION}). The main points:</p>
       <ul className={list}>{AGREEMENT_POINTS.map((x) => <li key={x}>{x}</li>)}</ul>
-      {agreement && <p className="rounded-xl bg-white p-3 text-sm ring-1 ring-line">Accepted for {agreement.company} by {agreement.name ?? "the owner"} on {fmt(agreement.at)}.</p>}
+      {agreement && <p className="rounded-xl bg-white p-3 text-sm ring-1 ring-line">Accepted for {agreement.company} on {fmt(agreement.at)}.</p>}
 
       <p className="border-t border-sand pt-4 text-sm text-mute">Last updated {fmt(`${LEGAL_VERSION}T12:00:00Z`)}.</p>
     </main>

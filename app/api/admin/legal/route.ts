@@ -53,7 +53,7 @@ export async function POST(req: Request) {
       if (typeof b.id !== "string") return bad("Invalid request");
       const found = await mutateLegalDoc((doc) => {
         const r = doc.requests.find((x) => x.id === b.id);
-        if (r) r.status = "done";
+        if (r) { r.status = "done"; r.doneAt = new Date().toISOString(); }
         return !!r;
       });
       return found ? Response.json({ ok: true }) : bad("That request no longer exists", 404);

@@ -44,6 +44,7 @@ const KINDS = [
   ["copy", "Send me a copy of my data"],
   ["correct", "Correct something"],
   ["delete", "Delete my data"],
+  ["stop", "Stop offers and reminders"],
   ["other", "Something else"],
 ] as const;
 

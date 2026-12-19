@@ -56,14 +56,14 @@ export function PrivacyDialog() {
           <p className="flex items-center gap-2 text-[0.8125rem] font-semibold text-brand">
             <ShieldCheck size={18} aria-hidden /> Privacy and security are built into {BUSINESS.name}&apos;s quote app
           </p>
-          <h1 id="legal-title" tabIndex={-1} className="mt-2 text-[1.25rem] font-bold leading-tight outline-none">Your privacy &amp; our agreement</h1>
+          <h1 id="legal-title" tabIndex={-1} className="mt-2 text-[1.25rem] font-bold leading-tight outline-none">Your privacy</h1>
           <p id="legal-intro" className="mt-1 text-[0.875rem] text-mute">Before you get your price, here&apos;s what happens to your details.</p>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[0.875rem] leading-snug">
             <li><b className="font-semibold">What we hold:</b> your name, phone, email, the property address, your answers and any photos you add.</li>
             <li><b className="font-semibold">Prices:</b> online prices are guides. Your written quote follows a free, no-obligation inspection.</li>
             <li><b className="font-semibold">Why:</b> to give you a guide price, contact you about it and book a free inspection.</li>
-            <li><b className="font-semibold">Where:</b> stored securely in London, UK. Only {BUSINESS.name} sees your enquiry.</li>
-            <li><b className="font-semibold">Never sold:</b> we never sell your information or use it for anything you haven&apos;t agreed to.</li>
+            <li><b className="font-semibold">Where:</b> stored securely in London, UK. Only {BUSINESS.name} and the company running this app for them see your enquiry.</li>
+            <li><b className="font-semibold">Never sold:</b> we never sell your information, and we only use it as the privacy notice explains.</li>
             <li><b className="font-semibold">Your rights:</b> see, correct or delete your data, or change your mind, at any time.</li>
           </ul>
           <p className="mt-2 text-[0.875rem]">
@@ -87,7 +87,7 @@ export function PrivacyDialog() {
           </fieldset>
           {!ok && <p className="mt-2 text-[0.8125rem] text-mute">Tick the required boxes to continue.</p>}
           <div className="mt-4 flex">
-            <Primary disabled={!ok} onClick={() => saveAcceptance(c)}>I agree and continue</Primary>
+            <Primary disabled={!ok} onClick={() => saveAcceptance(c)}>Continue</Primary>
           </div>
           {BUSINESS.phone && <p className="mt-3 text-[0.75rem] text-mute">Prefer to talk instead? Call {BUSINESS.phone}.</p>}
         </div>

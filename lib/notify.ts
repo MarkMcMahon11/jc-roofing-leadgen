@@ -123,7 +123,7 @@ export async function notify(l: Lead, s: Settings) {
         ? `Hi ${first}, thanks for your ${BUSINESS.name} enquiry. We'll be in touch soon to talk through what you need.${BUSINESS.phone ? ` Questions? ${BUSINESS.phone}` : ""}`
         : `Hi ${first}, thanks for your ${BUSINESS.name} enquiry. Estimate ${range(l)} (final price after a free inspection). Earliest start: around ${fmtMonth(l.earliestStart)}.${BUSINESS.phone ? ` Questions? ${BUSINESS.phone}` : ""}`;
   const emailText = fit
-    ? `${text}\n\nProperty: ${shortAddress(l)}\nJob: ${jobLine(l, s)}\n\n${l.noPrice ? "We will confirm the details and price with you." : "This is an estimate only. We confirm the final price at a free inspection."}\n\n${BUSINESS.name}\n${BUSINESS.phone}`
+    ? `${text}\n\nProperty: ${shortAddress(l)}\nJob: ${jobLine(l, s)}\n\n${l.noPrice ? "We will confirm the details and price with you." : "This is an estimate only. We confirm the final price at a free inspection."}\n\n${[BUSINESS.name, BUSINESS.phone].filter(Boolean).join("\n")}`
     : `${text}\n\n${BUSINESS.name}`;
   jobs.push(sms(l.phone, text, "customer", l.id), email(l.email, `Your ${BUSINESS.name} estimate`, emailText, "customer", l.id));
   await Promise.allSettled(jobs);
@@ -137,8 +137,8 @@ export async function notifyBooking(l: Lead, s: Settings, when: string) {
   await Promise.allSettled([
     sms(s.ownerPhone, ownerText, "owner", l.id),
     email(s.ownerEmail, `Inspection booked: ${l.name}, ${nice}`, `${ownerText}\n\n${mapLink(l)}`, "owner", l.id),
-    sms(l.phone, `Hi ${firstName(l)}, your free ${BUSINESS.name} roof inspection is booked for ${nice}. Need to change it? Call ${BUSINESS.phone}.`, "customer", l.id),
-    email(l.email, `Your ${BUSINESS.name} inspection: ${nice}`, `Hi ${firstName(l)},\n\nYour free roof inspection is booked for ${nice} at ${where}.\n\nIf you can, have your loft hatch and any old roof paperwork to hand. Need to change the time? Call ${BUSINESS.phone}.\n\n${BUSINESS.name}`, "customer", l.id),
+    sms(l.phone, `Hi ${firstName(l)}, your free ${BUSINESS.name} roof inspection is booked for ${nice}.${BUSINESS.phone ? ` Need to change it? Call ${BUSINESS.phone}.` : ""}`, "customer", l.id),
+    email(l.email, `Your ${BUSINESS.name} inspection: ${nice}`, `Hi ${firstName(l)},\n\nYour free roof inspection is booked for ${nice} at ${where}.\n\nIf you can, have your loft hatch and any old roof paperwork to hand.${BUSINESS.phone ? ` Need to change the time? Call ${BUSINESS.phone}.` : ""}\n\n${BUSINESS.name}`, "customer", l.id),
   ]);
 }
 
