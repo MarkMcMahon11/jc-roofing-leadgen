@@ -1,5 +1,6 @@
 "use client";
 
+import { Jump, jumpHref } from "@/components/admin/Jump";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -72,14 +73,15 @@ export default function VanPage() {
       {v.notes && <div className="rounded-xl border border-gold/70 bg-amber-50 px-4 py-3 text-sm">{v.notes}</div>}
 
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
-        <Stat label="Mileage" value={`${num(v.mileage)} mi`} tone={left < 0 ? "bad" : left < SERVICE_MILES_WARN ? "warn" : undefined} sub={left < 0 ? `Service overdue ${num(-left)} mi` : `Service in ${num(left)} mi`} />
-        <Stat label="Costs, 90 days" value={gbp(c90.total)} sub={`${gbp(c90.fuel)} of it fuel`} />
-        <Stat label="Booked, next 2 weeks" value={v.status === "off_road" ? "—" : pct(util)} sub="Working days with a job or visit" />
-        <Stat label="Worth about" value={gbp(v.value)} sub={`Bought for ${gbp(v.purchasePrice)}`} />
+        <Stat href={jumpHref(`/admin/vans/${v.id}`, "deadlines", "deadlines")} label="Mileage" value={`${num(v.mileage)} mi`} tone={left < 0 ? "bad" : left < SERVICE_MILES_WARN ? "warn" : undefined} sub={left < 0 ? `Service overdue ${num(-left)} mi` : `Service in ${num(left)} mi`} />
+        <Stat href={jumpHref("/admin/costs", `van:${v.id}`, "all-costs")} label="Costs, 90 days" value={gbp(c90.total)} sub={`${gbp(c90.fuel)} of it fuel`} />
+        <Stat href={jumpHref(`/admin/vans/${v.id}`, "jobs", "van-jobs")} label="Booked, next 2 weeks" value={v.status === "off_road" ? "—" : pct(util)} sub="Working days with a job or visit" />
+        <Stat href={jumpHref(`/admin/vans/${v.id}`, "edit")} label="Worth about" value={gbp(v.value)} sub={`Bought for ${gbp(v.purchasePrice)}`} />
       </div>
 
       <div className="grid gap-4 @3xl:grid-cols-3">
-        <Card>
+        <Jump onShow={(s) => s === "edit" && setEdit(true)} />
+        <Card id="deadlines">
           <CardHeader title="Deadlines" action={<button type="button" onClick={() => setEdit(true)} className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-steel hover:text-night"><Pencil size={12} /> Update</button>} />
           <ul className="divide-y divide-silver">
             {docs.map(([label, , date]) => {
@@ -124,7 +126,7 @@ export default function VanPage() {
       </div>
 
       <div className="grid gap-4 @3xl:grid-cols-2">
-        <Card>
+        <Card id="van-jobs">
           <CardHeader title="Jobs and visits" sub={`${jobs.length} on record`} />
           <ul className="max-h-80 divide-y divide-silver overflow-y-auto">
             {jobs.slice(0, 12).map((j) => (

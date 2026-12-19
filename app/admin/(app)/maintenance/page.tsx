@@ -1,5 +1,6 @@
 "use client";
 
+import { Jump, jumpHref } from "@/components/admin/Jump";
 import Link from "next/link";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -40,13 +41,14 @@ export default function MaintenancePage() {
         actions={<Button onClick={() => setAdding(true)}><Plus size={16} /> Book a service or repair</Button>}
       />
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
-        <Stat label="In the garage now" value={db.vehicles.filter((v) => v.status === "in_garage").length} tone="warn" sub="Vans not earning" />
-        <Stat label="Spent, 90 days" value={gbp(spent90)} sub={`${recent.length} job${recent.length === 1 ? "" : "s"}`} />
-        <Stat label="Days off the road (90 days)" value={downtime} sub="All vans together" />
-        <Stat label="Service due or overdue" value={due.length} tone={due.some((v) => v.nextServiceMiles < v.mileage) ? "bad" : undefined} sub="Under 1,000 miles or 30 days" />
+        <Stat href={jumpHref("/admin/maintenance", "open", "open")} label="In the garage now" value={db.vehicles.filter((v) => v.status === "in_garage").length} tone="warn" sub="Vans not earning" />
+        <Stat href={jumpHref("/admin/maintenance", "history", "history")} label="Spent, 90 days" value={gbp(spent90)} sub={`${recent.length} job${recent.length === 1 ? "" : "s"}`} />
+        <Stat href={jumpHref("/admin/maintenance", "history", "history")} label="Days off the road (90 days)" value={downtime} sub="All vans together" />
+        <Stat href={jumpHref("/admin/maintenance", "due", "due")} label="Service due or overdue" value={due.length} tone={due.some((v) => v.nextServiceMiles < v.mileage) ? "bad" : undefined} sub="Under 1,000 miles or 30 days" />
       </div>
 
-      <Card>
+      <Jump />
+      <Card id="open">
         <CardHeader title="Booked and in the garage" sub={`${open.length} order${open.length === 1 ? "" : "s"}`} />
         {open.length === 0 ? (
           <Empty>Nothing booked in.</Empty>
@@ -79,7 +81,7 @@ export default function MaintenancePage() {
       </Card>
 
       <div className="grid gap-4 @3xl:grid-cols-3">
-        <Card>
+        <Card id="due">
           <CardHeader title="Service due" sub="By mileage or date" />
           <ul className="divide-y divide-silver">
             {due.map((v) => {
@@ -110,7 +112,7 @@ export default function MaintenancePage() {
         </Card>
       </div>
 
-      <Card>
+      <Card id="history">
         <CardHeader title="History" sub="Last 40 finished jobs" />
         <Table minWidth={680}>
           <thead><tr><Th>Finished</Th><Th>Van</Th><Th>Work</Th><Th>Garage</Th><Th right>Days off</Th><Th right>Cost</Th></tr></thead>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Jump, jumpHref } from "@/components/admin/Jump";
 import { useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, Card, CardHeader, Empty, Field, FormError, Input, Modal, PageHeader, Plate, Select, Stat, Table, Td, Th } from "@/components/admin/ui";
@@ -17,6 +18,7 @@ export default function CostsPage() {
   const [adding, setAdding] = useState(false);
   const [vanF, setVanF] = useState("");
   const [catF, setCatF] = useState("");
+  const [periodF, setPeriodF] = useState<"" | "month" | "last" | "90">("");
   const [limit, setLimit] = useState(40);
 
   const t = today();
@@ -35,7 +37,16 @@ export default function CostsPage() {
     };
   }, [db, t]);
 
-  const rows = db.expenses.filter((e) => (!vanF || e.vehicleId === vanF) && (!catF || e.category === catF));
+  const mk = monthKey(t);
+  const lastMk = monthKey(addDays(mk + "-01", -1));
+  const inPeriod = (date: string) => (periodF === "month" ? date.startsWith(mk) : periodF === "last" ? date.startsWith(lastMk) : periodF === "90" ? inLastDays(date, 90, t) : true);
+  const rows = db.expenses.filter((e) => (!vanF || e.vehicleId === vanF) && (!catF || e.category === catF) && inPeriod(e.date));
+  function show(s: string) {
+    setLimit(40);
+    if (s === "month" || s === "last" || s === "90") { setPeriodF(s); setVanF(""); setCatF(""); }
+    else if (s === "fuel") { setPeriodF("90"); setCatF("fuel"); setVanF(""); }
+    else if (s.startsWith("van:")) { setVanF(s.slice(4)); setPeriodF("90"); setCatF(""); }
+  }
   const onRoadVans = db.vehicles.filter((v) => v.status !== "off_road").length;
   const vanTotal90 = sum(m.in90.filter((e) => e.vehicleId).map((e) => e.amount));
   const general90 = sum(m.in90.filter((e) => !e.vehicleId).map((e) => e.amount));
@@ -45,10 +56,10 @@ export default function CostsPage() {
     <div className="space-y-6">
       <PageHeader title="Costs" sub="What the vans cost to run: fuel, servicing, insurance, tax and more" actions={<Button onClick={() => setAdding(true)}><Plus size={16} /> Add a cost</Button>} />
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
-        <Stat label="This month" value={gbp(Math.round(m.this))} sub={`Last month ${gbp(Math.round(m.last))}`} tone={m.this > m.last ? "warn" : "good"} />
-        <Stat label="Last 90 days" value={gbp(Math.round(m.total90))} sub={`${m.in90.length} entries`} />
-        <Stat label="Per van, per month" value={gbp(Math.round(perVan))} sub="Van costs only, averaged over 90 days" />
-        <Stat label="Fuel share" value={m.total90 ? `${Math.round((m.fuel90 / m.total90) * 100)}%` : "—"} sub={`${gbp(Math.round(m.fuel90))} on fuel`} />
+        <Stat href={jumpHref("/admin/costs", "month", "all-costs")} label="This month" value={gbp(Math.round(m.this))} sub={`Last month ${gbp(Math.round(m.last))}`} tone={m.this > m.last ? "warn" : "good"} />
+        <Stat href={jumpHref("/admin/costs", "90", "all-costs")} label="Last 90 days" value={gbp(Math.round(m.total90))} sub={`${m.in90.length} entries`} />
+        <Stat href={jumpHref("/admin/costs", "by-van", "by-van")} label="Per van, per month" value={gbp(Math.round(perVan))} sub="Van costs only, averaged over 90 days" />
+        <Stat href={jumpHref("/admin/costs", "fuel", "all-costs")} label="Fuel share" value={m.total90 ? `${Math.round((m.fuel90 / m.total90) * 100)}%` : "—"} sub={`${gbp(Math.round(m.fuel90))} on fuel`} />
       </div>
 
       <div className="grid gap-4 @3xl:grid-cols-3">
@@ -64,7 +75,8 @@ export default function CostsPage() {
         </Card>
       </div>
 
-      <Card>
+      <Jump onShow={show} />
+      <Card id="by-van">
         <CardHeader title="By van, 90 days" />
         <Table minWidth={620}>
           <thead><tr><Th>Van</Th><Th right>Fuel</Th><Th right>Everything else</Th><Th right>Total</Th></tr></thead>
@@ -88,9 +100,15 @@ export default function CostsPage() {
         {db.vehicles.length === 0 && <Empty>Add your vans first.</Empty>}
       </Card>
 
-      <Card>
-        <CardHeader title="All costs" sub={`${rows.length} entr${rows.length === 1 ? "y" : "ies"}`} />
-        <div className="grid gap-3 border-b border-silver p-4 sm:grid-cols-2">
+      <Card id="all-costs">
+        <CardHeader title="All costs" sub={`${rows.length} entr${rows.length === 1 ? "y" : "ies"} · ${gbp(Math.round(sum(rows.map((e) => e.amount))))}`} />
+        <div className="grid gap-3 border-b border-silver p-4 sm:grid-cols-3">
+          <Select aria-label="Filter by date" value={periodF} onChange={(e) => { setPeriodF(e.target.value as typeof periodF); setLimit(40); }} className="!mt-0">
+            <option value="">Any date</option>
+            <option value="month">This month</option>
+            <option value="last">Last month</option>
+            <option value="90">Last 90 days</option>
+          </Select>
           <Select aria-label="Filter by van" value={vanF} onChange={(e) => { setVanF(e.target.value); setLimit(40); }} className="!mt-0">
             <option value="">All vans</option>
             {db.vehicles.map((v) => <option key={v.id} value={v.id}>{v.reg}</option>)}

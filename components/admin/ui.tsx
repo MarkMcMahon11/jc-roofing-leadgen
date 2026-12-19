@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
+import { jumpHere } from "@/components/admin/Jump";
 
 export type Tone = "green" | "amber" | "red" | "blue" | "slate" | "violet";
 
@@ -24,15 +25,15 @@ export function Badge({ tone = "slate", children, dot }: { tone?: Tone; children
   );
 }
 
-export function Card({ children, className = "", href }: { children: React.ReactNode; className?: string; href?: string }) {
-  const cls = `elev min-w-0 rounded-2xl ${className}`;
+export function Card({ children, className = "", href, id, onClick }: { children: React.ReactNode; className?: string; href?: string; id?: string; onClick?: React.MouseEventHandler<HTMLAnchorElement> }) {
+  const cls = `elev min-w-0 rounded-2xl ${id ? "scroll-mt-24" : ""} ${className}`;
   if (href)
     return (
-      <Link href={href} className={`${cls} elev-hover block`}>
+      <Link id={id} href={href} onClick={onClick} className={`${cls} elev-hover block`}>
         {children}
       </Link>
     );
-  return <div className={cls}>{children}</div>;
+  return <div id={id} className={cls}>{children}</div>;
 }
 
 export function CardHeader({ title, sub, action }: { title: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode }) {
@@ -50,11 +51,15 @@ export function CardHeader({ title, sub, action }: { title: React.ReactNode; sub
 export function Stat({ label, value, sub, href, tone, icon }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode; href?: string; tone?: "good" | "bad" | "warn"; icon?: React.ReactNode }) {
   const subCls = tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-danger" : tone === "warn" ? "text-amber-700" : "text-steel";
   return (
-    <Card href={href} className="relative overflow-hidden p-4 sm:p-5">
+    <Card href={href} onClick={href ? (e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && jumpHere(href)) e.preventDefault(); } : undefined} className="relative overflow-hidden p-4 sm:p-5">
       <span aria-hidden className="absolute inset-x-5 top-0 h-px bg-gradient-to-r from-brand/80 via-brand/20 to-transparent" />
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-steel">{label}</span>
-        {icon && <span aria-hidden className="chip-3d grid h-8 w-8 shrink-0 place-items-center rounded-lg text-steel">{icon}</span>}
+        {icon ? (
+          <span aria-hidden className="chip-3d grid h-8 w-8 shrink-0 place-items-center rounded-lg text-steel">{icon}</span>
+        ) : (
+          href && <ChevronRight aria-hidden size={16} className="shrink-0 text-ctrl" />
+        )}
       </div>
       <div className="mt-2 truncate text-2xl font-bold tracking-tight text-night tabular-nums @7xl:text-3xl">{value}</div>
       {sub && <div className={`mt-1 text-xs font-medium ${subCls}`}>{sub}</div>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Jump, jumpHref } from "@/components/admin/Jump";
 import Link from "next/link";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -10,7 +11,7 @@ import { fineStatus, fineType } from "@/lib/ops/labels";
 import { useOps } from "@/lib/ops/store";
 import type { FleetDB, Fine, FineType } from "@/lib/ops/types";
 
-type Filter = "all" | "open" | Fine["status"];
+type Filter = "all" | "open" | "year" | Fine["status"];
 
 /** Who had the van that day: the crew sent out with it on a job, otherwise its usual driver. */
 function suggestDriver(db: FleetDB, vanId: string, date: string): string {
@@ -26,7 +27,7 @@ export default function FinesPage() {
 
   const open = db.fines.filter((f) => f.status === "to_name" || f.status === "named" || f.status === "appealed");
   const toName = db.fines.filter((f) => f.status === "to_name").sort((a, b) => (a.nameBy < b.nameBy ? -1 : 1));
-  const shown = db.fines.filter((f) => (filter === "all" ? true : filter === "open" ? open.includes(f) : f.status === filter)).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const shown = db.fines.filter((f) => (filter === "all" ? true : filter === "open" ? open.includes(f) : filter === "year" ? f.date >= addDays(today(), -365) : f.status === filter)).sort((a, b) => (a.date < b.date ? 1 : -1));
   const year = db.fines.filter((f) => f.date >= addDays(today(), -365));
   const set = (f: Fine, s: Fine["status"]) => mutate((d) => setFineStatus(d, f.id, s));
 
@@ -34,12 +35,14 @@ export default function FinesPage() {
     <div className="space-y-6">
       <PageHeader title="Fines and notices" sub="Parking, speeding and bus-lane notices sent to the company as the vehicle's keeper" actions={<Button onClick={() => setAdding(true)}><Plus size={16} /> Record a notice</Button>} />
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
-        <Stat label="Name the driver" value={toName.length} tone={toName.length ? "bad" : undefined} sub={toName[0] ? `Soonest: ${relDays(daysBetween(today(), toName[0].nameBy))}` : "Nothing waiting"} />
-        <Stat label="Still open" value={open.length} sub="Not yet paid" />
-        <Stat label="Last 12 months" value={gbp(sum(year.map((f) => f.amount)))} sub={`${year.length} notice${year.length === 1 ? "" : "s"}`} />
-        <Stat label="Points handed out" value={sum(year.map((f) => f.points))} sub="Last 12 months" />
+        <Stat href={jumpHref("/admin/fines", "to_name", "list")} label="Name the driver" value={toName.length} tone={toName.length ? "bad" : undefined} sub={toName[0] ? `Soonest: ${relDays(daysBetween(today(), toName[0].nameBy))}` : "Nothing waiting"} />
+        <Stat href={jumpHref("/admin/fines", "open", "list")} label="Still open" value={open.length} sub="Not yet paid" />
+        <Stat href={jumpHref("/admin/fines", "year", "list")} label="Last 12 months" value={gbp(sum(year.map((f) => f.amount)))} sub={`${year.length} notice${year.length === 1 ? "" : "s"}`} />
+        <Stat href={jumpHref("/admin/fines", "year", "list")} label="Points handed out" value={sum(year.map((f) => f.points))} sub="Last 12 months" />
       </div>
 
+      <Jump onShow={(s) => { if (["all", "open", "year", "to_name", "named", "recharged", "paid", "appealed"].includes(s)) setFilter(s as Filter); }} />
+      <div id="list" className="scroll-mt-24">
       <Segmented
         value={filter}
         onChange={setFilter}
@@ -49,9 +52,11 @@ export default function FinesPage() {
           { value: "named", label: "Driver named", count: db.fines.filter((f) => f.status === "named").length },
           { value: "recharged", label: "Taken from driver", count: db.fines.filter((f) => f.status === "recharged").length },
           { value: "paid", label: "Paid", count: db.fines.filter((f) => f.status === "paid").length },
+          { value: "year", label: "Last 12 months", count: year.length },
           { value: "all", label: "All", count: db.fines.length },
         ]}
       />
+      </div>
 
       <Card>
         <Table minWidth={980}>

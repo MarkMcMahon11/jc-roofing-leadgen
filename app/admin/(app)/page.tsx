@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { jumpHref } from "@/components/admin/Jump";
 import { Suspense, useMemo } from "react";
 import { AlertTriangle, ArrowRight, CalendarDays, Inbox, TrendingUp, Truck } from "lucide-react";
 import { Badge, Card, CardHeader, Plate, Progress, Stat } from "@/components/admin/ui";
@@ -122,16 +123,16 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4 @3xl:gap-4">
         <Stat
-          href="/admin/leads"
+          href={jumpHref("/admin/leads", "new", "list")}
           label="New leads"
           value={m.newLeads.length}
           icon={<Inbox size={18} />}
           tone={m.newLeads.some((l) => l.score === "hot") ? "bad" : undefined}
           sub={`${m.newLeads.filter((l) => l.score === "hot").length} hot · ${m.weekLeads} in the last 7 days`}
         />
-        <Stat href="/admin/jobs" label="Next 7 days" value={`${m.visits + m.jobsOn}`} icon={<CalendarDays size={18} />} sub={`${m.visits} inspection${m.visits === 1 ? "" : "s"} · ${m.jobsOn} job${m.jobsOn === 1 ? "" : "s"} on`} />
+        <Stat href={jumpHref("/admin/jobs", "schedule", "schedule")} label="Next 7 days" value={`${m.visits + m.jobsOn}`} icon={<CalendarDays size={18} />} sub={`${m.visits} inspection${m.visits === 1 ? "" : "s"} · ${m.jobsOn} job${m.jobsOn === 1 ? "" : "s"} on`} />
         <Stat
-          href="/admin/vans"
+          href={jumpHref("/admin/vans", "in_use", "list")}
           label="Vans working"
           value={`${working}/${db.vehicles.length}`}
           icon={<Truck size={18} />}
@@ -139,7 +140,7 @@ export default function Dashboard() {
           sub={`${idle} at the yard${garage ? ` · ${garage} in the garage` : ""}`}
         />
         <Stat
-          href="/admin/costs"
+          href={jumpHref("/admin/costs", "month", "all-costs")}
           label="Running costs this month"
           value={gbp(Math.round(m.costsThis))}
           icon={<TrendingUp size={18} />}
@@ -216,17 +217,19 @@ export default function Dashboard() {
           <CardHeader title="Pipeline" sub="Real enquiries, by where they've got to" action={<Link href="/admin/leads" className="inline-flex min-h-10 items-center whitespace-nowrap text-xs font-medium text-steel hover:text-night">Leads →</Link>} />
           <ul className="space-y-3.5 p-5">
             {([
-              ["New or contacted", m.pipe.new + m.pipe.contacted, "brand"],
-              ["Quoted", m.pipe.quoted, "amber"],
-              ["Won", m.pipe.won, "green"],
-              ["Lost", m.pipe.lost, "slate"],
-            ] as const).map(([label, n, tone]) => (
+              ["New or contacted", m.pipe.new + m.pipe.contacted, "brand", "new"],
+              ["Quoted", m.pipe.quoted, "amber", "quoted"],
+              ["Won", m.pipe.won, "green", "won"],
+              ["Lost", m.pipe.lost, "slate", "lost"],
+            ] as const).map(([label, n, tone, show]) => (
               <li key={label}>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-medium">{label}</span>
-                  <span className="tabular-nums text-steel">{n}</span>
-                </div>
-                <Progress value={n / pipeMax} tone={tone} />
+                <Link href={jumpHref("/admin/leads", show, "list")} className="-mx-2 block rounded-lg px-2 py-1 hover:bg-silver-soft">
+                  <div className="mb-1 flex justify-between text-xs">
+                    <span className="font-medium">{label}</span>
+                    <span className="tabular-nums text-steel">{n} ›</span>
+                  </div>
+                  <Progress value={n / pipeMax} tone={tone} />
+                </Link>
               </li>
             ))}
             <li className="border-t border-silver pt-3 text-xs text-steel">

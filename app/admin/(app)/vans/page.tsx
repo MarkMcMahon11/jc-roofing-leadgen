@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Jump } from "@/components/admin/Jump";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
@@ -39,7 +40,8 @@ export default function VansPage() {
         actions={<Button onClick={() => setAdding(true)}><Plus size={16} /> Add van</Button>}
       />
 
-      <div className="mb-4 flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:justify-between">
+      <Jump onShow={(s) => { if (["all", "in_use", "at_yard", "in_garage", "off_road"].includes(s)) { setFilter(s as Filter); setQ(""); } }} />
+      <div id="list" className="mb-4 flex scroll-mt-24 flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:justify-between">
         <Segmented
           value={filter}
           onChange={setFilter}

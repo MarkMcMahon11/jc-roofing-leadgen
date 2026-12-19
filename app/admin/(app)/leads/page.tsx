@@ -1,5 +1,6 @@
 "use client";
 
+import { Jump, jumpHref } from "@/components/admin/Jump";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { Search } from "lucide-react";
@@ -43,13 +44,14 @@ function Leads() {
       <PageHeader title="Leads and quotes" sub={`${biz.leads.filter((l) => l.score !== "not-a-fit").length} enquiries from the quote form`} />
 
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
-        <Stat label="New" value={pipe.new} sub={`${biz.leads.filter((l) => l.status === "new" && l.score === "hot").length} hot`} tone={pipe.new ? "bad" : undefined} />
-        <Stat label="Quoted" value={pipe.quoted} sub="Waiting on the customer" />
-        <Stat label="Won" value={pipe.won} sub={`about ${gbp(Math.round(pipe.wonValue))}`} tone="good" />
-        <Stat label="Win rate" value={pipe.won + pipe.lost ? pct(pipe.won / (pipe.won + pipe.lost)) : "—"} sub={`${pipe.won} won · ${pipe.lost} lost`} />
+        <Stat href={jumpHref("/admin/leads", "new", "list")} label="New" value={pipe.new} sub={`${biz.leads.filter((l) => l.status === "new" && l.score === "hot").length} hot`} tone={pipe.new ? "bad" : undefined} />
+        <Stat href={jumpHref("/admin/leads", "quoted", "list")} label="Quoted" value={pipe.quoted} sub="Waiting on the customer" />
+        <Stat href={jumpHref("/admin/leads", "won", "list")} label="Won" value={pipe.won} sub={`about ${gbp(Math.round(pipe.wonValue))}`} tone="good" />
+        <Stat href={jumpHref("/admin/leads", "lost", "list")} label="Win rate" value={pipe.won + pipe.lost ? pct(pipe.won / (pipe.won + pipe.lost)) : "—"} sub={`${pipe.won} won · ${pipe.lost} lost`} />
       </div>
 
-      <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:justify-between">
+      <Jump onShow={(s) => { if (["all", "new", "contacted", "quoted", "won", "lost"].includes(s)) { setFilter(s as Filter); setQ(""); } }} />
+      <div id="list" className="flex scroll-mt-24 flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:justify-between">
         <Segmented
           value={filter}
           onChange={setFilter}

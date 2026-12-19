@@ -1,5 +1,6 @@
 "use client";
 
+import { Jump, jumpHref } from "@/components/admin/Jump";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -53,14 +54,15 @@ export default function CrewMemberPage() {
       {c.notes && <div className="rounded-xl border border-gold/70 bg-amber-50 px-4 py-3 text-sm">{c.notes}</div>}
 
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
-        <Stat label="Jobs and visits, 90 days" value={recent.length} />
-        <Stat label="Usual van" value={vans.length ? vans.map((v) => v.reg).join(", ") : "—"} sub={vans[0] ? `${vans[0].make} ${vans[0].model}` : undefined} />
-        <Stat label="Licence points" value={c.drives ? (c.licencePoints ?? 0) : "—"} tone={(c.licencePoints ?? 0) >= 6 ? "warn" : undefined} sub={c.drives ? "From the DVLA licence check" : "Doesn't drive"} />
-        <Stat label="Notices" value={fines.length} sub={fines.length ? gbp(fines.reduce((s, f) => s + f.amount, 0)) : "None"} />
+        <Stat href={jumpHref(`/admin/crew/${c.id}`, "jobs", "crew-jobs")} label="Jobs and visits, 90 days" value={recent.length} />
+        <Stat href={vans[0] ? `/admin/vans/${vans[0].id}` : undefined} label="Usual van" value={vans.length ? vans.map((v) => v.reg).join(", ") : "—"} sub={vans[0] ? `${vans[0].make} ${vans[0].model}` : undefined} />
+        <Stat href={jumpHref(`/admin/crew/${c.id}`, "cards", "cards")} label="Licence points" value={c.drives ? (c.licencePoints ?? 0) : "—"} tone={(c.licencePoints ?? 0) >= 6 ? "warn" : undefined} sub={c.drives ? "From the DVLA licence check" : "Doesn't drive"} />
+        <Stat href={jumpHref(`/admin/crew/${c.id}`, "fines", "crew-fines")} label="Notices" value={fines.length} sub={fines.length ? gbp(fines.reduce((s, f) => s + f.amount, 0)) : "None"} />
       </div>
 
       <div className="grid gap-4 @3xl:grid-cols-2">
-        <Card>
+        <Jump />
+        <Card id="cards">
           <CardHeader title="Cards, training and checks" />
           <ul className="divide-y divide-silver">
             {docs.map(([label, date]) => {
@@ -74,7 +76,7 @@ export default function CrewMemberPage() {
             })}
           </ul>
         </Card>
-        <Card>
+        <Card id="crew-jobs">
           <CardHeader title="Jobs and visits" sub={`${jobs.length} on record`} />
           <ul className="max-h-80 divide-y divide-silver overflow-y-auto">
             {jobs.slice(0, 12).map((j) => (
@@ -89,7 +91,7 @@ export default function CrewMemberPage() {
       </div>
 
       {fines.length > 0 && (
-        <Card>
+        <Card id="crew-fines">
           <CardHeader title="Fines and notices" />
           <ul className="divide-y divide-silver">
             {fines.map((f) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Jump, jumpHref } from "@/components/admin/Jump";
 import { useMemo, useState } from "react";
 import { AlertTriangle, CalendarPlus, Hammer, Play, CheckCircle2, Search } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Empty, PageHeader, Plate, Segmented, Stat, Table, Td, Th } from "@/components/admin/ui";
@@ -18,7 +19,7 @@ export default function JobsPage() {
   const { db, biz, mutate } = useOps();
   const [tab, setTab] = useState<Tab>("schedule");
   const [form, setForm] = useState<FormState>(null);
-  const [filter, setFilter] = useState<"upcoming" | "in_progress" | "done" | "all">("upcoming");
+  const [filter, setFilter] = useState<"upcoming" | "booked" | "in_progress" | "done" | "all">("upcoming");
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(60);
   const t = today();
@@ -38,7 +39,7 @@ export default function JobsPage() {
   }
 
   const allJobs = db.jobs
-    .filter((j) => (filter === "all" ? true : filter === "upcoming" ? j.status === "scheduled" : j.status === filter))
+    .filter((j) => (filter === "all" ? true : filter === "upcoming" ? j.status === "scheduled" : filter === "booked" ? j.kind === "job" && (j.status === "scheduled" || j.status === "in_progress") : j.status === filter))
     .filter((j) => !q || `${j.title} ${j.customer ?? ""} ${j.address}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (filter === "done" || filter === "all" ? (a.date < b.date ? 1 : -1) : a.date < b.date ? -1 : 1));
 
@@ -56,10 +57,10 @@ export default function JobsPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
-        <Stat label="Today" value={todayItems} sub="visits and jobs" />
-        <Stat label="Next 14 days" value={items.length} sub={`${items.filter((i) => i.kind === "inspection").length} inspections · ${items.filter((i) => i.kind === "job").length} jobs`} />
-        <Stat label="Jobs in progress" value={inProgress} tone={inProgress ? "warn" : undefined} />
-        <Stat label="Booked work" value={gbp(booked)} sub="Scheduled and in progress" tone="good" />
+        <Stat href={jumpHref("/admin/jobs", "today", todayItems ? `day-${t}` : "schedule")} label="Today" value={todayItems} sub="visits and jobs" />
+        <Stat href={jumpHref("/admin/jobs", "schedule", "schedule")} label="Next 14 days" value={items.length} sub={`${items.filter((i) => i.kind === "inspection").length} inspections · ${items.filter((i) => i.kind === "job").length} jobs`} />
+        <Stat href={jumpHref("/admin/jobs", "in_progress", "schedule")} label="Jobs in progress" value={inProgress} tone={inProgress ? "warn" : undefined} />
+        <Stat href={jumpHref("/admin/jobs", "booked", "schedule")} label="Booked work" value={gbp(booked)} sub="Scheduled and in progress" tone="good" />
       </div>
 
       {overdue.length > 0 && (
@@ -77,17 +78,25 @@ export default function JobsPage() {
         </Card>
       )}
 
+      <Jump
+        onShow={(s) => {
+          if (s === "today" || s === "schedule") setTab("schedule");
+          else if (s === "in_progress" || s === "booked" || s === "upcoming" || s === "done") { setTab("all"); setFilter(s); setQ(""); }
+        }}
+      />
+      <div id="schedule" className="scroll-mt-24">
       <Segmented
         value={tab}
         onChange={setTab}
         options={[{ value: "schedule", label: "Schedule" }, { value: "planner", label: "Van planner" }, { value: "all", label: "All jobs", count: db.jobs.length }]}
       />
+      </div>
 
       {tab === "schedule" && (
         <div className="space-y-4">
           {days.length === 0 && <Card><Empty>Nothing booked in the next 14 days. Add an inspection or a job to get started.</Empty></Card>}
           {days.map((day) => (
-            <Card key={day}>
+            <Card key={day} id={`day-${day}`}>
               <CardHeader title={day === t ? `Today, ${fmtDay(day)}` : fmtDay(day)} sub={`${items.filter((i) => dayOf(i) === day).length} booked`} />
               <ul className="divide-y divide-silver">
                 {items.filter((i) => dayOf(i) === day).map((it) => {
@@ -147,6 +156,7 @@ export default function JobsPage() {
               onChange={setFilter}
               options={[
                 { value: "upcoming", label: "Upcoming", count: db.jobs.filter((j) => j.status === "scheduled").length },
+                { value: "booked", label: "Booked work", count: db.jobs.filter((j) => j.kind === "job" && (j.status === "scheduled" || j.status === "in_progress")).length },
                 { value: "in_progress", label: "In progress", count: db.jobs.filter((j) => j.status === "in_progress").length },
                 { value: "done", label: "Done", count: db.jobs.filter((j) => j.status === "done").length },
                 { value: "all", label: "All" },
