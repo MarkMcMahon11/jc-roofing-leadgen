@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, Eye, Phone, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Download, Eye, FileText, Phone, ShieldCheck } from "lucide-react";
 import { requireMe } from "@/lib/auth";
 import type { Org } from "@/lib/types";
 import { ago, clock } from "@/lib/format";
 import { companyName } from "@/lib/biz/common";
-import { daysLeft, firstName, interestedIn, isLive, milesFrom, ROLES } from "@/lib/biz/recruit";
+import { companyCanSee, daysLeft, firstName, interestedIn, isLive, milesFrom, ROLES } from "@/lib/biz/recruit";
+import { cvInline, cvLabel } from "@/lib/biz/cv";
 import { applicantParty, convoWith, orgParty, unreadIn } from "@/lib/biz/inbox";
 import { ApplicantCard } from "@/components/careers/ApplicantCard";
 import { StagePicker, ViewedPing } from "@/components/biz/recruit/RecruitControls";
@@ -31,8 +32,9 @@ export default async function Applicant({ params }: { params: Promise<{ id: stri
   const a = db.applicants.find((x) => x.id === id);
   const convo = a ? convoWith(db, orgParty(org.id), applicantParty(a.id)) : undefined;
   const mine = a?.picks[org.id];
-  // Visible while it's on the feed; afterwards only to a company already involved (talking to them, or hired them)
-  if (!a || (!isLive(a, now) && !convo && !mine && a.hiredBy !== org.id)) {
+  // Visible while it's on the feed; afterwards only to a company already involved (talking to them, or hired them).
+  // The CV download (/api/careers/cv/[id]) uses the same rule.
+  if (!a || !companyCanSee(db, a, org.id, now)) {
     return (
       <div className="surface mx-auto max-w-xl p-6 text-center">
         <h1 className="text-xl font-bold">This application has come down</h1>
@@ -62,7 +64,23 @@ export default async function Applicant({ params }: { params: Promise<{ id: stri
       )}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-4">
-          <ApplicantCard a={a} full clamp={false} miles={milesFrom(org, a)} stage={mine?.stage} />
+          <ApplicantCard a={a} full clamp={false} miles={milesFrom(org, a)} stage={mine?.stage} cv={!!a.cv} />
+          <section className="surface p-4" aria-labelledby="cv-h">
+            <h2 id="cv-h" className="flex items-center gap-2 font-bold"><FileText size={18} aria-hidden className="text-brand" />{first}&apos;s CV</h2>
+            {a.cv ? (
+              <>
+                <p className="mt-1 text-sm text-mute">Their background: past jobs, school, training and tickets. {a.cv.sample ? "This one is a made-up sample for the demo." : cvLabel(a.cv)}</p>
+                <a href={`/api/careers/cv/${a.id}`} target="_blank" rel="noopener noreferrer"
+                  className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white">
+                  {cvInline(a.cv.kind) ? <FileText size={16} aria-hidden /> : <Download size={16} aria-hidden />}
+                  {cvInline(a.cv.kind) ? "Open CV" : "Download CV"}<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                <p className="mt-2 text-xs text-mute">Only owners and office staff can open it. Please don&apos;t forward it outside your company.</p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-mute">{first} applied before CVs were asked for. Message them and ask about their background.</p>
+            )}
+          </section>
           <section className="surface p-4 text-sm">
             <ul className="space-y-2">
               <li className="flex items-start gap-2"><ShieldCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-good" />Applied {ago(a.createdAt, now)}. Confirmed 16 or over. {isLive(a, now) ? `On the feed for ${daysLeft(a, now)} more days.` : ""}</li>

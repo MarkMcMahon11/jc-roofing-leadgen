@@ -128,12 +128,15 @@ export async function updateJob(jobId: string, v: { startDate?: string; days?: n
 export async function runAutomationsNow(): Promise<Result> {
   const { runAutomations } = await import("./automate");
   let summary = "";
+  let cvFiles: string[] = [];
   const r = await act((db, { user, org }) => {
     if (!(org.kind === "platform" || (org.kind === "roofer" && canManage(user.role)))) no("Only the owner or office can run this.");
     const x = runAutomations(db, Date.now(), org.kind === "roofer" ? org.id : undefined);
+    cvFiles = x.cvFiles;
     summary = `${x.chases} payment chases, ${x.customerMessages} customer messages, ${x.safetyReminders} safety reminders, ${x.notifications} new notifications, ${x.morningTexts} morning texts${x.statementsDrafted || x.statementChases ? `, ${x.statementsDrafted} trade statements drafted, ${x.statementChases} statement reminders` : ""}`;
   });
   if (!r.ok) return r;
+  if (cvFiles.length) await (await import("../cv-files")).deleteCvs(cvFiles); // deleted applications' CVs
   // Weather Watch needs the live forecast, fetched outside the save.
   const { loadMapWeather, placeOf } = await import("./weathermap");
   const { weatherWatch } = await import("./weatherwatch");

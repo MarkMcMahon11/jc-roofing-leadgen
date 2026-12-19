@@ -48,7 +48,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ t
       <p className="min-w-0 flex-1 text-sm"><b>{shortName(it.a)}</b> from {it.a.town} has started {it.a.role === "apprentice" ? "an apprenticeship" : "work"} with <b>{it.by.id === org.id ? "you" : companyName(it.by)}</b>. Found through the network feed.<span className="block text-xs text-mute">{ago(it.at, now)}</span></p>
     </article>
   ) : (
-    <ApplicantCard key={it.a.id} a={it.a} miles={it.miles} isNew={it.isNew} stage={it.mine?.stage} interested={it.interested}
+    <ApplicantCard key={it.a.id} a={it.a} miles={it.miles} isNew={it.isNew} stage={it.mine?.stage} interested={it.interested} cv={!!it.a.cv}
       footer={<>
         <Link href={`/r/feed/${it.a.id}`} className="inline-flex min-h-11 items-center rounded-full border border-edge px-4 text-sm font-semibold hover:border-brand">View</Link>
         <ShortlistButton id={it.a.id} on={!!it.mine && it.mine.stage !== "not_now"} />

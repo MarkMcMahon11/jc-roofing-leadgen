@@ -9,7 +9,7 @@ import { queueMessage } from "./common";
 const DAY = 86_400_000;
 export const OPEN_DAYS = 90; // on the feed this long, then hidden until the applicant renews
 export const KEEP_DAYS = 180; // a hidden or filled application is deleted this long after its last change
-export const RECRUIT_CONSENT_VERSION = "2026-12-13";
+export const RECRUIT_CONSENT_VERSION = "2026-12-19"; // CVs added
 
 export { ROLES, EXPERIENCE, AGES, HOURS, START, TRAVEL, SKILLS, TICKETS, STAGES, shortName, firstName, initials } from "./recruit-labels";
 export type { Stage } from "./recruit-labels";
@@ -45,6 +45,12 @@ export const knownTown = (t: string) => TOWN_NAMES.find((n) => n.toLowerCase() =
 /** On the feed: open and not past its 90 days. */
 export const isLive = (a: Applicant, now: number) => a.status === "open" && Date.parse(a.expiresAt) > now;
 export const daysLeft = (a: Applicant, now: number) => Math.max(0, Math.ceil((Date.parse(a.expiresAt) - now) / DAY));
+
+/** A company may open someone's application (and CV) while it's on the feed, or later if it's already involved with them. */
+export function companyCanSee(db: Db, a: Applicant, orgId: string, now: number) {
+  if (isLive(a, now) || a.picks[orgId] || a.hiredBy === orgId) return true;
+  return db.conversations.some((c) => [c.a, c.b].some((p) => p.kind === "applicant" && p.id === a.id) && [c.a, c.b].some((p) => p.kind === "org" && p.id === orgId));
+}
 
 /** Companies that have shown interest (shortlisted, messaged or interviewing), for the applicant's "3 companies interested". */
 export function interestedIn(db: Db, a: Applicant): string[] {
@@ -149,7 +155,7 @@ export function markHired(db: Db, a: Applicant, hiredBy: string, at: string, toA
  * Applications past their 90 days are hidden from the feed and the applicant is told how to renew. Hidden or filled
  * applications untouched for 180 days are deleted with their messages (we keep people's details no longer than needed).
  */
-export function automateRecruit(db: Db, now: number): { expired: number; deleted: number } {
+export function automateRecruit(db: Db, now: number): { expired: number; deleted: number; cvFiles: string[] } {
   const at = new Date(now).toISOString();
   let expired = 0;
   for (const a of db.applicants) {
@@ -161,17 +167,26 @@ export function automateRecruit(db: Db, now: number): { expired: number; deleted
     }
   }
   const old = new Set(db.applicants.filter((a) => a.status !== "open" && now - Date.parse(a.updatedAt) > KEEP_DAYS * DAY).map((a) => a.id));
-  if (old.size) removeApplicants(db, old);
-  return { expired, deleted: old.size };
+  const cvFiles = old.size ? removeApplicants(db, old) : [];
+  return { expired, deleted: old.size, cvFiles };
 }
 
-/** Delete applicants and every conversation with them. Mutates db. */
-export function removeApplicants(db: Db, ids: Set<string>) {
+/** Delete applicants and every conversation with them. Mutates db. Returns their CV files, for the caller to delete. */
+export function removeApplicants(db: Db, ids: Set<string>): string[] {
+  const cvFiles = db.applicants.filter((a) => ids.has(a.id) && a.cv && !a.cv.sample).map((a) => a.cv!.key);
   db.applicants = db.applicants.filter((a) => !ids.has(a.id));
   db.conversations = db.conversations.filter((c) => !((c.a.kind === "applicant" && ids.has(c.a.id)) || (c.b.kind === "applicant" && ids.has(c.b.id))));
+  return cvFiles;
 }
 
 // ---------------- Demo ----------------
+
+/** The demo's made-up people get a sample CV, drawn from their answers when it's opened (lib/biz/sample-cv.ts). */
+export const sampleCv = (name: string, at: string): NonNullable<Applicant["cv"]> => ({ key: "sample", name: `${name} CV (sample).pdf`, kind: "pdf", size: 2400, at, sample: true });
+/** Demo data saved before CVs existed: the sample people get theirs (once; anyone who applied for real is left alone). */
+export function addSampleCvs(db: Db) {
+  for (const a of db.applicants) if (!a.cv && a.key.startsWith("demo-applicant-key-")) a.cv = sampleCv(a.name, a.createdAt);
+}
 
 type Sample = Omit<Applicant, "id" | "key" | "createdAt" | "updatedAt" | "expiresAt" | "consentVersion" | "picks" | "status"> & { daysAgo: number };
 const SAMPLES: Sample[] = [
@@ -199,7 +214,7 @@ export function seedApplicants(db: Db, now: number) {
   const key = (n: number) => `demo-applicant-key-${n}-${now.toString(36)}`;
   SAMPLES.forEach((s, i) => {
     const { daysAgo, ...rest } = s;
-    db.applicants.push({ ...rest, id: id(), key: key(i), status: "open", createdAt: iso(daysAgo), updatedAt: iso(daysAgo), expiresAt: new Date(now + (OPEN_DAYS - daysAgo) * DAY).toISOString(), consentVersion: RECRUIT_CONSENT_VERSION, picks: {} });
+    db.applicants.push({ ...rest, id: id(), key: key(i), status: "open", createdAt: iso(daysAgo), updatedAt: iso(daysAgo), expiresAt: new Date(now + (OPEN_DAYS - daysAgo) * DAY).toISOString(), consentVersion: RECRUIT_CONSENT_VERSION, picks: {}, cv: sampleCv(rest.name, iso(daysAgo)) });
   });
   if (!first) return;
   const [ryan, , , aidan] = db.applicants.slice(-5);

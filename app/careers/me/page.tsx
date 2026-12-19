@@ -12,6 +12,7 @@ import { CareersShell } from "@/components/careers/CareersShell";
 import { ApplicantCard } from "@/components/careers/ApplicantCard";
 import { ApplyForm } from "@/components/careers/ApplyForm";
 import { MyApplicationControls } from "@/components/careers/MyApplicationControls";
+import { MyCvCard } from "@/components/careers/MyCvCard";
 import { Thread, type ThreadMsg } from "@/components/biz/inbox/Thread";
 
 export const dynamic = "force-dynamic";
@@ -88,7 +89,7 @@ export default async function MyApplication({ searchParams }: { searchParams: Pr
             <h2 className="mr-auto text-xl font-bold">Change my application</h2>
             <Link href="/careers/me" className="inline-flex min-h-11 items-center rounded-full border border-edge px-4 text-sm font-semibold">Done</Link>
           </div>
-          <ApplyForm towns={TOWN_NAMES} mode="edit" initial={{ name: me.name, phone: me.phone, email: me.email, town: me.town, ageBand: me.ageBand, role: me.role, experience: me.experience, skills: me.skills, tickets: me.tickets, hours: me.hours, start: me.start, travel: me.travel, about: me.about, showPhone: me.showPhone }} />
+          <ApplyForm towns={TOWN_NAMES} mode="edit" initial={{ name: me.name, phone: me.phone, email: me.email, town: me.town, ageBand: me.ageBand, role: me.role, experience: me.experience, skills: me.skills, tickets: me.tickets, hours: me.hours, start: me.start, travel: me.travel, about: me.about, showPhone: me.showPhone }} hasCv={!!me.cv} />
         </section>
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -118,8 +119,9 @@ export default async function MyApplication({ searchParams }: { searchParams: Pr
           <aside className="space-y-4">
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-mute">How companies see you</p>
-              <ApplicantCard a={me} full clamp={false} />
+              <ApplicantCard a={me} full clamp={false} cv={!!me.cv} />
             </div>
+            <MyCvCard cv={me.cv && { kind: me.cv.kind, size: me.cv.size, sample: me.cv.sample }} />
             <section className="surface p-4">
               <MyApplicationControls status={me.status} expired={expired} companies={companies} onEdit="/careers/me?edit=1#edit" />
             </section>

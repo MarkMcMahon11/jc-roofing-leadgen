@@ -30,7 +30,7 @@ export const DATA_WE_HOLD = [
   "Crew and drivers: clock-in times and hours worked, and your location only at the moment you clock in or tap “Share my location” during a delivery.",
   "Homeowners (customers of roofing companies): name, phone, email, address, job details and job photos, entered by their roofer.",
   "Delivery records: who signed for goods, proof-of-delivery photos and times.",
-  "People applying for roofing work (16 or over): name, mobile, optional email, town, age band, experience, skills and what you wrote, shared with the roofing companies on the network so they can message you. Your number is shown to them only if you say so. Applications come off the feed after 90 days unless you renew, and are deleted 180 days after the last change, or straight away when you delete it.",
+  "People applying for roofing work (16 or over): name, mobile, optional email, town, age band, experience, skills, what you wrote and your CV, shared with the roofing companies on the network so they can message you (the CV can only be opened by their owners and office staff). Your number is shown to them only if you say so. Applications come off the feed after 90 days unless you renew, and are deleted 180 days after the last change (with the CV), or straight away when you delete it.",
   "Technical data: a session cookie that keeps you signed in, and what this device remembers (theme, pop-ups dismissed, this agreement).",
 ];
 

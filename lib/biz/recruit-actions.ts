@@ -12,7 +12,10 @@ import {
   announce, ApplicationForm, knownTown, markHired, OPEN_DAYS, RECRUIT_CONSENT_VERSION, removeApplicants, setStage, STAGES,
   tellApplicant, type Stage,
 } from "./recruit";
-import type { Applicant, Db } from "../types";
+import type { Applicant, ApplicantCv, Db } from "../types";
+import { checkCv, CV_MAX, CV_TYPE } from "./cv";
+import { deleteCv, deleteCvs, newCvKey, saveCv } from "../cv-files";
+import { stripJpegMeta } from "../photos";
 
 const COOKIE = "rl_apply";
 const DAY = 86_400_000;
@@ -22,22 +25,54 @@ const firstError = (e: { issues: { message: string; path: PropertyKey[] }[] }) =
 
 export type ApplyResult = { ok: true } | { ok: false; error: string; field?: string };
 
-/** Public: put an application on the network feed. Same spam guards as the quote page: a hidden trap box and limits. */
-export async function applyNow(raw: unknown): Promise<ApplyResult> {
-  const r0 = raw as Record<string, unknown> | null;
+type Upload = { ok: true; bytes: Uint8Array; kind: ApplicantCv["kind"]; name: string } | { ok: false; error: string };
+/** The CV from the form: checked by its real contents; photos lose their hidden details (location, phone model). */
+async function readCvUpload(f: FormDataEntryValue | null): Promise<Upload> {
+  if (!f || typeof f === "string" || !f.size) return { ok: false, error: "Add your CV: a PDF, a Word document or a photo of it." };
+  if (f.size > CV_MAX) return { ok: false, error: "That file is too big (over 3 MB). Save it as a PDF, or take a photo of it instead." };
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  const c = checkCv(bytes, f.name || "CV");
+  if (!c.ok) return c;
+  return { ok: true, bytes: c.kind === "jpg" ? new Uint8Array(stripJpegMeta(Buffer.from(bytes))) : bytes, kind: c.kind, name: c.name };
+}
+/** Put a checked CV in private storage; hands back what goes on the application, or null if storage failed. */
+async function storeCv(up: Extract<Upload, { ok: true }>, at: string): Promise<ApplicantCv | null> {
+  const key = newCvKey(up.kind);
+  try {
+    await saveCv(key, up.bytes, CV_TYPE[up.kind]);
+  } catch (e) {
+    console.error("[cv]", e);
+    return null;
+  }
+  return { key, name: up.name, kind: up.kind, size: up.bytes.length, at };
+}
+
+/**
+ * Public: put an application on the network feed, with their CV. The form comes as FormData: "data" (the answers, as
+ * JSON) and "cv" (the file). Same spam guards as the quote page: a hidden trap box and limits.
+ */
+export async function applyNow(fd: FormData): Promise<ApplyResult> {
+  if (!(fd instanceof FormData)) return { ok: false, error: "Invalid request." };
+  let r0: Record<string, unknown> | null = null;
+  try { r0 = JSON.parse(String(fd.get("data") ?? "")); } catch { /* checked below */ }
   if (!r0 || typeof r0 !== "object") return { ok: false, error: "Invalid request." };
+  const raw = r0;
   if (typeof r0.website === "string" && r0.website.trim()) return { ok: true }; // only bots fill the hidden box: nothing is saved
   if (r0.over16 !== true) return { ok: false, error: "You need to be 16 or over to apply.", field: "over16" };
   if (r0.consent !== true) return { ok: false, error: "Tick the box to share your application with roofing companies.", field: "consent" };
   const p = ApplicationForm.safeParse(raw);
   if (!p.success) return { ok: false, ...firstError(p.error) };
   const v = p.data;
+  const up = await readCvUpload(fd.get("cv"));
+  if (!up.ok) return { ok: false, error: up.error, field: "cv" };
   const hdr = await headers();
   const ip = (hdr.get("x-forwarded-for") ?? "").split(",")[0].trim() || hdr.get("x-real-ip") || "unknown";
   const ipHash = createHash("sha256").update(`rooflink-apply|${ip}`).digest("hex").slice(0, 24);
   const jar = await cookies();
   const mine = jar.get(COOKIE)?.value;
   const key = randomBytes(24).toString("base64url");
+  const cv = await storeCv(up, new Date().toISOString());
+  if (!cv) return { ok: false, error: "Couldn't upload your CV. Check your signal and try again.", field: "cv" };
   try {
     const res = await mutateDb((db): { ok: true } | { error: string; field?: string } => {
       const now = Date.now();
@@ -52,16 +87,17 @@ export async function applyNow(raw: unknown): Promise<ApplyResult> {
       if (db.applicants.filter((a) => now - Date.parse(a.createdAt) < 3_600_000).length >= 60) return { error: "We're very busy right now. Please try again in a few minutes." };
       const a: Applicant = {
         ...v, town: knownTown(v.town), id: nextId(db, "ap"), key, status: "open", createdAt: at, updatedAt: at,
-        expiresAt: new Date(now + OPEN_DAYS * DAY).toISOString(), consentVersion: RECRUIT_CONSENT_VERSION, ipHash, picks: {},
+        expiresAt: new Date(now + OPEN_DAYS * DAY).toISOString(), consentVersion: RECRUIT_CONSENT_VERSION, ipHash, picks: {}, cv,
       };
       db.applicants.push(a);
       announce(db, a, at);
       tellApplicant(db, a, "rooflink", `D&G Roof Network: thanks ${a.name.split(" ")[0]}, your application is live. Roofing companies will message you here, and we'll text you when they do. Your private link (keep it to yourself):`, "recruitment: applied", at, "Your roofing application is live");
       return { ok: true };
     });
-    if ("error" in res) return { ok: false, error: res.error, field: res.field };
+    if ("error" in res) { await deleteCv(cv.key); return { ok: false, error: res.error, field: res.field }; }
   } catch (e) {
     console.error("[apply]", e);
+    await deleteCv(cv.key);
     return { ok: false, error: "Couldn't send that. Check your signal and try again." };
   }
   jar.set(COOKIE, key, cookieOpts);
@@ -101,6 +137,25 @@ export async function updateApplication(raw: unknown): Promise<ApplyResult> {
   return r.ok ? { ok: true } : { ok: false, error: r.error };
 }
 
+/** Applicant: add or replace their CV (FormData with "cv"). The old file is deleted once the new one is saved. */
+export async function replaceMyCv(fd: FormData): Promise<ApplyResult> {
+  if (!(fd instanceof FormData)) return { ok: false, error: "Invalid request." };
+  if (!(await cookies()).get(COOKIE)?.value) return { ok: false, error: "Open your application from the link we texted you first." };
+  const up = await readCvUpload(fd.get("cv"));
+  if (!up.ok) return { ok: false, error: up.error, field: "cv" };
+  const cv = await storeCv(up, new Date().toISOString());
+  if (!cv) return { ok: false, error: "Couldn't upload your CV. Check your signal and try again.", field: "cv" };
+  let old: string | undefined;
+  const r = await asApplicant((_db, a, at) => {
+    old = a.cv && !a.cv.sample ? a.cv.key : undefined;
+    a.cv = { ...cv, at };
+    a.updatedAt = at;
+  });
+  if (!r.ok) { await deleteCv(cv.key); return { ok: false, error: r.error, field: "cv" }; }
+  if (old) await deleteCv(old);
+  return { ok: true };
+}
+
 /** Applicant: hide it for now, or put it back up (another 90 days). */
 export async function setApplicationLive(live: boolean): Promise<Result> {
   return asApplicant((db, a, at) => {
@@ -122,10 +177,11 @@ export async function foundWork(where: string): Promise<Result> {
   });
 }
 
-/** Applicant: delete everything (the application and every message with companies). */
+/** Applicant: delete everything (the application, their CV and every message with companies). */
 export async function deleteApplication(): Promise<Result> {
-  const r = await asApplicant((db, a) => { removeApplicants(db, new Set([a.id])); });
-  if (r.ok) (await cookies()).delete(COOKIE);
+  let files: string[] = [];
+  const r = await asApplicant((db, a) => { files = removeApplicants(db, new Set([a.id])); });
+  if (r.ok) { (await cookies()).delete(COOKIE); await deleteCvs(files); }
   return r;
 }
 

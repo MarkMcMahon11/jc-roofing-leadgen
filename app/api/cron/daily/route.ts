@@ -5,6 +5,7 @@ import { runAutomations } from "@/lib/biz/automate";
 import { weatherWatch } from "@/lib/biz/weatherwatch";
 import { loadMapWeather, placeOf } from "@/lib/biz/weathermap";
 import { deliverQueued } from "@/lib/deliver";
+import { deleteCvs } from "@/lib/cv-files";
 
 // Called once a day by Vercel Cron (see vercel.json). Vercel sends "Authorization: Bearer <CRON_SECRET>".
 // In the open demo it runs both demos' data (Demo 1 and Demo 2); with DEMO_MODE=off there is only the one real document.
@@ -14,7 +15,8 @@ export async function GET(req: Request) {
   const wx = await loadMapWeather();
   const runs: Record<string, unknown>[] = [];
   for (const demo of demoMode() ? DEMO_IDS : (["2"] as const)) {
-    const r = await mutateDbFor(demo, (db) => runAutomations(db, Date.now()));
+    const { cvFiles, ...r } = await mutateDbFor(demo, (db) => runAutomations(db, Date.now()));
+    await deleteCvs(cvFiles); // CVs of applications deleted after 180 days
     const warned = await mutateDbFor(demo, (db) => weatherWatch(db, Date.now(), wx.grid, (j) => placeOf(j.town, j.id)));
     runs.push({ demo, ...r, weatherWarnings: warned });
   }

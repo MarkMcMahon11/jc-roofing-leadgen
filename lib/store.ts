@@ -20,7 +20,7 @@ import { defaultQuotePage } from "./quotepage";
 import { seedFleet } from "./biz/fleet";
 import { seedOutside } from "./biz/outside";
 import { seedStatements } from "./biz/statements";
-import { seedApplicants } from "./biz/recruit";
+import { addSampleCvs, seedApplicants } from "./biz/recruit";
 import { seedPosts } from "./biz/posts";
 
 /**
@@ -76,6 +76,7 @@ function withDefaults(saved: Db): Db {
   if (demoMode() && !d.statementsSeeded) { if (!d.statements.length) seedStatements(d, Date.now()); d.statementsSeeded = true; }
   // Demo only, once: people looking for roofing work on the network feed, and a hire as news
   if (demoMode() && !d.applicantsSeeded) { if (!d.applicants.length) seedApplicants(d, Date.now()); d.applicantsSeeded = true; }
+  if (demoMode()) addSampleCvs(d); // the sample people's CVs, also in data saved before CVs
   if (demoMode() && !d.postsSeeded) { if (!d.posts.length) seedPosts(d, Date.now()); d.postsSeeded = true; }
   // Demo only: keep sample hours up to yesterday so the hours pages show a real working week (repeatable, ids fixed)
   if (demoMode()) topUpDemoShifts(d, Date.now());

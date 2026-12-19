@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Applicant, Db } from "../types";
 import { allowed, applicantParty, orgParty } from "./inbox";
 import {
-  announce, ApplicationForm, automateRecruit, feedFor, feedStats, interestedIn, isLive, markHired, nearbyRoofers, seedApplicants, setStage, shortName,
+  addSampleCvs, announce, ApplicationForm, automateRecruit, companyCanSee, feedFor, feedStats, interestedIn, isLive, markHired, nearbyRoofers, seedApplicants, setStage, shortName,
 } from "./recruit";
 
 const NOW = Date.parse("2026-12-13T10:00:00Z");
@@ -147,19 +147,46 @@ describe("the daily run", () => {
   it("hides applications after 90 days (with a text), and deletes old hidden ones with their messages", () => {
     const d = db([
       applicant("a1", { expiresAt: iso(NOW - 1) }),
-      applicant("a2", { name: "Gone Away", phone: "07700900107", status: "paused", updatedAt: iso(NOW - 181 * DAY) }),
+      applicant("a2", { name: "Gone Away", phone: "07700900107", status: "paused", updatedAt: iso(NOW - 181 * DAY),
+        cv: { key: "cv-0123456789abcdef01.pdf", name: "CV.pdf", kind: "pdf", size: 1000, at: iso(NOW - 181 * DAY) } }),
       applicant("a3", { name: "Still Here", phone: "07700900106", status: "paused", updatedAt: iso(NOW - 10 * DAY) }),
     ]);
     convo(d, "a2", "cairn");
-    expect(automateRecruit(d, NOW)).toEqual({ expired: 1, deleted: 1 });
+    expect(automateRecruit(d, NOW)).toEqual({ expired: 1, deleted: 1, cvFiles: ["cv-0123456789abcdef01.pdf"] }); // the CV file goes too
     expect(d.applicants.map((a) => [a.id, a.status])).toEqual([["a1", "paused"], ["a3", "paused"]]);
     expect(d.conversations).toEqual([]);
     expect(d.messages.filter((m) => m.to === "07700900101").length).toBe(1);
-    expect(automateRecruit(d, NOW)).toEqual({ expired: 0, deleted: 0 }); // nothing twice
+    expect(automateRecruit(d, NOW)).toEqual({ expired: 0, deleted: 0, cvFiles: [] }); // nothing twice
+  });
+});
+
+describe("who can open a CV", () => {
+  it("any company while it's on the feed; afterwards only companies already involved", () => {
+    const d = db([applicant("a1"), applicant("a2", { status: "paused" }), applicant("a3", { status: "hired", hiredBy: "an" })]);
+    const [live, hidden, hired] = d.applicants;
+    expect(companyCanSee(d, live, "st", NOW)).toBe(true);
+    expect(companyCanSee(d, hidden, "st", NOW)).toBe(false);
+    convo(d, "a2", "cairn");
+    expect(companyCanSee(d, hidden, "cairn", NOW)).toBe(true); // already talking
+    hidden.picks.st = { stage: "shortlist", at: iso(NOW), by: "Jamie" };
+    expect(companyCanSee(d, hidden, "st", NOW)).toBe(true); // on their list
+    expect(companyCanSee(d, hired, "an", NOW)).toBe(true);
+    expect(companyCanSee(d, hired, "cairn", NOW)).toBe(false);
+    expect(companyCanSee(d, live, "st", Date.parse(live.expiresAt) + 1)).toBe(false); // off the feed after 90 days
   });
 });
 
 describe("demo data", () => {
+  it("gives the demo people a sample CV, but never real applicants", () => {
+    const d = db([applicant("demo1", { key: "demo-applicant-key-0001" }), applicant("real", { key: "a-real-private-key-0123" })]);
+    addSampleCvs(d);
+    expect(d.applicants[0].cv).toMatchObject({ key: "sample", kind: "pdf", sample: true });
+    expect(d.applicants[1].cv).toBeUndefined();
+    const before = JSON.stringify(d.applicants[0].cv);
+    addSampleCvs(d);
+    expect(JSON.stringify(d.applicants[0].cv)).toBe(before); // once only
+  });
+
   it("seeds people looking for work, a shortlist, a conversation and a hire, without real numbers", () => {
     const d = db();
     seedApplicants(d, NOW);

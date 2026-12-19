@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 const STEPS = [
-  { icon: Send, title: "Apply once, in 3 minutes", text: "No CV needed. Tell us what you're after and a few lines about you." },
+  { icon: Send, title: "Apply once, in 3 minutes", text: "Tell us what you're after, add your CV and a few lines about you. A photo of a paper CV is fine." },
   { icon: ShieldCheck, title: "Every company sees it", text: "Your application goes on the network feed, and roofers near you get told straight away." },
   { icon: MessageCircle, title: "They message you", text: "Companies get in touch through here. We text you when they do. Your number stays private." },
 ];
@@ -38,7 +38,7 @@ export default async function Careers({ searchParams }: { searchParams: Promise<
         <ul className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
           <li className="hero-chip rounded-full px-3 py-1.5">{companies} roofing compan{companies === 1 ? "y" : "ies"} on the network</li>
           {s.hired > 0 && <li className="hero-chip rounded-full px-3 py-1.5">{s.hired} {s.hired === 1 ? "person" : "people"} taken on through here</li>}
-          <li className="hero-chip rounded-full px-3 py-1.5">Free · no CV needed</li>
+          <li className="hero-chip rounded-full px-3 py-1.5">Free · upload your CV</li>
         </ul>
         {!me && <a href="#apply" className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 font-semibold text-brand shadow-sm">Start my application <ArrowRight size={18} aria-hidden /></a>}
       </section>

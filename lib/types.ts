@@ -366,6 +366,17 @@ export type Applicant = {
   consentVersion: string; ipHash?: string;
   picks: Record<string, { stage: "shortlist" | "contacted" | "interview" | "hired" | "not_now"; at: string; by: string; note?: string }>; // each company's own list, private to it
   seenBy?: string[]; // companies that opened the full profile (the applicant sees how many)
+  cv?: ApplicantCv; // their CV (required for new applications since 19 Dec 2026; earlier ones may not have one)
+};
+
+/** An applicant's CV, kept in private storage (lib/cv-files.ts) and served only through /api/careers/cv/[id]. */
+export type ApplicantCv = {
+  key: string; // storage key, e.g. "cv-k3j9x2-mj4abc.pdf"; "sample" for the demo's made-up people (drawn on request)
+  name: string; // file name to show and download with, e.g. "Ryan Murray CV.pdf"
+  kind: "pdf" | "docx" | "jpg" | "png";
+  size: number; // bytes
+  at: string; // when it was uploaded
+  sample?: true;
 };
 
 export type Hire = {

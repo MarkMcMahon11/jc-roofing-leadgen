@@ -1,6 +1,6 @@
 // How someone looking for work appears on the network feed. Plain markup (no hooks), so the feed (server) and the
 // apply form's live preview (browser) show exactly the same card.
-import { BadgeCheck, Car, Clock, GraduationCap, HardHat, House, IdCard, MapPin, Route } from "lucide-react";
+import { BadgeCheck, Car, Clock, FileText, GraduationCap, HardHat, House, IdCard, MapPin, Route } from "lucide-react";
 import type { Applicant } from "@/lib/types";
 import { AGES, EXPERIENCE, HOURS, ROLES, SKILLS, START, STAGES, TICKETS, initials, shortName, type Stage } from "@/lib/biz/recruit-labels";
 
@@ -13,8 +13,9 @@ export const ROLE_LOOK: Record<Applicant["role"], { icon: typeof HardHat; ring: 
 };
 const TICKET_ICON: Partial<Record<string, typeof Car>> = { cscs: IdCard, licence: BadgeCheck, transport: Car };
 
-export function ApplicantCard({ a, miles, isNew, stage, interested, clamp = true, footer, full = false }: {
+export function ApplicantCard({ a, miles, isNew, stage, interested, clamp = true, footer, full = false, cv }: {
   a: CardApplicant; miles?: number | null; isNew?: boolean; stage?: Stage; interested?: number; clamp?: boolean; footer?: React.ReactNode; full?: boolean;
+  cv?: boolean; // shows a "CV" tag when they've added one
 }) {
   const look = ROLE_LOOK[a.role] ?? ROLE_LOOK.apprentice;
   const Icon = look.icon;
@@ -42,6 +43,7 @@ export function ApplicantCard({ a, miles, isNew, stage, interested, clamp = true
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-ink ring-1 ring-inset ring-slate-200 dark:ring-slate-300">{EXPERIENCE[a.experience]}</span>
         <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-ink ring-1 ring-inset ring-slate-200 dark:ring-slate-300"><Clock size={12} aria-hidden />{START[a.start]} · {HOURS[a.hours].toLowerCase()}</span>
         <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-ink ring-1 ring-inset ring-slate-200 dark:ring-slate-300"><Route size={12} aria-hidden />Travels {a.travel} miles</span>
+        {cv && <span className="inline-flex items-center gap-1 rounded-full bg-brand-tint px-2.5 py-1 text-brand ring-1 ring-inset ring-teal-200"><FileText size={12} aria-hidden />CV</span>}
       </div>
       {a.about && <blockquote className={`mt-3 border-l-4 pl-3 text-[15px] leading-relaxed ${clamp ? "line-clamp-3" : "whitespace-pre-wrap"}`} style={{ borderColor: "color-mix(in srgb, var(--color-brand) 35%, transparent)" }}>&ldquo;{a.about}&rdquo;</blockquote>}
       {(a.skills.length > 0 || a.tickets.length > 0) && (
