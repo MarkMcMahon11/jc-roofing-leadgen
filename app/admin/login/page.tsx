@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/admin/Logo";
-import { CalendarClock, MapPinned, Truck, Inbox } from "lucide-react";
+import { CalendarClock, Eye, EyeOff, MapPinned, Truck, Inbox } from "lucide-react";
 
 const POINTS: [React.ComponentType<{ size?: number; className?: string }>, string][] = [
   [Inbox, "New enquiries and instant quotes, with the customer's photos"],
@@ -12,6 +12,58 @@ const POINTS: [React.ComponentType<{ size?: number; className?: string }>, strin
   [Truck, "Vans and crew sent to the right job, with clashes flagged"],
   [CalendarClock, "MOT, tax, insurance, servicing and CSCS dates before they run out"],
 ];
+
+const HIDE_AFTER_MS = 2000;
+
+/** Password box with a "show" button so you can check what you typed. It hides itself again after 2 seconds with no typing or clicking. */
+function PasswordField() {
+  const [shown, setShown] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const arm = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setShown(false), HIDE_AFTER_MS);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return (
+    <div>
+      <label htmlFor="login-password" className="text-sm font-medium text-night">Password</label>
+      <div className="relative mt-1">
+        <input
+          ref={input}
+          id="login-password"
+          name="password"
+          type={shown ? "text" : "password"}
+          required
+          autoComplete="current-password"
+          autoCapitalize="none"
+          spellCheck={false}
+          onChange={() => shown && arm()}
+          onKeyDown={() => shown && arm()}
+          className="field-3d w-full rounded-xl border-[1.5px] border-ctrl bg-surface py-3 pl-3.5 pr-14 text-base outline-none focus:border-night"
+        />
+        <button
+          type="button"
+          aria-pressed={shown}
+          aria-label={shown ? "Hide password" : "Show password"}
+          title={shown ? "Hide password" : "Show password (hides again after 2 seconds)"}
+          onClick={() => {
+            const next = !shown;
+            setShown(next);
+            if (next) arm();
+            else clearTimeout(timer.current);
+            input.current?.focus();
+          }}
+          className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-steel hover:bg-silver-soft hover:text-night"
+        >
+          {shown ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -80,10 +132,7 @@ function LoginForm() {
               <span className="text-sm font-medium text-night">Username</span>
               <input name="email" type="text" required autoComplete="username" autoCapitalize="none" spellCheck={false} className="field-3d mt-1 w-full rounded-xl border-[1.5px] border-ctrl bg-surface px-3.5 py-3 text-base outline-none focus:border-night" />
             </label>
-            <label className="block">
-              <span className="text-sm font-medium text-night">Password</span>
-              <input name="password" type="password" required autoComplete="current-password" className="field-3d mt-1 w-full rounded-xl border-[1.5px] border-ctrl bg-surface px-3.5 py-3 text-base outline-none focus:border-night" />
-            </label>
+            <PasswordField />
             {error && (
               <p role="alert" className="rounded-xl bg-danger-tint px-3 py-2 text-sm text-danger">
                 {error}
