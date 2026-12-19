@@ -100,10 +100,8 @@ function LoginForm() {
         <div aria-hidden className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
         <div aria-hidden className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-black/20 blur-3xl" />
         <div className="relative">
-          <span className="elev inline-block rounded-2xl px-5 py-3 shadow-2xl">
-            <Image src="/logo.png" alt="Cairn Campbell Roofing" width={512} height={198} priority className="h-16 w-auto" />
-          </span>
-          <div className="mt-3 text-xs text-white">Cairn Campbell Roofing · Heathhall, Dumfries</div>
+          <Image src="/logo-clean-dark.png" alt="Cairn Campbell Roofing" width={2048} height={792} priority className="h-36 w-auto" />
+          <div className="mt-3 text-xs text-white">Cairn Campbell Roofing · Dumfries</div>
         </div>
         <div className="relative max-w-md">
           <p className="text-4xl font-bold leading-tight tracking-tight">Your whole roofing business, on one screen.</p>

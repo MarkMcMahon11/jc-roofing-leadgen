@@ -102,7 +102,7 @@ const S = { // owner settings (editable in tab 3)
     {id:'concrete-tile',label:'Concrete tile',blurb:'Durable and value-priced',rate:95,cols:[['Grey','#9ca3af'],['Brown','#78573b'],['Red','#b4442f'],['Black','#111827']]}
   ]
 };
-const PLACES=[['12 English Street','Dumfries DG1 2BX','DG1 2BX'],['21 English Street','Dumfries DG1 2DE','DG1 2DE'],['28 Auchenkeld Avenue','Heathhall, Dumfries DG1 3QX','DG1 3QX'],['4 Castle Douglas Road','Dumfries DG2 7NP','DG2 7NP'],['9 St Cuthbert Street','Kirkcudbright DG6 4DJ','DG6 4DJ'],['12 Byres Road','Glasgow G12 8AA','G12 8AA']];
+const PLACES=[['12 English Street','Dumfries DG1 2BX','DG1 2BX'],['21 English Street','Dumfries DG1 2DE','DG1 2DE'],['28 Auchenkeld Avenue','Dumfries DG1 3QX','DG1 3QX'],['4 Castle Douglas Road','Dumfries DG2 7NP','DG2 7NP'],['9 St Cuthbert Street','Kirkcudbright DG6 4DJ','DG6 4DJ'],['12 Byres Road','Glasgow G12 8AA','G12 8AA']];
 let acQ='',acHi=-1,manual=false;
 const AREA={tenement:90,semi:85,detached:130,bungalow:140};
 const gbp=n=>'£'+n.toLocaleString('en-GB');
@@ -204,7 +204,7 @@ function renderCust(){
     h+=`<div class="card" style="text-align:center;border-color:#86efac;background:#f0fdf4"><h2 style="color:var(--ok)">Inspection booked ✓</h2><p>${esc(d.booked)} at ${slot}</p><p class="sub">${esc(d.address)}, ${esc(d.postcode.toUpperCase())}</p><p class="sub">We've texted and emailed your confirmation. Optional: upload 2–3 photos of your roof to speed things up.</p></div><button class="back" onclick="reset()">Start again</button>`;
   }
   if(step>1&&step<=5) h+=`<button class="back" onclick="go(${step-1})">Back</button>`;
-  h+=`<div class="foot">Cairn Campbell Roofing · 28 Auchenkeld Avenue, Heathhall, Dumfries DG1 3QX<br>Your details are only used for this enquiry.</div>`;
+  h+=`<div class="foot">Cairn Campbell Roofing · 28 Auchenkeld Avenue, Dumfries DG1 3QX<br>Your details are only used for this enquiry.</div>`;
   $('c').innerHTML=h;
 }
 const PC=/^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/i;

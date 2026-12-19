@@ -18,7 +18,7 @@ const DUMFRIES = { latitude: 55.07, longitude: -3.61 };
 const MOCK_PLACES: (PlaceDetails & { main: string; secondary: string })[] = [
   ["English Street", 12, "Dumfries", "DG1 2BX", 55.0701, -3.6098],
   ["English Street", 21, "Dumfries", "DG1 2DE", 55.0698, -3.6087],
-  ["Auchenkeld Avenue", 28, "Heathhall, Dumfries", "DG1 3QX", 55.0918, -3.5806],
+  ["Auchenkeld Avenue", 28, "Dumfries", "DG1 3QX", 55.0918, -3.5806],
   ["Castle Douglas Road", 4, "Dumfries", "DG2 7NP", 55.0654, -3.6432],
   ["St Cuthbert Street", 9, "Kirkcudbright", "DG6 4DJ", 54.8378, -4.0499],
   ["Byres Road", 12, "Glasgow", "G12 8AA", 55.8742, -4.2921],

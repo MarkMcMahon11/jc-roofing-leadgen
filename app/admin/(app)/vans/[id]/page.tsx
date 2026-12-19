@@ -117,7 +117,7 @@ export default function VanPage() {
           <CardHeader title="Location" sub="Sample position until a tracker is connected" />
           <div className="space-y-3 p-5 text-sm">
             <div className="flex items-center gap-2"><Radio size={16} aria-hidden className={v.tracker.online ? "text-emerald-600" : "text-ctrl"} /> {v.tracker.online ? "Online" : "No signal"} <span className="text-steel">· {fmtDateTime(v.tracker.lastSeen)}</span></div>
-            <div className="flex items-center gap-2"><MapPin size={16} aria-hidden className="text-steel" /> {v.tracker.area}</div>
+            <div className="flex items-center gap-2"><MapPin size={16} aria-hidden className="text-steel" /> {v.tracker.area === "Heathhall" ? "Our yard" : v.tracker.area}</div>
             <Link href={`/admin/map?van=${v.id}`} className="flex min-h-11 items-center justify-center rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark">See on the map</Link>
           </div>
         </Card>

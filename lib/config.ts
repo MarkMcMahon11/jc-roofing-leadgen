@@ -3,7 +3,7 @@ export const BUSINESS = {
   name: "Cairn Campbell Roofing",
   phone: "07808 528293",
   email: "jamie@jcroofingdumfries.com",
-  address: "28 Auchenkeld Avenue, Heathhall, Dumfries DG1 3QX",
+  address: "28 Auchenkeld Avenue, Dumfries DG1 3QX",
 };
 export const telHref = `tel:${BUSINESS.phone.replace(/\s/g, "")}`;
 

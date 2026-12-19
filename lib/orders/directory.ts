@@ -139,9 +139,9 @@ export const DIRECTORY: Entry[] = [
   },
   {
     id: "dir-barrs",
-    name: "Barrs Building Supplies (Heathhall)",
+    name: "Barrs Building Supplies (Dumfries)",
     phone: "01387268987",
-    address: "Heathhall Industrial Estate, Catherinefield Road, Dumfries DG1 3PH",
+    address: "Catherinefield Road, Dumfries DG1 3PH",
     source: "Yell and Thomson Local; one shows it offline. Ring to confirm it is trading.",
     directory: true,
     unverified: true,

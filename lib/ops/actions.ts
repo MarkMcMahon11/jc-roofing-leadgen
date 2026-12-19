@@ -16,7 +16,7 @@ const reg = (d: FleetDB, id: string) => d.vehicles.find((v) => v.id === id)?.reg
 
 export function addVan(d: FleetDB, v: Omit<Vehicle, "id" | "tracker" | "status" | "equipment"> & { equipment?: string[]; status?: VehicleStatus }): string {
   const id = uid("v");
-  d.vehicles.push({ equipment: [], status: "at_yard", ...v, id, tracker: { online: true, lastSeen: new Date().toISOString(), area: "Heathhall" } });
+  d.vehicles.push({ equipment: [], status: "at_yard", ...v, id, tracker: { online: true, lastSeen: new Date().toISOString(), area: "Our yard" } });
   log(d, "van", `Van added: ${v.make} ${v.model} (${v.reg})`, `/admin/vans/${id}`);
   return id;
 }
