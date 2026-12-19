@@ -332,7 +332,7 @@ export default function QuoteWizard() {
               </div>
             </div>
             <label className="mt-3 flex gap-2.5 text-[0.8125rem] leading-snug text-mute">
-              <input id="f-consent" type="checkbox" className="mt-0.5 h-[18px] w-[18px] flex-none accent-brand" checked={!!d.consent} onChange={(e) => set("consent", e.target.checked)} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? "f-consent-err" : undefined} />
+              <input id="f-consent" type="checkbox" className="mt-0.5 h-[18px] w-[18px] flex-none accent-brand" checked={!!d.consent} onChange={(e) => { set("consent", e.target.checked); if (e.target.checked) setErrors((p) => ({ ...p, consent: "" })); }} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? "f-consent-err" : undefined} />
               <span>I&apos;m 18 or over and own this property or have the owner&apos;s permission. I understand {cfg.businessName} will keep my details and use them to reply about this enquiry by phone, text or email. <Link href="/legal#privacy" target="_blank" className="underline">Privacy notice<span className="sr-only"> (opens in a new tab)</span></Link></span>
             </label>
             {errors.consent && <p id="f-consent-err" className="mt-1 text-[0.8125rem] text-danger">{errors.consent}</p>}

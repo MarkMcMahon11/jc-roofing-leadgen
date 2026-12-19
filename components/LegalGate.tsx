@@ -14,8 +14,12 @@ import { retryPending, saveAcceptance, useLegalStatus } from "@/lib/legal-client
  */
 export default function LegalGate({ children }: { children: React.ReactNode }) {
   const status = useLegalStatus();
+  const was = useRef(status);
   useEffect(() => {
     if (status === "accepted") retryPending();
+    // the pop-up has just closed: hand focus to the quote form so keyboard and screen-reader users carry on from there
+    if (was.current === "needed" && status === "accepted") document.querySelector<HTMLElement>("[data-step-heading]")?.focus();
+    was.current = status;
   }, [status]);
   return (
     <>
@@ -67,13 +71,13 @@ export function PrivacyDialog() {
             <li><b className="font-semibold">Your rights:</b> see, correct or delete your data, or change your mind, at any time.</li>
           </ul>
           <p className="mt-2 text-[0.875rem]">
-            <Link href="/legal" target="_blank" className="font-semibold text-brand underline">Read the full Legal &amp; privacy page<span className="sr-only"> (opens in a new tab)</span></Link>
+            <Link href="/legal" target="_blank" className="inline-flex min-h-10 items-center font-semibold text-brand underline">Read the full Legal &amp; privacy page<span className="sr-only"> (opens in a new tab)</span></Link>
           </p>
 
           <fieldset className="mt-4 space-y-2.5">
             <legend className="mb-1 text-[0.875rem] font-semibold">Your choices</legend>
             {consentsFor("homeowner").map((x) => (
-              <label key={x.id} className="flex gap-2.5 text-[0.875rem] leading-snug">
+              <label key={x.id} className="flex min-h-10 cursor-pointer items-start gap-2.5 py-1 text-[0.875rem] leading-snug">
                 <input
                   type="checkbox"
                   className="mt-0.5 h-[18px] w-[18px] flex-none accent-brand"
@@ -87,7 +91,12 @@ export function PrivacyDialog() {
           </fieldset>
           {!ok && <p className="mt-2 text-[0.8125rem] text-mute">Tick the required boxes to continue.</p>}
           <div className="mt-4 flex">
-            <Primary disabled={!ok} onClick={() => saveAcceptance(c)}>Continue</Primary>
+            <Primary
+              disabled={!ok}
+              onClick={() => saveAcceptance(c)}
+            >
+              Continue
+            </Primary>
           </div>
           {BUSINESS.phone && <p className="mt-3 text-[0.75rem] text-mute">Prefer to talk instead? Call {BUSINESS.phone}.</p>}
         </div>

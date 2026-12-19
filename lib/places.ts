@@ -16,7 +16,7 @@ export const FREE_TTL = 10 * 60_000;
 const DUMFRIES = { latitude: 55.07, longitude: -3.61 };
 
 const MOCK_PLACES: (PlaceDetails & { main: string; secondary: string })[] = [
-  ["English Street", 12, "Dumfries", "DG1 2BX", 55.0701, -3.6098],
+  ["English Street", 12, "Dumfries", "DG1 2DE", 55.0701, -3.6098],
   ["English Street", 21, "Dumfries", "DG1 2DE", 55.0698, -3.6087],
   ["Auchenkeld Avenue", 28, "Dumfries", "DG1 3QX", 55.0918, -3.5806],
   ["Castle Douglas Road", 4, "Dumfries", "DG2 7NP", 55.0654, -3.6432],

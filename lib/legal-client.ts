@@ -57,7 +57,9 @@ export function useLegalStatus(): "unknown" | "needed" | "accepted" {
   return needsAcceptance(raw) ? "needed" : "accepted";
 }
 
+let sending = 0; // saves still on their way to the server: a retry waits for them instead of sending a copy
 async function send(action: "accept" | "choices", a: Acceptance): Promise<boolean> {
+  sending++;
   try {
     const r = await fetch("/api/legal", {
       method: "POST",
@@ -68,6 +70,8 @@ async function send(action: "accept" | "choices", a: Acceptance): Promise<boolea
     return r.ok;
   } catch {
     return false;
+  } finally {
+    sending--;
   }
 }
 
@@ -85,7 +89,7 @@ export function saveAcceptance(consents: Consents, action: "accept" | "choices" 
 export function retryPending() {
   const action = safeGet(PENDING_KEY);
   const a = readAcceptance();
-  if (!action || !a) return;
+  if (!action || !a || sending > 0) return;
   void send(action === "choices" ? "choices" : "accept", a).then((ok) => ok && safeSet(PENDING_KEY, null));
 }
 

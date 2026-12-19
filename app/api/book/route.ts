@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { getLeads, getSettings, updateLeads } from "@/lib/store";
 import { notifyBooking } from "@/lib/notify";
-import { SLOTS } from "@/lib/booking";
+import { closedDay, SLOTS } from "@/lib/booking";
 import { bad, isObj, readJson } from "@/lib/http";
 import { clientIp, limited } from "@/lib/limits";
 import { isRealDay, londonNow, weekdayOf } from "@/lib/dates";
@@ -35,6 +35,7 @@ async function book(req: Request) {
   if (!isRealDay(day) || typeof time !== "string" || !SLOTS.includes(time)) return bad("Invalid time");
   const wk = weekdayOf(day);
   if (wk === 0 || wk === 6) return bad("Please choose a weekday");
+  if (closedDay(day)) return bad("We're closed that day. Please choose another.");
   if (`${day}T${time}` < londonNow(MIN_NOTICE_MIN)) return bad("That time has passed or is too soon. Please pick a later slot.");
   if (day > londonNow(HORIZON_DAYS * 24 * 60).slice(0, 10)) return bad("We can only book about three months ahead.");
 

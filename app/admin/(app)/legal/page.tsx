@@ -29,9 +29,9 @@ function Check({ title, state, tone, why, how, action }: { title: string; state:
   const [open, setOpen] = useState(false);
   return (
     <li>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-12 w-full items-center gap-3 px-5 py-2.5 text-left text-sm hover:bg-silver-soft">
-        <span className="min-w-0 flex-1 font-medium text-night">{title}</span>
-        <Badge tone={tone} dot>{state}</Badge>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-left text-sm hover:bg-silver-soft">
+        <span className="min-w-0 flex-1 basis-40 font-medium text-night">{title}</span>
+        <span className="max-w-full [&>span]:whitespace-normal"><Badge tone={tone} dot>{state}</Badge></span>
         <ChevronDown size={16} aria-hidden className={`flex-none text-steel transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -116,7 +116,7 @@ export default function LegalAdminPage() {
                 <li key={r.id} className="space-y-1.5 px-5 py-3 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={r.status === "done" ? "slate" : late ? "red" : "amber"} dot>{r.status === "done" ? "Done" : k.label}</Badge>
-                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere] font-medium text-night">{r.contact}</span>
+                    <span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere] font-medium text-night">{r.contact}</span>
                     <span className="text-xs text-steel">{fmtDateTime(r.at)}</span>
                   </div>
                   {r.note && <p className="[overflow-wrap:anywhere] text-steel">&ldquo;{r.note}&rdquo;</p>}

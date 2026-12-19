@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { SLOTS } from "@/lib/booking";
+import { closedDay, SLOTS } from "@/lib/booking";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -10,7 +10,8 @@ export default function BookingPicker({ leadId, onBooked }: { leadId: string; on
     const d = new Date();
     d.setDate(d.getDate() + 2);
     while (out.length < 8) {
-      if (d.getDay() !== 0 && d.getDay() !== 6) out.push(new Date(d));
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      if (d.getDay() !== 0 && d.getDay() !== 6 && !closedDay(key)) out.push(new Date(d));
       d.setDate(d.getDate() + 1);
     }
     return out;
