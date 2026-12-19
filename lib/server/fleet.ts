@@ -57,7 +57,8 @@ export function validateBatch(body: unknown): { ok: true; rows: Row[]; deletes: 
   return { ok: true, rows, deletes };
 }
 
-const CAPS: Record<Collection, number> = { vehicles: 60, crew: 120, jobs: 5000, maintenance: 3000, fines: 2000, expenses: 30000, activity: MAX_ACTIVITY, timesheets: 40000, moneyChecks: 3000 };
+// timesheets 15,000 ≈ 2.7 MB: keeps the whole document well under Vercel's 4.5 MB response limit (7 crew make about 1,800 a year)
+const CAPS: Record<Collection, number> = { vehicles: 60, crew: 120, jobs: 5000, maintenance: 3000, fines: 2000, expenses: 30000, activity: MAX_ACTIVITY, timesheets: 15000, moneyChecks: 3000 };
 
 type Rec = Record<string, unknown> & { id: string };
 export type BatchResult = { ok: true; rev: number } | { ok: false; error: string; status: number };

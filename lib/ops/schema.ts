@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isRealDay } from "@/lib/dates";
+import { dayOf } from "./hours";
 import type { Collection } from "./types";
 
 // Server-side shape checks for every record the dashboard saves. Unknown keys are dropped.
@@ -140,7 +141,9 @@ const timesheet = z.object({
 })
   .refine((t) => !t.clockOut || Date.parse(t.clockOut) > Date.parse(t.clockIn), { message: "Clocked out before clocking in", path: ["clockOut"] })
   .refine((t) => !t.clockOut || Date.parse(t.clockOut) - Date.parse(t.clockIn) <= 24 * 3_600_000, { message: "A shift can't be longer than 24 hours", path: ["clockOut"] })
-  .refine((t) => !t.ask || Date.parse(t.ask.out) > Date.parse(t.clockIn), { message: "Finished before clocking in", path: ["ask"] });
+  .refine((t) => !t.ask || Date.parse(t.ask.out) > Date.parse(t.clockIn), { message: "Finished before clocking in", path: ["ask"] })
+  .refine((t) => dayOf(Date.parse(t.clockIn)) === t.date, { message: "The shift's day doesn't match its clock-in time", path: ["date"] })
+  .refine((t) => Date.parse(t.clockIn) <= Date.now() + 3_600_000, { message: "A shift can't start in the future", path: ["clockIn"] });
 
 const moneyCheck = z.object({
   id,
