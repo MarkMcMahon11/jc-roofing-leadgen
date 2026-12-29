@@ -40,7 +40,7 @@ export function RoofBuilder(p: Props) {
     setSpec(s); setView(true); setNews(null);
     const r = await fetch("/api/quote/house", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leadId: p.leadId, house: s }) })
       .then((x) => (x.ok ? (x.json() as Promise<HouseSaved>) : null)).catch(() => null);
-    if (!r) { if (s.size) setNews({ text: "We couldn't save your measurements just now, so your price hasn't changed. Tap Change my home, then Build my home in 3D to try again.", bad: true }); return; }
+    if (!r) { setNews({ text: "We couldn't save your changes just now, so your price hasn't changed. Tap Change my home, then Build my home in 3D to try again.", bad: true }); return; } // whatever changed (measured, or measurements taken off)
     if (r.changed && r.low != null && r.high != null && r.basis && r.roofAreaM2) {
       setNews({ text: `Your price is updated to ${gbp(r.low)} – ${gbp(r.high)}, for a roof of about ${r.roofAreaM2} m².` });
       p.onPrice({ low: r.low, high: r.high, basis: r.basis, roofAreaM2: r.roofAreaM2 });
