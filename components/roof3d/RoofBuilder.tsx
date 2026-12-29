@@ -46,7 +46,7 @@ export function RoofBuilder(p: Props) {
     setSpec(s); setView(true); setNews(null);
     if (!p.token) return;
     const r = await saveHouse(p.token, s).catch(() => null);
-    if (!r?.ok) { if (s.size) setNews({ text: "We couldn't save your measurements just now, so your price hasn't changed. Tap Change my home, then Build my home in 3D to try again.", bad: true }); return; }
+    if (!r?.ok) { setNews({ text: "We couldn't save your changes just now, so your price hasn't changed. Tap Change my home, then Build my home in 3D to try again.", bad: true }); return; } // whatever changed (measured, or measurements taken off)
     if (r.estimate && r.estimate.low != null && r.estimate.high != null) {
       setNews({ text: `Your price is updated to ${gbp(r.estimate.low)} – ${gbp(r.estimate.high)}, for a roof of about ${r.estimate.roofM2} m².` });
       if (p.onPrice) p.onPrice(r.estimate); else router.refresh();
