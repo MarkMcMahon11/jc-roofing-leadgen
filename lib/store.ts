@@ -52,7 +52,7 @@ const isDb = (v: unknown): v is Db => {
 };
 
 /** Documents saved before a feature existed get its empty lists, so old data keeps working. */
-const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations", "loginCodes", "reminderTicks", "vehicles", "vanServices", "fines", "expenses", "outsideSuppliers", "outsideOrders", "statements", "applicants", "posts"] as const;
+const LISTS = ["customers", "jobs", "workers", "timesheets", "invoices", "hires", "leftovers", "messages", "legalAcceptances", "dataRequests", "homeowners", "serviceRequests", "heldOrders", "moneyChecks", "conversations", "loginCodes", "reminderTicks", "vehicles", "vanServices", "fines", "expenses", "outsideSuppliers", "outsideOrders", "statements", "applicants", "posts", "joinRequests"] as const;
 function withDefaults(saved: Db): Db {
   const d = demoMode() ? renamedFromJc(saved) : saved;
   for (const k of LISTS) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = [];

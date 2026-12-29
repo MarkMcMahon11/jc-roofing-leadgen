@@ -31,6 +31,7 @@ export const DATA_WE_HOLD = [
   "Homeowners (customers of roofing companies): name, phone, email, address, job details and job photos, entered by their roofer.",
   "Delivery records: who signed for goods, proof-of-delivery photos and times.",
   "People applying for roofing work (16 or over): name, mobile, optional email, town, age band, experience, skills, what you wrote and your CV, shared with the roofing companies on the network so they can message you (the CV can only be opened by their owners and office staff). Your number is shown to them only if you say so. Applications come off the feed after 90 days unless you renew, and are deleted 180 days after the last change (with the CV), or straight away when you delete it.",
+  "Roofing companies asking to join the network: company name, town, postcode areas, the owner's name, mobile and email, the suppliers they say they have an account with and anything they wrote. Only the system owner sees a request. It is deleted 90 days after it is approved or declined; an approved company's details then carry on as its company record.",
   "Technical data: a session cookie that keeps you signed in, and what this device remembers (theme, pop-ups dismissed, this agreement).",
 ];
 
@@ -39,6 +40,7 @@ export const WHY = [
   "To keep people safe and meet legal duties: site safety records, RAMS sign-off, waste transfer notes, accounting records (legal obligation).",
   "To show the roofer and the yard where a delivery or crew is, only when location is shared (legitimate interests, with your agreement).",
   "To put a job application in front of roofing companies and let them message the applicant (consent, given when applying, which you can withdraw by deleting the application).",
+  "To check a roofing company that asks to join before it goes on the network, and to text and email its owner about the decision (steps you ask for before a contract, and legitimate interests in keeping the network to real roofing companies).",
   "Product news and tips from D&G Roof Network, only if you tick the box (consent, which you can withdraw at any time).",
 ];
 

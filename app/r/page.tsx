@@ -27,6 +27,8 @@ import { DashHero } from "@/components/DashHero";
 import { ROLE_LABEL } from "@/lib/auth-labels";
 import { MyShift } from "@/components/biz/time/MyShift";
 import { hoursWatch, myShiftProps } from "@/lib/biz/hours";
+import { setupSteps } from "@/lib/biz/join";
+import { GettingStarted } from "@/components/join/GettingStarted";
 
 export default async function RooferHome() {
   const { db, org, user } = await requireMe("roofer");
@@ -124,6 +126,7 @@ export default async function RooferHome() {
   return (
     <>
       {top}
+      {org.joinedAt && !org.setupHidden && user.role === "owner" && <GettingStarted steps={setupSteps(db, org)} company={org.short} />}
       <QuickActions kind="roofer" role={user.role} />
         {whatsNew > 0 && <Link href="/r/guide" className="mb-4 flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">✨ {whatsNew} new features are live — see what they do and how to use them →</Link>}
       {user.role === "owner" && <MoneyWatchBanner db={db} org={org} now={now} />}

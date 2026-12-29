@@ -20,8 +20,15 @@ export default async function Network() {
   const viaApp = db.orders.filter((o) => Date.parse(o.createdAt) > now - 30 * DAY);
   const digital = viaApp.length ? Math.round((viaApp.filter((o) => o.channel === "app").length / viaApp.length) * 100) : 0;
   const orgs = db.orgs.filter((o) => o.kind !== "platform");
+  const asking = db.joinRequests.filter((r) => r.status === "new");
   return (
     <>
+      {asking.length > 0 && (
+        <Link href="/admin/join" className="surface mb-4 flex flex-wrap items-center gap-3 border-l-4 p-4" style={{ borderLeftColor: "var(--color-brand)" }}>
+          <span className="min-w-0 flex-1"><b className="block">{asking.length === 1 ? `${asking[0].company} is asking to join the network` : `${asking.length} roofing companies are asking to join the network`}</b><span className="text-sm text-mute">Check {asking.length === 1 ? "it" : "them"} and approve or decline.</span></span>
+          <span className="font-semibold text-brand">Check {asking.length === 1 ? "it" : "them"} →</span>
+        </Link>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Network overview</h1>
         <div className="ml-auto"><ActButton action={resetDemo} className={btnGhost} confirm="Throw away all demo changes and start fresh?">Reset demo data</ActButton></div>

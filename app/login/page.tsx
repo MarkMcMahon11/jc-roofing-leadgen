@@ -28,7 +28,8 @@ export default async function Login() {
     <main className="mx-auto max-w-md px-4 py-8">
       <Link href="/" className="mb-4 inline-flex min-h-10 items-center text-sm font-semibold text-brand">← Main page</Link>
       <PhoneSignIn people={people} demo={demo} sms={smsEnabled()} />
-      <p className="mt-6 text-center text-xs text-mute"><Link href="/legal" className="underline">Privacy protected · Legal &amp; privacy</Link></p>
+      <p className="mt-5 text-center text-sm">Roofing company not on the network yet? <Link href="/start" className="font-semibold text-brand underline">Ask to join</Link></p>
+      <p className="mt-4 text-center text-xs text-mute"><Link href="/legal" className="underline">Privacy protected · Legal &amp; privacy</Link></p>
     </main>
   );
 }

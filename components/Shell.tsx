@@ -51,7 +51,7 @@ const SUPPLIER_NAV: Group[] = [
   { label: "Ask Foreman", items: [{ href: "/s/foreman", label: "Ask Foreman" }] },
 ];
 const ADMIN_NAV: Group[] = [
-  { label: "Network", items: [{ href: "/admin", label: "Network" }, { href: "/admin/feed", label: "Network feed" }] },
+  { label: "Network", items: [{ href: "/admin", label: "Network" }, { href: "/admin/join", label: "Asking to join" }, { href: "/admin/feed", label: "Network feed" }] },
   { label: "All activity", items: [{ href: "/admin/activity", label: "All activity" }] },
   { label: "All orders", items: [{ href: "/admin/orders", label: "All orders" }] },
   { label: "Records", items: [{ href: "/admin/records", label: "All records" }] },

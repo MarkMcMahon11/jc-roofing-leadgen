@@ -17,6 +17,17 @@ export type Org = {
   terms?: number; // supplier: days a roofing company has to pay a monthly trade statement (default 30)
   statementsDone?: string; // supplier: last month (YYYY-MM) the daily run made draft statements for, so it only does it once
   sage?: SageSettings; // supplier: codes for the Sage export (lib/biz/sage.ts)
+  joinedAt?: string; // signed itself up at /start and was approved then: its home screen shows "Getting started" (lib/biz/join.ts)
+  setupHidden?: boolean; // the owner hid "Getting started"
+};
+
+/** A roofing company asking to join from /start. The system owner checks it, then approves or declines (lib/biz/join.ts). */
+export type JoinRequest = {
+  id: string; at: string; status: "new" | "approved" | "declined";
+  company: string; town: string; areas: string[]; owner: string; phone: string; email: string; color: string;
+  suppliers: string[]; // suppliers on the network the company says it has an account with
+  note?: string; consentVersion: string; ipHash: string;
+  decidedAt?: string; decidedBy?: string; orgId?: string; reason?: string;
 };
 
 /** Supplier: the codes its Sage accounts use, so statements and payments import straight in (lib/biz/sage.ts). */
@@ -216,6 +227,7 @@ export type Db = {
   homeowners: Homeowner[];
   serviceRequests: ServiceRequest[];
   heldOrders: HeldOrder[]; // staff orders waiting for the owner's OK (the supplier doesn't see them yet)
+  joinRequests: JoinRequest[]; // roofing companies asking to join (/start), for the system owner to check
   moneyChecks: MoneyCheck[]; // owner's verdicts on Money watch findings (audit trail)
   conversations: Conversation[]; // two-way messages: company ↔ company, roofer ↔ homeowner (see lib/biz/inbox.ts)
   loginCodes: LoginCode[]; // one-time sign-in codes sent by text (see lib/phone-login.ts); only a hash of each code is kept
