@@ -8,15 +8,19 @@ function sbUrl() {
   return process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
 }
 function sbKey() {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  // Either name works: SUPABASE_SECRET_KEY is what a database added from Vercel's Storage tab sets.
+  return process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.SUPABASE_SECRET_KEY?.trim();
 }
 export const photosEnabled = () => !!(sbUrl() && sbKey());
 
 async function storageFetch(path: string, init: { method?: string; headers?: Record<string, string>; body?: BodyInit } = {}) {
   const key = sbKey()!;
+  // Newer secret keys (sb_secret_...) aren't JWTs: they go in the apikey header only, or Supabase answers "Invalid JWT".
+  // Older JWT-style service_role keys (eyJ...) also go in Authorization.
+  const auth: Record<string, string> = key.startsWith("eyJ") ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key };
   return fetch(`${sbUrl()}/storage/v1${path}`, {
     ...init,
-    headers: { apikey: key, Authorization: `Bearer ${key}`, ...(init.headers ?? {}) },
+    headers: { ...auth, ...(init.headers ?? {}) },
     signal: AbortSignal.timeout(20000), // photo bytes are only ever fetched server-to-server (see downloadPhoto), never proxied to a browser here
   });
 }

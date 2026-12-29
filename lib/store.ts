@@ -9,7 +9,7 @@ import { emptyLegalDoc, type LegalDoc } from "./legal";
 
 /**
  * Storage, three ways (same functions either way):
- *  - "database":  Supabase (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set). Shared by every server copy. Use this for real.
+ *  - "database":  Supabase (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SECRET_KEY are set). Shared by every server copy. Use this for real.
  *  - "files":     JSON files in /data (local development).
  *  - "temporary": JSON files in the OS temp folder, used on hosts with a read-only disk (Vercel) when no database is
  *                 configured. Per-server and wiped often: demo only.
@@ -22,7 +22,8 @@ const dir = process.env.DATA_DIR ? process.env.DATA_DIR : DEMO_STORAGE ? path.jo
 const file = (n: string) => path.join(dir, `${n}.json`);
 
 const sbUrl = () => process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
-const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+// Either name works: SUPABASE_SECRET_KEY is what a database added from Vercel's Storage tab sets.
+const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.SUPABASE_SECRET_KEY?.trim();
 const dbEnabled = () => !!(sbUrl() && sbKey());
 export type StorageMode = "database" | "files" | "temporary";
 export const storageMode = (): StorageMode => (dbEnabled() ? "database" : DEMO_STORAGE && !process.env.DATA_DIR ? "temporary" : "files");
