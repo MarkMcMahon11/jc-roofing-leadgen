@@ -12,6 +12,7 @@ import { QuoteForm } from "@/components/biz/QuoteForm";
 import { quoteLive, shortDay } from "@/lib/biz/quotes";
 import { RequestPhotos } from "@/components/home/RequestPhotos";
 import type { ServiceRequest } from "@/lib/types";
+import { houseLine } from "@/lib/roof3d";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 // "YYYY-MM-DDTHH:MM" in UK time, for the datetime box (the browser reads it as the viewer's local time)
@@ -135,6 +136,7 @@ function PagePrice({ r }: { r: ServiceRequest }) {
   const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
   return (
     <p className="mt-1 text-sm"><span className="font-semibold">{e.noPrice ? "No instant price shown (needs a look)" : `Shown ${gbp(e.low ?? 0)} – ${gbp(e.high ?? 0)}`}</span>
-      <span className="text-mute"> · {e.basis}{e.roofM2 ? ` · roof ${e.measured ? "measured from the air" : "size estimated"}` : ""} · told earliest start around {new Date(`${e.earliestStart}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" })}</span></p>
+      <span className="text-mute"> · {e.basis}{e.roofM2 ? ` · roof ${e.measured ? "measured from the air" : "size estimated"}` : ""} · told earliest start around {new Date(`${e.earliestStart}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" })}</span>
+      {r.house && <span className="mt-0.5 block text-xs text-mute"><b className="font-semibold text-ink">Their home, as they built it in 3D:</b> {houseLine(r.house)}</span>}</p>
   );
 }

@@ -41,6 +41,8 @@ This repository used to hold one roofing company's own website and back office (
 inside the OS, for every roofing company, without doubling up on what the network already did:
 - **Instant-quote page** (`/quote/<company>`, settings at `/r/quote-page`): a customer gets a price range and books a free
   inspection; the lead lands in Enquiries with the price shown (`lib/quotepage.ts`, `lib/biz/quotepage-actions.ts`).
+  For a new roof the customer can then **see their new roof go on**: a 3D model of a home like theirs and a 10-second
+  timelapse of the whole job (`docs/roof-3d.md`).
 - **Vans** (`/r/vans`): MOT, tax, insurance, servicing by date and miles, garage visits, usual driver; **drivers' licences**
   (expiry, points, the 6-monthly DVLA check); **fines** (`/r/fines`): name the driver in time, points onto their licence
   (`lib/biz/fleet.ts`).
@@ -75,4 +77,5 @@ inside the OS, for every roofing company, without doubling up on what the networ
 - `docs/reminders.md`: who chases unpaid bills, by text and email, and what is needed to send them for real.
 - `docs/trade-statements.md`: suppliers' monthly statements to roofing companies, and the monthly Sage export.
 - `docs/recruitment.md`: roofing careers. People apply once at /careers with their CV, and roofing companies reach them from the Network feed.
+- `docs/roof-3d.md`: "See your new roof go on": the customer's 3D home and the 10-second re-roof timelapse.
 - `docs/network-feed.md`: the Network feed. Supplier deals (saving credited on the monthly statement), trade news, Useful, Report and take-downs.

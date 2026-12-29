@@ -59,7 +59,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             )}
             <QuoteWizard cfg={{
               rooferId: org.id, name, short: org.short, phone: org.phone, towns: TOWN_NAMES, paused: !!p.paused, areas: p.areas,
-              materials: p.materials.map(({ id, label, blurb, colours }) => ({ id, label, blurb, colours })),
+              materials: p.materials.map(({ id, label, blurb, colours, kind }) => ({ id, label, blurb, colours, kind })),
               days: inspectionDays(now), taken: takenSlots(db.serviceRequests, org.id, now),
             }} />
           </>

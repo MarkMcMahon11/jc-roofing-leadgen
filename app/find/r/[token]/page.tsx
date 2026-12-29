@@ -22,6 +22,8 @@ import { AddMorePhotos } from "@/components/home/PhotoPicker";
 import { MAX_REQUEST_PHOTOS } from "@/lib/biz/marketplace";
 import { InspectionPicker } from "@/components/quote/InspectionPicker";
 import { inspectionDays, takenSlots } from "@/lib/quotepage";
+import { RoofBuilder } from "@/components/roof3d/RoofBuilder";
+import { lookFromDetails } from "@/lib/roof3d";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your roofing request — D&G Roof Network", robots: { index: false } };
@@ -114,6 +116,12 @@ export default async function Track({ params, searchParams }: { params: Promise<
               <InspectionPicker token={req.token} days={inspectionDays(now)} taken={takenSlots(db.serviceRequests, pageRoofer.id, now)} />
             </div>
           )}
+          {est.service === "roof" && status !== "cancelled" && (() => {
+            const look = lookFromDetails(est.details);
+            const ph = req.photos?.[0];
+            return <div className="mt-3 max-w-lg"><RoofBuilder brand={pageRoofer.short} {...look} roofLabel={est.details.replace(/\s*\(([^)]*)\)/, (_, c: string) => `, ${c.toLowerCase()}`)} propertyType={est.propertyType}
+              photo={ph ? `/api/request-photo/${req.id}/${ph.key}` : undefined} token={req.token} saved={req.house} /></div>;
+          })()}
           {est.waitlist && status === "open" && <p className="mt-2 text-sm text-mute">{pageRoofer.short} is fully booked at the moment and will be in touch as soon as they have space. Questions? Call {pageRoofer.phone}.</p>}
         </section>
       )}

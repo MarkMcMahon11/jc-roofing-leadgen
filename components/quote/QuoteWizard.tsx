@@ -9,8 +9,9 @@ import { pageQuote } from "@/lib/biz/quotepage-actions";
 import { HOME, OPTIONS, SERVICE_IDS, SERVICE_INFO, UK_POSTCODE, normalisePhone, validEmail, type ServiceId } from "@/lib/quotepage";
 import type { PageEstimate } from "@/lib/types";
 import { InspectionPicker } from "./InspectionPicker";
+import { RoofBuilder } from "@/components/roof3d/RoofBuilder";
 
-type Mat = { id: string; label: string; blurb: string; colours: string[] };
+type Mat = { id: string; label: string; blurb: string; colours: string[]; kind: "slate" | "tile" };
 export type WizardCfg = { rooferId: string; name: string; short: string; phone: string; towns: string[]; materials: Mat[]; paused: boolean; areas: string[]; days: string[]; taken: string[] };
 type Res = { token?: string; estimate: PageEstimate; outOfArea?: boolean };
 type D = Record<string, string | boolean | undefined>;
@@ -301,6 +302,10 @@ function Wizard({ cfg }: { cfg: WizardCfg }) {
                   <p className="text-[1.875rem] font-bold leading-tight">{gbp(e.low ?? 0)} – {gbp(e.high ?? 0)}</p>
                   <p className="text-[0.8125rem] opacity-90">Final price confirmed at a free {svc === "solar" ? "survey" : "inspection"}.</p>
                 </div>
+              )}
+              {svc === "roof" && mat && (
+                <RoofBuilder brand={cfg.short} kind={mat.kind} colour={s("colour") || mat.colours[0]} roofLabel={`${mat.label}${s("colour") ? `, ${s("colour").toLowerCase()}` : ""}`}
+                  propertyType={s("propertyType")} token={result.token} />
               )}
               {e.waitlist ? (
                 <div className="rounded-2xl border border-edge bg-card px-3.5 py-3 text-sm leading-snug"><b className="font-semibold">You&apos;re on our waiting list</b><br /><span className="text-mute">We&apos;re fully booked at the moment and will be in touch as soon as we have space. We&apos;ve sent you a copy of this estimate.</span></div>

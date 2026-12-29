@@ -1,3 +1,4 @@
+import type { HouseSpec } from "./roof3d";
 // The whole network is one document (`Db`): roofing companies, suppliers, their people, the supplier's catalogue,
 // an append-only stock ledger, orders between them, restock purchase orders and notifications.
 // On-hand stock is never stored: it is the sum of the ledger per (supplier, sku).
@@ -440,6 +441,7 @@ export type ServiceRequest = {
   chosenAt?: string; // when the homeowner chose one of the quotes
   source?: "page"; // came from the roofer's own quote page (sent only to them), not Find a verified roofer
   estimate?: PageEstimate; // the instant price the quote page showed the customer
+  house?: HouseSpec; // the home they built in 3D ("See your new roof go on"): its shape, for the roofer before the visit
 };
 
 /** A materials order placed by staff that's big or looks like a repeat: it waits for the owner before reaching the supplier. */
