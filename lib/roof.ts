@@ -1,7 +1,7 @@
 import type { QuoteInput } from "./types";
 
 // Typical pitched roof surface area (m2) when aerial data is unavailable.
-const FALLBACK_M2: Record<QuoteInput["propertyType"], number> = {
+export const FALLBACK_M2: Record<QuoteInput["propertyType"], number> = {
   tenement: 90,
   semi: 85,
   detached: 130,

@@ -102,6 +102,8 @@ export async function POST(req: Request) {
     low: lead.low,
     high: lead.high,
     basis: lead.basis,
+    // new roofs: the size the price uses, and whether it was measured from the air (for "See your new roof go on")
+    ...(lead.service === "roof" ? { roofAreaM2: lead.roofAreaM2, measured: lead.roofSource === "solar-api" } : {}),
     noPrice: !!lead.noPrice,
     earliestStart: lead.earliestStart,
     waitlist: !!lead.waitlist,

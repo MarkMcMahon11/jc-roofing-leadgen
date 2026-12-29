@@ -7,6 +7,7 @@ import { InlineWidget } from "react-calendly";
 import AddressField, { type Place } from "./AddressField";
 import BookingPicker from "./BookingPicker";
 import PhotoCapture from "./PhotoCapture";
+import { RoofBuilder } from "./roof3d/RoofBuilder";
 import { Field, Ghost, inputCls, Label, Opt, Primary, Seg, StickyBar, Swatches } from "./ui";
 import { OPTIONS, SERVICE_IDS, SERVICE_INFO, type ServiceId } from "@/lib/services";
 import { BUSINESS, orCall, telHref } from "@/lib/config";
@@ -16,7 +17,7 @@ import { readAcceptance } from "@/lib/legal-client";
 
 type Mat = { id: string; label: string; blurb: string; colours: string[] };
 type Cfg = { businessName: string; paused: boolean; placesEnabled: boolean; materials: Mat[]; sms?: boolean; email?: boolean };
-type Result = { id: string; inArea: boolean; score: string; service?: ServiceId; low?: number; high?: number; basis?: string; noPrice?: boolean; earliestStart?: string; waitlist?: boolean };
+type Result = { id: string; inArea: boolean; score: string; service?: ServiceId; low?: number; high?: number; basis?: string; roofAreaM2?: number; measured?: boolean; noPrice?: boolean; earliestStart?: string; waitlist?: boolean };
 type D = Record<string, string | number | boolean | undefined>;
 
 const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
@@ -378,6 +379,12 @@ export default function QuoteWizard() {
                     <p className="text-[1.75rem] font-bold leading-tight">{gbp(result.low ?? 0)} – {gbp(result.high ?? 0)}</p>
                     <p className="text-[0.8125rem] opacity-90">Final price confirmed at a free {svc === "solar" ? "survey" : "inspection"}.</p>
                   </div>
+                )}
+                {svc === "roof" && mat && !result.noPrice && (
+                  <RoofBuilder brand={cfg.businessName} kind={mat.id.endsWith("slate") ? "slate" : "tile"} colour={(d.colour as string) || mat.colours[0]}
+                    roofLabel={`${mat.label}, ${String((d.colour as string) || mat.colours[0]).toLowerCase()}`} propertyType={d.propertyType as string}
+                    leadId={result.id} roofM2={result.roofAreaM2} measured={result.measured}
+                    onPrice={(np) => setResult({ ...result, ...np })} />
                 )}
                 <Label id="q-photos" hint="Optional, but it helps us prepare - your roof, the problem area, or a chimney. Full quality is fine, however big.">Add photos</Label>
                 <PhotoCapture leadId={result.id} />
