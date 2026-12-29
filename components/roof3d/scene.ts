@@ -591,6 +591,7 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
     draw();
   };
   let afterDraw: (() => void) | null = null;
+  let recording = false; // while a video is being made, play / pause / seek do nothing (a pause would cut it short)
   const draw = () => { renderer.render(scene, camera); afterDraw?.(); };
   const frameLoop = (now: number) => {
     raf = 0;
@@ -619,9 +620,9 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
 
   return {
     stages, total,
-    play(from) { if (from !== undefined || t >= total) { t = from ?? 0; userCam = false; } running = true; kick(); },
-    pause() { running = false; },
-    seek(x) { running = false; t = Math.max(0, Math.min(total, x)); userCam = false; apply(t); draw(); listeners.forEach((f) => f(t, stageAt(stages, Math.min(t, total - 0.001)))); },
+    play(from) { if (recording) return; if (from !== undefined || t >= total) { t = from ?? 0; userCam = false; } running = true; kick(); },
+    pause() { if (!recording) running = false; },
+    seek(x) { if (recording) return; running = false; t = Math.max(0, Math.min(total, x)); userCam = false; apply(t); draw(); listeners.forEach((f) => f(t, stageAt(stages, Math.min(t, total - 0.001)))); },
     playing: () => running,
     onTick(cb) { listeners.push(cb); },
     async record({ brand, caption }) {
@@ -656,10 +657,12 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
       rec.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
       const done = new Promise<Blob>((ok) => { rec.onstop = () => ok(new Blob(chunks, { type: type.split(";")[0] })); });
       t = 0; userCam = false; apply(0); draw();
+      recording = true;
       rec.start(250);
       running = true; kick();
       await new Promise<void>((ok) => { const wait = () => (running ? setTimeout(wait, 100) : ok()); wait(); });
       await new Promise((ok) => setTimeout(ok, 400));
+      recording = false;
       rec.stop();
       const blob = await done;
       afterDraw = null;
