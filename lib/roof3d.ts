@@ -1,6 +1,7 @@
 // "See your new roof go on": a 3D model of a home like the customer's, built from a few taps (and their photo, for the
-// wall colour), then a short timelapse of the new roof going on, step by step. Pure: the shape, the colours and the
-// steps live here so the page, the server and tests share them. The drawing itself is components/roof3d/scene.ts.
+// wall colour), then a short timelapse of the job, step by step: a new roof, or solar panels going on. Pure: the shape,
+// the colours, the panel layout and the steps live here so the page, the server and tests share them. The drawing itself
+// is components/roof3d/scene.ts.
 import { z } from "zod";
 
 export const FORMS = [["detached", "Detached"], ["semi", "Semi-detached"], ["terrace", "Terraced"], ["bungalow", "Bungalow"]] as const;
@@ -36,6 +37,7 @@ export const HouseSpec = z.object({
   pitch: z.enum(["shallow", "medium", "steep"]).optional(),
   // their own measurements of the outside walls, in metres (just their house, not next door's)
   size: z.object({ length: z.number().min(SIZE_LIMITS.length[0]).max(SIZE_LIMITS.length[1]), depth: z.number().min(SIZE_LIMITS.depth[0]).max(SIZE_LIMITS.depth[1]) }).optional(),
+  sun: z.enum(["front", "back"]).optional(), // for solar panels: the side of the roof that gets the most sun (front = the street side)
 });
 export type HouseSpec = z.infer<typeof HouseSpec>;
 
@@ -92,11 +94,11 @@ export type Stage = { id: string; from: number; to: number; title: string; text:
  * The steps of a re-roof, in order, about 9 seconds in all. Slates in Scotland usually go straight onto timber sarking
  * boards; tiles hang on battens. Every roof is different: the roofer confirms what this one needs at the inspection.
  */
-export function stagesFor(kind: "slate" | "tile", chimney: boolean): Stage[] {
+export function stagesFor(kind: "slate" | "tile", chimney: boolean, job: Job = "roof"): Stage[] {
+  if (job === "solar") return solarStages(kind);
   const s: Omit<Stage, "from" | "to">[] = [
     { id: "today", title: "Your home today", text: "The roof as it is now, worn and weathered." },
-    { id: "scaffold", title: "Scaffold goes up", text: "The scaffold is built up from the ground: base plates, then upright tubes, with ledgers, transoms and boards added lift by lift. Guard rails, toe boards and a ladder finish the working platform at the gutter.",
-      beats: [[0, "Scaffold: base plates down"], [0.1, "Scaffold: uprights, lift by lift"], [0.78, "Scaffold: boards at the gutter"], [0.88, "Scaffold: guard rails and ladder"]] },
+    SCAFFOLD_UP,
     { id: "strip", title: "Old roof stripped", text: `The old ${kind === "slate" ? "slates" : "tiles"} and felt come off. Usually a section at a time, covered over at night.` },
     { id: "timber", title: "Timbers checked", text: kind === "slate" ? "Rafters and sarking boards are checked, and any rotten or broken timber replaced." : "Rafters are checked, and any rotten or broken timber replaced." },
     { id: "membrane", title: "Breathable membrane", text: "A breathable membrane goes over the timbers. It keeps the rain out and lets the roof space breathe." },
@@ -107,6 +109,29 @@ export function stagesFor(kind: "slate" | "tile", chimney: boolean): Stage[] {
       beats: [[0, "Scaffold coming down"], [0.75, "Your new roof"]] },
   ];
   const len: Record<string, number> = { today: 0.8, scaffold: 1.8, strip: 1.2, timber: 0.6, membrane: 0.7, battens: 0.7, cover: 2.0, ridge: 0.7, done: 1.5 };
+  let t = 0;
+  return s.map((x) => { const from = t; t += len[x.id]; return { ...x, from, to: t }; });
+}
+export type Job = "roof" | "solar";
+const SCAFFOLD_UP: Omit<Stage, "from" | "to"> = { id: "scaffold", title: "Scaffold goes up", text: "The scaffold is built up from the ground: base plates, then upright tubes, with ledgers, transoms and boards added lift by lift. Guard rails, toe boards and a ladder finish the working platform at the gutter.",
+  beats: [[0, "Scaffold: base plates down"], [0.1, "Scaffold: uprights, lift by lift"], [0.78, "Scaffold: boards at the gutter"], [0.88, "Scaffold: guard rails and ladder"]] };
+/**
+ * The steps of a solar panel fit, about 10 seconds in all. The installer confirms the system, where the panels go and
+ * how they're fixed to this roof at the survey.
+ */
+function solarStages(kind: "slate" | "tile"): Stage[] {
+  const cover = kind === "slate" ? "slates" : "tiles";
+  const s: Omit<Stage, "from" | "to">[] = [
+    { id: "today", title: "Your home today", text: "Your roof as it is now." },
+    SCAFFOLD_UP,
+    { id: "hooks", title: "Roof brackets fitted", text: `A few ${cover} at a time are lifted, brackets are fixed to the rafters underneath, and the roof is made watertight round each one.` },
+    { id: "rails", title: "Rails fixed on", text: "Aluminium rails are bolted to the brackets, straight and level across the roof." },
+    { id: "panels", title: "Panels clamped on", text: "The panels are clamped to the rails, row by row, from the bottom up." },
+    { id: "wiring", title: "Wired up and tested", text: "Cables go through the roof to the inverter, usually in the loft, and the system is switched on and tested." },
+    { id: "done", title: "Scaffold down, all tidied", text: "The scaffold is taken down from the top, the site is cleared, and your panels are ready to make electricity.",
+      beats: [[0, "Scaffold coming down"], [0.75, "Your solar panels"]] },
+  ];
+  const len: Record<string, number> = { today: 0.8, scaffold: 1.8, hooks: 1.6, rails: 1.0, panels: 2.2, wiring: 1.0, done: 1.5 };
   let t = 0;
   return s.map((x) => { const from = t; t += len[x.id]; return { ...x, from, to: t }; });
 }
@@ -166,7 +191,8 @@ export function houseLine(h: HouseSpec) {
   const form = FORMS.find((f) => f[0] === h.form)![1];
   const wall = WALLS.find((w) => w[0] === h.wall)![1].toLowerCase();
   const size = h.size ? ` · measured ${h.size.length} × ${h.size.depth} m, ${pitchOf(h)} roof: about ${roofArea(h, h.size)} m²` : "";
-  return `${form} · ${h.storeys} floor${h.storeys === 1 ? "" : "s"} · ${h.roof === "gable" ? "pointed-end roof" : "roof sloped all round"} · ${h.chimney ? "chimney" : "no chimney"} · walls: ${wall}${h.wallFromPhoto ? " (from their photo)" : ""}${size}`;
+  const sun = h.sun ? ` · most sun on the ${h.sun} of the roof` : "";
+  return `${form} · ${h.storeys} floor${h.storeys === 1 ? "" : "s"} · ${h.roof === "gable" ? "pointed-end roof" : "roof sloped all round"} · ${h.chimney ? "chimney" : "no chimney"} · walls: ${wall}${h.wallFromPhoto ? " (from their photo)" : ""}${sun}${size}`;
 }
 
 /** Slate or tile, and the colour, from a quote's details line such as "Natural slate (Blue-grey)" or "Clay tile (Terracotta)". */
@@ -174,4 +200,65 @@ export function lookFromDetails(details: string): { kind: "slate" | "tile"; colo
   const kind = /\btiles?\b/i.test(details) ? "tile" : "slate";
   const colour = details.match(/\(([^)]{1,30})\)/)?.[1]?.trim() || (kind === "tile" ? "Terracotta" : "Blue-grey");
   return { kind, colour };
+}
+
+// ---------------- the chimney ----------------
+
+export const CHIMNEY = { w: 0.75, d: 0.95 } as const; // along the ridge, and across it (m)
+/** Where the chimney sits along the ridge (x, with the middle of their house at 0): a semi's or terrace's usually on the shared wall. */
+export function chimneyX(h: Pick<HouseSpec, "form" | "roof">, size: { length: number; depth: number }) {
+  const W = size.length;
+  if (h.form === "semi") return W / 2 - 0.45;
+  if (h.form === "terrace") return W / 2 - 0.4;
+  return Math.max(-W / 2 + 0.9, (h.roof === "hip" ? -W / 2 + size.depth / 2 : -W / 2 - VERGE) + 0.7);
+}
+
+// ---------------- solar panels ----------------
+
+/** A typical panel of about 400 W, fitted upright: across, up the slope, and the gap between panels (m). */
+export const PANEL = { w: 1.13, h: 1.72, gap: 0.03 } as const;
+/** About 2.5 panels for each kW, as on the quote page: 3 kW about 8, 4 kW about 10, 6 kW about 15. */
+export const panelsFor = (kw: number) => Math.round(kw * 2.5);
+/** Kept clear round the panels: up from the gutter edge, down from the ridge, in from the ends (and next door), and round a chimney. */
+const KEEP = { eaves: 0.5, ridge: 0.4, side: 0.4, chimney: 0.3 } as const;
+
+/**
+ * Rows of panels on the sunny side of their roof, bottom row first. `sd` is how far up the slope (m, from the gutter
+ * edge) a row's bottom edge is; `us` are the panels' centres along the roof (m, the middle of their house at 0). Only
+ * their own part of a semi or terrace is used, with a margin at the shared wall. `fit` is how many of the panels they
+ * want fit there: rows are kept even, and fuller at the bottom.
+ */
+export type PanelLayout = { side: "front" | "back"; wanted: number; fit: number; rows: { sd: number; us: number[] }[] };
+export function panelLayout(h: HouseSpec, wanted: number): PanelLayout {
+  const size = sizeOf(h);
+  const W = size.length, pitch = (pitchDeg(h) * Math.PI) / 180;
+  const half = size.depth / 2 + EAVES, L = half / Math.cos(pitch);
+  const hip = h.roof === "hip";
+  const partyL = h.form === "terrace", partyR = h.form === "terrace" || h.form === "semi";
+  // the roof's ends at slope distance sd: a shared wall, a hip line coming in, or a verge
+  const left = (sd: number) => (partyL ? -W / 2 : hip ? -W / 2 - EAVES + (sd / L) * half : -W / 2 - VERGE);
+  const right = (sd: number) => (partyR ? W / 2 : hip ? W / 2 + EAVES - (sd / L) * half : W / 2 + VERGE);
+  // the chimney comes down the slope from the ridge
+  const chX = chimneyX(h, size), chimneyFrom = L - CHIMNEY.d / 2 / Math.cos(pitch) - KEEP.chimney;
+  const cap: { sd: number; lo: number; hi: number; n: number }[] = [];
+  for (let sd = KEEP.eaves; sd + PANEL.h <= L - KEEP.ridge + 1e-9; sd += PANEL.h + PANEL.gap) {
+    const top = sd + PANEL.h; // on a hip roof the row is narrowest at its top
+    let lo = left(top) + KEEP.side, hi = right(top) - KEEP.side;
+    if (h.chimney && top > chimneyFrom) {
+      const a = chX - CHIMNEY.w / 2 - KEEP.chimney, b = chX + CHIMNEY.w / 2 + KEEP.chimney;
+      if (b > lo && a < hi) { if (a - lo >= hi - b) hi = Math.min(hi, a); else lo = Math.max(lo, b); }
+    }
+    cap.push({ sd, lo, hi, n: Math.max(0, Math.floor((hi - lo + PANEL.gap) / (PANEL.w + PANEL.gap))) });
+  }
+  // as few rows as will take them, then shared out evenly, one at a time from the bottom
+  let r = 0, room = 0;
+  while (r < cap.length && room < wanted) room += cap[r++].n;
+  const fit = Math.min(wanted, room);
+  const give = cap.slice(0, r).map(() => 0);
+  for (let todo = fit; todo > 0;) for (let i = 0; i < give.length && todo > 0; i++) if (give[i] < cap[i].n) { give[i]++; todo--; }
+  const rows = give.map((n, i) => {
+    const mid = (cap[i].lo + cap[i].hi) / 2;
+    return { sd: cap[i].sd, us: Array.from({ length: n }, (_, j) => Math.round((mid + (j - (n - 1) / 2) * (PANEL.w + PANEL.gap)) * 1000) / 1000) };
+  }).filter((x) => x.us.length);
+  return { side: h.sun ?? "front", wanted, fit, rows };
 }

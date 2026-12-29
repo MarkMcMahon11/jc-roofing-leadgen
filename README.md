@@ -15,6 +15,9 @@ npm run dev                      # http://localhost:3000
   out in steps) and how steep the roof is: the roof area is worked out from that (`lib/roof3d.ts`), the price is worked
   out again on the server from your rates (`app/api/quote/house`, `lib/roof3d-price.ts`; not when the roof was measured
   from the air, or once the lead is marked quoted), and the lead shows the home, the measurements and the first price.
+  After a **solar** price it's **see your solar panels go on** instead: their roof as it is, then brackets, rails and
+  the panels (about 2.5 per kW, as priced) on the side of the roof that gets the most sun, with how many fit on a roof
+  that size (`panelLayout` in `lib/roof3d.ts`). The solar price doesn't change; the lead shows the sunny side.
 - Owner dashboard: `/admin` (sign in at `/admin/login` with the business email and the `ADMIN_PASSWORD`; locked if the password is not set)
 - Clickable design mock: `/preview.html`
 - Privacy notice draft: `/privacy`

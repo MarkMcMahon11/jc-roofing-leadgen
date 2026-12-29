@@ -1,8 +1,9 @@
 // The 3D model and the timelapse, drawn with three.js. Loaded only in the browser, only when someone opens the 3D view.
 // A simple model of a home like theirs (not a survey): walls, windows, the old roof, then each layer of the new one.
+// For a solar quote: their roof as it is, then brackets, rails and panels on the side that gets the most sun.
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { EAVES, VERGE, pitchDeg, progressOf, roofHex, sizeOf, stageAt, stagesFor, totalTime, wallHex, type HouseSpec, type Stage } from "@/lib/roof3d";
+import { CHIMNEY, EAVES, PANEL, VERGE, chimneyX, panelLayout, pitchDeg, progressOf, roofHex, sizeOf, stageAt, stagesFor, totalTime, wallHex, type HouseSpec, type Stage } from "@/lib/roof3d";
 
 type Slope = {
   o: THREE.Vector3; u: THREE.Vector3; s: THREE.Vector3; n: THREE.Vector3; // origin on the eaves line, along-eaves, up-slope, outward
@@ -23,8 +24,11 @@ const mix = (a: string, b: string, k: number) => new THREE.Color(a).lerp(new THR
 // Small, repeatable randomness, so the same house looks the same every time
 const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { reduced?: boolean } = {}): RoofScene {
-  const stages = stagesFor(spec.kind, spec.chimney);
+/** `panels`: a solar quote, with this many panels (the roof stays as it is); otherwise a new roof. */
+export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { reduced?: boolean; panels?: number } = {}): RoofScene {
+  const solar = opts.panels !== undefined;
+  const sunSide = solar && spec.sun === "back" ? 1 : 0; // the slope the panels go on: 0 front, 1 back
+  const stages = stagesFor(spec.kind, spec.chimney, solar ? "solar" : "roof");
   const total = totalTime(stages);
   const st = (id: string) => stages.find((x) => x.id === id);
 
@@ -71,7 +75,7 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
 
   scene.add(new THREE.HemisphereLight("#eaf4ff", "#6d7d55", 1.25));
   const sun = new THREE.DirectionalLight("#fff4e0", 2.4);
-  sun.position.set(-14, 22, 16);
+  sun.position.set(-14, 22, sunSide ? -16 : 16); // the sun on the side with the panels
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 70 });
@@ -182,8 +186,8 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
   const slopeOurs = (i: number) => i < 2 ? true : (i === 2 ? !nextL : !nextR);
 
   // the chimney: on the ridge, near our left end (a semi's chimney usually sits on the shared wall)
-  const chX = spec.form === "semi" ? W / 2 - 0.45 : spec.form === "terrace" ? W / 2 - 0.4 : Math.max(-W / 2 + 0.9, ridgeA + 0.7);
-  const chW = 0.75, chD = 0.95;
+  const chX = chimneyX(spec, { length: W, depth: D });
+  const chW = CHIMNEY.w, chD = CHIMNEY.d;
   const inChimney = (p: THREE.Vector3, pad = 0.15) => spec.chimney && Math.abs(p.x - chX) < chW / 2 + pad && Math.abs(p.z) < chD / 2 + pad;
 
   // ---------------- under the slates: loft, rafters or sarking, membrane, battens ----------------
@@ -356,7 +360,7 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
   // a few old slates are already missing or slipped
   const gone = new Set(pieces.mine.map((_, i) => i).filter((i) => rnd(i * 3 + 7) > 0.975));
   // when each old piece comes off (top down), and each new one goes on (bottom up, left to right)
-  const strip = st("strip")!, cover = st("cover")!;
+  const strip = st("strip"), cover = st("cover");
   pieces.mine.forEach((p, i) => { p.at = (1 - p.course) * 0.78 + rnd(i + 3) * 0.08; }); // all off by the end of the step
   const newAt = pieces.mine.map((p, i) => p.course * 0.8 + ((p.pos.x - X0) / (X1 - X0 + 1)) * 0.07 + rnd(i + 77) * 0.02); // all on by the end
 
@@ -502,6 +506,92 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
     }
   });
 
+  // ---------------- solar panels: brackets on the rafters, rails, then the panels ----------------
+  const hooks: { m: THREE.Mesh; at: number; piece?: Piece }[] = [];
+  const rails: { m: THREE.Mesh; at: number; a: number; len: number; sd: number }[] = [];
+  const panels: { m: THREE.Mesh; at: number; home: THREE.Vector3 }[] = [];
+  let cellMat: THREE.MeshStandardMaterial | null = null;
+  const sunny = slopes[sunSide];
+  if (solar) {
+    const layout = panelLayout({ ...spec, size: { length: W, depth: D } }, opts.panels!);
+    const q = frameOf(sunny);
+    const steel = mat("#dfe3e7", { roughness: 0.3, metalness: 0.6 });
+    const alu = mat("#c9ced4", { roughness: 0.3, metalness: 0.75 });
+    // the panel's face: 6 × 10 cells inside a silver frame
+    const cv = document.createElement("canvas");
+    cv.width = 120; cv.height = 180;
+    const g2 = cv.getContext("2d");
+    if (g2) {
+      g2.fillStyle = "#cfd4d9"; g2.fillRect(0, 0, 120, 180);
+      g2.fillStyle = "#14223a"; g2.fillRect(4, 4, 112, 172);
+      g2.strokeStyle = "#3d5479"; g2.lineWidth = 1.2;
+      for (let i = 1; i < 6; i++) { g2.beginPath(); g2.moveTo(4 + (i * 112) / 6, 4); g2.lineTo(4 + (i * 112) / 6, 176); g2.stroke(); }
+      for (let j = 1; j < 10; j++) { g2.beginPath(); g2.moveTo(4, 4 + (j * 172) / 10); g2.lineTo(116, 4 + (j * 172) / 10); g2.stroke(); }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    disposables.push(tex);
+    cellMat = mat("#ffffff", { map: tex, roughness: 0.2, metalness: 0.4, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0 });
+    const frameMat = mat("#c3c9cf", { roughness: 0.35, metalness: 0.7 });
+    const backMat = mat("#2b2f33", { roughness: 0.8 });
+    const panelGeo = geo(new THREE.BoxGeometry(PANEL.w, 0.035, PANEL.h));
+    const faces = [frameMat, frameMat, cellMat, backMat, frameMat, frameMat]; // the cells face up (out of the roof)
+    const hookGeo = geo(new THREE.BoxGeometry(0.07, 0.17, 0.1));
+    const raft0 = sunny.range(0)[0] + 0.3; // rafters are every 0.6 m from the end of the slope: brackets go on every other one
+    const onSlope = pieces.mine.filter((pc) => pc.slope === sunSide);
+    const nRails = layout.rows.length * 2, nPanels = layout.rows.reduce((n, r) => n + r.us.length, 0);
+    let k = 0;
+    layout.rows.forEach((row, ri) => {
+      const a = row.us[0] - PANEL.w / 2 - 0.08, b = row.us[row.us.length - 1] + PANEL.w / 2 + 0.08;
+      [0.25, 0.75].forEach((f, fi) => {
+        const sd = row.sd + PANEL.h * f;
+        const order = (ri * 2 + fi) / nRails;
+        const us: number[] = [];
+        for (let u = raft0 + Math.ceil((a + 0.15 - raft0) / 0.6) * 0.6; u <= b - 0.15; u += 1.2) us.push(u);
+        if (us.length < 2) us.splice(0, us.length, a + 0.2, b - 0.2);
+        us.forEach((u, hi) => {
+          const m = new THREE.Mesh(hookGeo, steel);
+          m.quaternion.copy(q);
+          m.position.copy(at(sunny, u, sd, 0.17));
+          m.castShadow = true;
+          m.visible = false;
+          scene.add(m);
+          // the slate or tile over the bracket, lifted while it goes in
+          const p0 = at(sunny, u, sd, 0.1);
+          let piece: Piece | undefined, best = Infinity;
+          for (const pc of onSlope) { const d = pc.pos.distanceToSquared(p0); if (d < best) { best = d; piece = pc; } }
+          hooks.push({ m, at: 0.05 + order * 0.82 + (hi / us.length) * (0.82 / nRails), piece });
+        });
+        const len = b - a;
+        const rm = new THREE.Mesh(geo(new THREE.BoxGeometry(len, 0.045, 0.04)), alu);
+        rm.quaternion.copy(q);
+        rm.castShadow = true;
+        rm.visible = false;
+        scene.add(rm);
+        rails.push({ m: rm, at: order * 0.8, a, len, sd });
+      });
+      row.us.forEach((u) => {
+        const m = new THREE.Mesh(panelGeo, faces);
+        m.quaternion.copy(q);
+        const home = at(sunny, u, row.sd + PANEL.h / 2, 0.262);
+        m.position.copy(home);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        m.visible = false;
+        scene.add(m);
+        panels.push({ m, at: (k++ / Math.max(1, nPanels)) * 0.86, home });
+      });
+    });
+    // their roof stays as it is
+    oldMesh.forEach((m) => { m.visible = false; });
+    ridgeOld.forEach((m) => { m.visible = false; });
+    ridgeNew.forEach((r) => { r.m.visible = true; });
+    if (lead) lead.visible = true;
+    under.visible = false;
+  }
+  const lifted = [...new Set(hooks.map((h) => h.piece).filter((x): x is Piece => !!x))];
+
   // ---------------- the clock ----------------
   let t = opts.reduced ? total : 0;
   let running = false;
@@ -511,7 +601,40 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
   const listeners: ((t: number, stage: Stage) => void)[] = [];
   const tmp = new THREE.Matrix4(), tp = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sc = new THREE.Vector3();
 
+  const applySolar = (time: number) => {
+    const pH = progressOf(st("hooks"), time), pR = progressOf(st("rails"), time), pP = progressOf(st("panels"), time), pW = progressOf(st("wiring"), time);
+    const up = new Map<Piece, number>();
+    for (const h of hooks) {
+      const k = ease((pH - h.at) / 0.06);
+      h.m.visible = k > 0;
+      h.m.scale.setScalar(Math.max(0.001, k));
+      if (h.piece) up.set(h.piece, Math.max(up.get(h.piece) ?? 0, 1 - Math.min(1, Math.abs(pH - h.at) / 0.06)));
+    }
+    const nm = newMesh[sunSide];
+    for (const pc of lifted) {
+      const k = ease(up.get(pc) ?? 0);
+      if (k <= 0) nm.setMatrixAt(pc.idx, pc.m);
+      else { tp.copy(pc.pos).addScaledVector(pc.n, k * 0.3); tmp.compose(tp, pc.q, one); nm.setMatrixAt(pc.idx, tmp); }
+    }
+    nm.instanceMatrix.needsUpdate = true;
+    for (const r of rails) {
+      const k = ease((pR - r.at) / 0.2);
+      r.m.visible = k > 0;
+      r.m.scale.x = Math.max(0.001, k);
+      r.m.position.copy(at(sunny, r.a + (r.len * k) / 2, r.sd, 0.22)); // slid on from the left
+    }
+    for (const p of panels) {
+      const k = ease((pP - p.at) / 0.13);
+      p.m.visible = k > 0;
+      p.m.position.copy(p.home).addScaledVector(sunny.n, (1 - k) * 0.8);
+    }
+    if (cellMat) cellMat.emissiveIntensity = 0.32 * Math.sin(Math.PI * pW); // switched on
+  };
   const apply = (time: number) => {
+    if (solar) applySolar(time); else applyRoof(time);
+    applyScaffoldAndCamera(time);
+  };
+  const applyRoof = (time: number) => {
     const pStrip = progressOf(strip, time), pCover = progressOf(cover, time);
     // old pieces: lift and slide away, top courses first
     pieces.mine.forEach((p, i) => {
@@ -549,6 +672,8 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
     const rid = progressOf(st("ridge"), time);
     ridgeNew.forEach((r) => { r.m.visible = rid > r.at; });
     if (lead) lead.visible = rid > 0.5;
+  };
+  const applyScaffoldAndCamera = (time: number) => {
     // scaffold: built up part by part, then taken down top first
     const up = progressOf(st("scaffold"), time), down = Math.min(1, progressOf(st("done"), time) * 1.35);
     let any = false;
@@ -565,7 +690,7 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
     // the camera swings slowly round the house
     if (!userCam) {
       const k = time / total;
-      const az = THREE.MathUtils.degToRad(-38 + 70 * ease(k));
+      const az = THREE.MathUtils.degToRad(-38 + 70 * ease(k)) + (sunSide ? Math.PI : 0); // round the back, for panels on the back
       const el = THREE.MathUtils.degToRad(24 - 6 * ease(k));
       const r = radius * (1 - 0.08 * ease(k));
       camera.position.set(target.x + r * Math.sin(az) * Math.cos(el), target.y + r * Math.sin(el), target.z + r * Math.cos(az) * Math.cos(el));

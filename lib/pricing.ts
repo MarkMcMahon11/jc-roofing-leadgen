@@ -8,7 +8,8 @@ const GUTTER_M: Record<QuoteInput["propertyType"], number> = { tenement: 18, sem
 const CLEAN_FACTOR: Record<QuoteInput["propertyType"], number> = { tenement: 0.9, semi: 1, detached: 1.4, bungalow: 1.2 };
 const FLAT_M2: Record<string, number> = { small: 10, medium: 25, large: 45, unsure: 25 };
 const REPAIR_RANGE: Record<string, [number, number]> = { slates: [1, 3], leak: [1.4, 4], ridge: [1.6, 5], unsure: [1.2, 4.5] }; // multiples of the smallest repair
-const KW: Record<string, number> = { "3": 3, "4": 4, "6": 6, unsure: 4 };
+/** The system size (kW) for each answer to "What size system?" ("Not sure" is priced as a typical 4 kW). */
+export const SOLAR_KW: Record<string, number> = { "3": 3, "4": 4, "6": 6, unsure: 4 };
 
 export type Estimate = { low: number; high: number; basis: string };
 
@@ -53,7 +54,7 @@ export function estimate(input: QuoteInput, s: Settings, roofArea: number, sourc
       return { ...range(base, 0.9, 1.25), basis: `${n === 3 ? "3 or more" : n} chimney${n === 1 ? "" : "s"}` };
     }
     case "solar": {
-      const kw = KW[input.solarSize ?? "unsure"] ?? 4;
+      const kw = SOLAR_KW[input.solarSize ?? "unsure"] ?? 4;
       return { ...range(kw * p.solarPerKw, 0.85, 1.25), basis: `about ${kw} kW (around ${Math.round(kw * 2.5)} panels)` };
     }
     default:

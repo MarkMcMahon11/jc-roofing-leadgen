@@ -8,6 +8,7 @@ import AddressField, { type Place } from "./AddressField";
 import BookingPicker from "./BookingPicker";
 import PhotoCapture from "./PhotoCapture";
 import { RoofBuilder } from "./roof3d/RoofBuilder";
+import { SOLAR_KW } from "@/lib/pricing";
 import { Field, Ghost, inputCls, Label, Opt, Primary, Seg, StickyBar, Swatches } from "./ui";
 import { OPTIONS, SERVICE_IDS, SERVICE_INFO, type ServiceId } from "@/lib/services";
 import { BUSINESS, orCall, telHref } from "@/lib/config";
@@ -385,6 +386,10 @@ export default function QuoteWizard() {
                     roofLabel={`${mat.label}, ${String((d.colour as string) || mat.colours[0]).toLowerCase()}`} propertyType={d.propertyType as string}
                     leadId={result.id} roofM2={result.roofAreaM2} measured={result.measured}
                     onPrice={(np) => setResult({ ...result, ...np })} />
+                )}
+                {svc === "solar" && !result.noPrice && (
+                  <RoofBuilder brand={cfg.businessName} kind="slate" colour="Blue-grey" roofLabel="" solar={{ kw: SOLAR_KW[(d.solarSize as string) || "unsure"] ?? 4 }}
+                    propertyType={d.propertyType as string} leadId={result.id} />
                 )}
                 <Label id="q-photos" hint="Optional, but it helps us prepare - your roof, the problem area, or a chimney. Full quality is fine, however big.">Add photos</Label>
                 <PhotoCapture leadId={result.id} />
