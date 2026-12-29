@@ -35,8 +35,9 @@ The form stops a request when:
 - A notification (**"… is asking to join the network"**) and a banner on the **Network** page lead to
   **Network → Asking to join** (/admin/join).
 - Each request shows the company, town, areas, owner, mobile (tap to call), email, colour, the suppliers they named and
-  what they wrote. **Check it's a real roofing company before approving:** once approved it can take customers'
-  enquiries and appears to homeowners.
+  what they wrote. **Check it's a real roofing company before approving:** once approved it can sign in, order from
+  suppliers and, once it switches its quote page on, take customers' enquiries. It shows in homeowners'
+  **"Find a verified roofer"** only after it has finished 3 jobs on the app and has a crew of at least two.
 - **Approve: put them on the network** sets up:
   - the company, with its own short job-reference letters (e.g. "SS" for Solway Slaters), its colour and its town;
   - its owner, who signs in with the mobile from the form;

@@ -24,7 +24,7 @@ export default async function JoinRequests() {
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold">Companies asking to join</h1>
-      <p className="mb-5 max-w-3xl text-sm text-mute">Roofing companies sign up at <Link href="/start" className="font-semibold text-brand underline">/start</Link>. Check each one is a real roofing company before approving: once approved it can take customers&apos; enquiries and appears to homeowners. They&apos;re texted either way.</p>
+      <p className="mb-5 max-w-3xl text-sm text-mute">Roofing companies sign up at <Link href="/start" className="font-semibold text-brand underline">/start</Link>. Check each one is a real roofing company before approving: once approved it can sign in, order from suppliers and, when it switches its quote page on, take customers&apos; enquiries. It shows in &ldquo;Find a verified roofer&rdquo; once it has finished 3 jobs and has a crew of two. They&apos;re texted either way.</p>
       {!waiting.length && <p className="surface mb-5 p-5 text-sm">No companies waiting. New requests show here and in your notifications.</p>}
       <div className="grid gap-4">
         {waiting.map((r) => (
