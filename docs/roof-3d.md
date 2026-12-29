@@ -66,6 +66,29 @@ shared wall. The camera turns slowly round the house; the customer can drag to t
 **Make a video** records the timelapse with the roofer's name and the captions on it, to save or send to family
 (where the phone supports it). With "reduce motion" switched on, the finished roof is shown straight away.
 
+## Solar panels
+
+On a **solar panels** price the same builder shows **See your solar panels go on** instead (quote page and enquiry
+page). Their roof stays as it is; the timelapse (about 10 seconds) is:
+
+1. Your home today, 2. Scaffold goes up, 3. Roof brackets fitted (a slate or tile lifts while each bracket goes onto a
+rafter underneath), 4. Rails fixed on, 5. Panels clamped on, row by row from the bottom, 6. Wired up and tested,
+7. Scaffold down, all tidied.
+
+Extra taps for solar: what the roof is covered in (slate, grey tiles, red tiles: the quote doesn't ask) and **which side
+of the roof gets the most sun** (front, back, or not sure: then the front is shown and the roofer checks at the survey).
+The camera and the model's sun go round to the side with the panels.
+
+How many panels: from the system size on the quote, about 2.5 per kW (3 kW about 8, 4 kW about 10, 6 kW about 15),
+the same rule as the price. They're laid out on the sunny side in `panelLayout` (`lib/roof3d.ts`): upright panels of
+about 1.13 × 1.72 m, kept 0.5 m up from the gutter edge, 0.4 m down from the ridge and in from the ends (and from the
+shared wall of a semi or terrace), and 0.3 m round a chimney; on a roof sloped all round the rows get shorter towards the
+top. Rows are kept even. If they don't all fit, the model shows the ones that do and says so: "About 8 of them fit on the
+back of a roof this size … the roofer will work out the best layout at the free survey". Measuring the walls is optional
+for solar, and only changes how many fit: the solar price doesn't change.
+
+The roofer sees the sunny side with the home on the enquiry: "… · most sun on the back of the roof".
+
 ## What the roofer sees
 
 The home the customer built is kept with their enquiry (only its answers, never the photo), so the owner and office see

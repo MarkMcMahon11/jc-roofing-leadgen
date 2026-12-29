@@ -2,13 +2,14 @@
 // "See your new roof go on": the customer builds a 3D model of a home like theirs in a few taps (a photo matches the
 // wall colour), then watches the whole re-roof as a 10-second timelapse: scaffold up, strip, timbers, membrane,
 // battens, slates or tiles course by course, ridge and lead, scaffold down. They can turn it round, replay it and save
-// it as a video. They can also measure their house for a closer price (worked out again on the server). The 3D library
-// loads only when they open it.
+// it as a video. They can also measure their house for a closer price (worked out again on the server). For a solar
+// quote it shows their panels going on instead: brackets, rails, then the panels on the side of the roof that gets the
+// most sun, and how many of them fit on a roof that size. The 3D library loads only when they open it.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Box, ChevronRight, Download, Pause, Play, RotateCcw, Share2, Video } from "lucide-react";
 import {
-  FORMS, PITCHES, ROOFS, SIZE_LIMITS, STEP_M, WALLS, captionAt, guessSpec, houseLine, pitchOf, roofArea, sizeOf, stageAt, stagesFor, wallFromPixels, wallMetres,
+  FORMS, PITCHES, ROOFS, SIZE_LIMITS, STEP_M, WALLS, captionAt, guessSpec, houseLine, panelLayout, panelsFor, pitchOf, roofArea, sizeOf, stageAt, stagesFor, wallFromPixels, wallMetres,
   type HouseSpec, type Stage, type Wall,
 } from "@/lib/roof3d";
 import type { PageEstimate } from "@/lib/types";
@@ -20,6 +21,7 @@ type Props = {
   roofLabel: string; // e.g. "Natural slate, blue-grey"
   kind: "slate" | "tile";
   colour: string;
+  solar?: { kw: number }; // a solar quote: their panels go on instead of a new roof (kW from their quote)
   propertyType?: string;
   photo?: string; // a photo they already sent with their enquiry (same site), to match the walls
   token?: string; // their enquiry: the home they build is kept with it for the roofer
@@ -34,7 +36,8 @@ const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 export function RoofBuilder(p: Props) {
   const [open, setOpen] = useState(!!p.startOpen);
   const [view, setView] = useState(!!p.saved);
-  const [spec, setSpec] = useState<HouseSpec>(() => ({ ...(p.saved ?? guessSpec(p)), kind: p.kind, colour: p.colour }));
+  const [spec, setSpec] = useState<HouseSpec>(() => ({ ...(p.saved ?? guessSpec(p)), ...(p.solar && p.saved ? {} : { kind: p.kind, colour: p.colour }) }));
+  const panels = p.solar ? panelsFor(p.solar.kw) : undefined;
   const [news, setNews] = useState<{ text: string; bad?: boolean } | null>(null);
   const router = useRouter();
   // Measured from the air: draw a home of their type scaled to that roof's area
@@ -56,22 +59,22 @@ export function RoofBuilder(p: Props) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-edge bg-card px-3.5 py-3 text-left hover:border-brand/60">
         <span aria-hidden className="grid size-11 flex-none place-items-center rounded-xl bg-brand-tint text-brand"><Box size={22} /></span>
-        <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">See your new roof go on</span><span className="block text-[0.8125rem] text-mute">Build your home in 3D, measure your roof, and watch the whole job in 10 seconds.</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">{p.solar ? "See your solar panels go on" : "See your new roof go on"}</span><span className="block text-[0.8125rem] text-mute">{p.solar ? "Build your home in 3D, pick the sunny side, and watch your panels go on in 10 seconds." : "Build your home in 3D, measure your roof, and watch the whole job in 10 seconds."}</span></span>
         <ChevronRight size={18} aria-hidden className="flex-none text-mute" />
       </button>
     );
   }
   return (
     <section aria-labelledby="r3d-h" className="rounded-2xl border border-edge bg-card p-3.5">
-      <h3 id="r3d-h" className="font-semibold">See your new roof go on</h3>
-      {view ? <Viewer spec={drawn} brand={p.brand} roofNote={roofNote} news={news} onChange={() => setView(false)} />
-        : <Setup spec={spec} setSpec={setSpec} photo={p.photo} roofLabel={p.roofLabel} brand={p.brand} roofM2={p.roofM2} measured={p.measured} onBuild={build} />}
+      <h3 id="r3d-h" className="font-semibold">{p.solar ? "See your solar panels go on" : "See your new roof go on"}</h3>
+      {view ? <Viewer spec={drawn} brand={p.brand} roofNote={roofNote} news={news} panels={panels} kw={p.solar?.kw} onChange={() => setView(false)} />
+        : <Setup spec={spec} setSpec={setSpec} photo={p.photo} roofLabel={p.roofLabel} brand={p.brand} roofM2={p.roofM2} measured={p.measured} solar={p.solar} onBuild={build} />}
     </section>
   );
 }
 
-type SetupProps = { spec: HouseSpec; setSpec: (s: HouseSpec) => void; photo?: string; roofLabel: string; brand: string; roofM2?: number; measured?: boolean; onBuild: (s: HouseSpec) => void };
-function Setup({ spec, setSpec, photo, roofLabel, brand, roofM2, measured, onBuild }: SetupProps) {
+type SetupProps = { spec: HouseSpec; setSpec: (s: HouseSpec) => void; photo?: string; roofLabel: string; brand: string; roofM2?: number; measured?: boolean; solar?: { kw: number }; onBuild: (s: HouseSpec) => void };
+function Setup({ spec, setSpec, photo, roofLabel, brand, roofM2, measured, solar, onBuild }: SetupProps) {
   const [pic, setPic] = useState<string | undefined>(photo);
   const [note, setNote] = useState("");
   const mine = useRef<string | null>(null);
@@ -107,7 +110,7 @@ function Setup({ spec, setSpec, photo, roofLabel, brand, roofM2, measured, onBui
   const chip = (on: boolean) => `min-h-11 rounded-full border-[1.5px] px-3.5 text-sm font-semibold ${on ? "border-brand bg-brand-tint text-brand" : "border-edge bg-card text-ink hover:border-brand/60"}`;
   return (
     <div className="mt-1 space-y-4">
-      <p className="text-[0.8125rem] text-mute">A few taps and we&apos;ll build a model of a home like yours, then show {brand} putting your new roof on, step by step.</p>
+      <p className="text-[0.8125rem] text-mute">A few taps and we&apos;ll build a model of a home like yours, then show {brand} {solar ? "fitting your solar panels" : "putting your new roof on"}, step by step.</p>
       <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- a local preview (blob: URL), not a page image */}
         {pic ? <img src={pic} alt="Your house" className="size-16 flex-none rounded-xl border border-edge object-cover" /> : <span aria-hidden className="grid size-16 flex-none place-items-center rounded-xl border border-dashed border-edge text-mute"><Box size={22} /></span>}
@@ -131,6 +134,17 @@ function Setup({ spec, setSpec, photo, roofLabel, brand, roofM2, measured, onBui
           </button>
         ))}
       </Group>
+      {solar && <>
+        <Group label="Your roof is covered in">
+          {SOLAR_ROOFS.map(([kind, colour, label]) => <button key={label} type="button" aria-pressed={spec.kind === kind && spec.colour === colour} className={chip(spec.kind === kind && spec.colour === colour)} onClick={() => set({ kind, colour })}>{label}</button>)}
+        </Group>
+        <div>
+          <Group label="Which side of the roof gets the most sun?">
+            {([["front", "Front (street side)"], ["back", "Back"], [undefined, "Not sure"]] as const).map(([v, l]) => <button key={l} type="button" aria-pressed={spec.sun === v} className={chip(spec.sun === v)} onClick={() => set({ sun: v })}>{l}</button>)}
+          </Group>
+          <p className="mt-1 text-xs text-mute">Panels go on the side that gets the sun in the middle of the day{spec.sun ? "" : ". Not sure? We'll show the front, and check at the survey"}.</p>
+        </div>
+      </>}
       <Group label="How steep is your roof?">
         {PITCHES.map(([v, l, deg]) => (
           <button key={v} type="button" aria-pressed={pitchOf(spec) === v} onClick={() => set({ pitch: v })} className={`${chip(pitchOf(spec) === v)} inline-flex items-center gap-1.5`}>
@@ -140,7 +154,7 @@ function Setup({ spec, setSpec, photo, roofLabel, brand, roofM2, measured, onBui
       </Group>
       {measured && roofM2 ? (
         <p className="rounded-xl bg-brand-tint px-3 py-2 text-[0.8125rem]"><b className="font-semibold">Your roof: about {roofM2} m²</b>, measured from the air. The model is drawn to match.</p>
-      ) : <Measure spec={spec} setSpec={setSpec} typical={roofM2} />}
+      ) : <Measure spec={spec} setSpec={setSpec} typical={roofM2} panels={solar ? panelsFor(solar.kw) : undefined} />}
       <Group label="Chimney">{[true, false].map((c) => <button key={String(c)} type="button" aria-pressed={spec.chimney === c} className={chip(spec.chimney === c)} onClick={() => set({ chimney: c })}>{c ? "Yes" : "No"}</button>)}</Group>
       <Group label="Walls">
         {WALLS.map(([v, l, hex]) => (
@@ -149,13 +163,14 @@ function Setup({ spec, setSpec, photo, roofLabel, brand, roofM2, measured, onBui
           </button>
         ))}
       </Group>
-      <p className="text-sm"><span className="text-mute">New roof:</span> <b>{roofLabel}</b> <span className="text-mute">(from your quote)</span></p>
+      {solar ? <p className="text-sm"><span className="text-mute">Your system:</span> <b>{solar.kw} kW, about {panelsFor(solar.kw)} panels</b> <span className="text-mute">(from your quote)</span></p>
+        : <p className="text-sm"><span className="text-mute">New roof:</span> <b>{roofLabel}</b> <span className="text-mute">(from your quote)</span></p>}
       <button type="button" onClick={() => onBuild(spec)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-white hover:bg-brand-dark"><Play size={18} aria-hidden />Build my home in 3D</button>
     </div>
   );
 }
 
-function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; brand: string; roofNote: string; news: { text: string; bad?: boolean } | null; onChange: () => void }) {
+function Viewer({ spec, brand, roofNote, news, panels, kw, onChange }: { spec: HouseSpec; brand: string; roofNote: string; news: { text: string; bad?: boolean } | null; panels?: number; kw?: number; onChange: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<RoofScene | null>(null);
   const [stages, setStages] = useState<Stage[]>([]);
@@ -169,11 +184,11 @@ function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; br
   useEffect(() => {
     let gone = false;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fail = () => { setStages(stagesFor(spec.kind, spec.chimney)); setState("failed"); }; // still list the steps
+    const fail = () => { setStages(stagesFor(spec.kind, spec.chimney, panels === undefined ? "roof" : "solar")); setState("failed"); }; // still list the steps
     import("./scene").then(({ createRoofScene }) => {
       if (gone || !host.current) return;
       let sc: RoofScene;
-      try { sc = createRoofScene(host.current, spec, { reduced }); } catch { fail(); return; }
+      try { sc = createRoofScene(host.current, spec, { reduced, panels }); } catch { fail(); return; }
       scene.current = sc;
       setStages(sc.stages);
       setTotal(sc.total);
@@ -187,7 +202,7 @@ function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; br
       if (reduced) sc.seek(sc.total); else sc.play(0);
     }).catch(() => { if (!gone) fail(); });
     return () => { gone = true; scene.current?.dispose(); scene.current = null; };
-  }, [spec]);
+  }, [spec, panels]);
   useEffect(() => () => { if (video.url) URL.revokeObjectURL(video.url); }, [video.url]);
 
   const s = now.s ?? stages[0];
@@ -198,13 +213,13 @@ function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; br
     const blob = await sc.record({ brand, caption: (t) => captionAt(stageAt(sc.stages, Math.min(t, sc.total - 0.001)), t) }).catch(() => null);
     if (!blob) { setVideo({ state: "idle" }); return; }
     const ext = blob.type.includes("mp4") ? "mp4" : "webm";
-    const file = new File([blob], `my-new-roof.${ext}`, { type: blob.type });
+    const file = new File([blob], `${panels === undefined ? "my-new-roof" : "my-solar-panels"}.${ext}`, { type: blob.type });
     setVideo({ state: "done", file, url: URL.createObjectURL(blob) });
   };
   const share = async () => {
     if (!video.file) return;
     try {
-      if (navigator.canShare?.({ files: [video.file] })) { await navigator.share({ files: [video.file], title: "My new roof" }); return; }
+      if (navigator.canShare?.({ files: [video.file] })) { await navigator.share({ files: [video.file], title: panels === undefined ? "My new roof" : "My solar panels" }); return; }
     } catch { /* cancelled, or sharing not allowed: offer the download instead */ }
     const a = document.createElement("a");
     a.href = video.url!; a.download = video.file.name; a.click();
@@ -213,7 +228,7 @@ function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; br
   return (
     <div className="mt-2 space-y-3">
       <div className="overflow-hidden rounded-xl border border-edge">
-        <div className="relative aspect-[4/3] w-full bg-[#cfe2f1]" role="img" aria-label={`3D model of your home (${houseLine(spec)}) getting its new roof. Drag to turn it round.`}>
+        <div className="relative aspect-[4/3] w-full bg-[#cfe2f1]" role="img" aria-label={`3D model of your home (${houseLine(spec)}) getting its ${panels === undefined ? "new roof" : "solar panels"}. Drag to turn it round.`}>
           <div ref={host} className="absolute inset-0" />
           {state === "loading" && <p role="status" className="absolute inset-0 grid place-items-center text-sm font-semibold text-[#0f1720]">Building your home…</p>}
           {state === "ready" && <>
@@ -242,14 +257,15 @@ function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; br
           {stages.map((x, i) => <li key={x.id} aria-current={x === s ? "step" : undefined} className={x === s ? "font-semibold text-ink" : "text-mute"}>{i + 1}. {x.title}</li>)}
         </ol>
       )}
+      {panels !== undefined && <PanelNote spec={spec} panels={panels} kw={kw} brand={brand} />}
       {roofNote && <p className="text-sm"><span className="text-mute">Your roof:</span> <b className="font-semibold">{roofNote.replace(/^About/, "about")}</b></p>}
-      <p className="text-xs text-mute">A model of a home like yours, not a survey. Every roof is different: {brand} checks yours at the free inspection.</p>
+      <p className="text-xs text-mute">A model of a home like yours, not a survey. Every roof is different: {brand} checks yours at the free {panels === undefined ? "inspection" : "survey"}.</p>
     </div>
   );
 }
 
 /** Their outside walls, in metres or paced out in steps: the roof's area from those and the pitch, for a closer price. */
-function Measure({ spec, setSpec, typical }: { spec: HouseSpec; setSpec: (s: HouseSpec) => void; typical?: number }) {
+function Measure({ spec, setSpec, typical, panels }: { spec: HouseSpec; setSpec: (s: HouseSpec) => void; typical?: number; panels?: number }) {
   const [unit, setUnit] = useState<"m" | "steps">("m");
   const [len, setLen] = useState(spec.size ? String(spec.size.length) : "");
   const [dep, setDep] = useState(spec.size ? String(spec.size.depth) : "");
@@ -263,8 +279,8 @@ function Measure({ spec, setSpec, typical }: { spec: HouseSpec; setSpec: (s: Hou
   const box = "min-h-11 w-full rounded-xl border border-edge bg-card px-3 text-base";
   return (
     <div role="group" aria-labelledby="r3d-measure" className="rounded-xl border border-edge p-3">
-      <p id="r3d-measure" className="font-semibold">Measure your house for a closer price</p>
-      <p className="mt-0.5 text-[0.8125rem] text-mute">{typical ? `Your price uses about ${typical} m², a typical roof for your house type. ` : ""}Measure the outside walls{shared ? " of your house only, not next door's" : ""}. No tape? Pace it out: we count a step as about {STEP_M} m.</p>
+      <p id="r3d-measure" className="font-semibold">{panels === undefined ? "Measure your house for a closer price" : "Measure your house to see how many panels fit"}</p>
+      <p className="mt-0.5 text-[0.8125rem] text-mute">{panels !== undefined ? "Optional: without it we use a typical roof for your house type. " : typical ? `Your price uses about ${typical} m², a typical roof for your house type. ` : ""}Measure the outside walls{shared ? " of your house only, not next door's" : ""}. No tape? Pace it out: we count a step as about {STEP_M} m.</p>
       <div className="mt-2 flex gap-2" role="radiogroup" aria-label="Measured in">
         {(["m", "steps"] as const).map((u) => <button key={u} type="button" role="radio" aria-checked={unit === u} onClick={() => { setUnit(u); apply(len, dep, u); }} className={`min-h-11 rounded-full border-[1.5px] px-3.5 text-sm font-semibold ${unit === u ? "border-brand bg-brand-tint text-brand" : "border-edge bg-card text-ink"}`}>{u === "m" ? "Metres" : "Steps"}</button>)}
       </div>
@@ -280,7 +296,7 @@ function Measure({ spec, setSpec, typical }: { spec: HouseSpec; setSpec: (s: Hou
           <p id="r3d-dep-h" className={`mt-0.5 text-xs ${bad(dep, "depth") ? "font-semibold text-bad" : "text-mute"}`}>{bad(dep, "depth") ? `Between ${range("depth")}` : "Front to back"}</p>
         </div>
       </div>
-      {spec.size && <p role="status" className="mt-2 rounded-lg bg-brand-tint px-3 py-2 text-sm"><b>Your roof: about {roofArea(spec, spec.size)} m²</b> <span className="text-mute">({spec.size.length} × {spec.size.depth} m walls, {pitchOf(spec)} pitch, with the overhangs). Your price updates when you build your home.</span></p>}
+      {spec.size && <p role="status" className="mt-2 rounded-lg bg-brand-tint px-3 py-2 text-sm"><b>Your roof: about {roofArea(spec, spec.size)} m²</b> <span className="text-mute">({spec.size.length} × {spec.size.depth} m walls, {pitchOf(spec)} pitch, with the overhangs). {panels === undefined ? "Your price updates when you build your home." : fitLine(spec, panels)}</span></p>}
     </div>
   );
 }
@@ -299,5 +315,26 @@ function RoofIcon({ hip }: { hip: boolean }) {
       <rect x="6" y="14" width="28" height="12" fill="currentColor" opacity=".2" />
       <path d={hip ? "M2 15 L12 4 H28 L38 15 Z" : "M5 15 L20 2 L35 15 Z"} fill="currentColor" />
     </svg>
+  );
+}
+
+/** Roofs round here, for a solar quote (we don't know theirs from the quote): kind, colour, label. */
+const SOLAR_ROOFS = [["slate", "Blue-grey", "Slate"], ["tile", "Grey", "Grey tiles"], ["tile", "Terracotta", "Red tiles"]] as const;
+const fitLine = (spec: HouseSpec, panels: number) => {
+  const l = panelLayout(spec, panels);
+  return l.fit >= panels ? `All ${panels} panels fit on the ${l.side} of it.` : l.fit ? `About ${l.fit} of your ${panels} panels fit on the ${l.side} of it.` : `The panels don't fit on the ${l.side} of a roof this size.`;
+};
+/** How many of their panels fit on the sunny side, in the model. */
+function PanelNote({ spec, panels, kw, brand }: { spec: HouseSpec; panels: number; kw?: number; brand: string }) {
+  const l = panelLayout(spec, panels);
+  const sys = kw ? `${kw} kW, about ${panels} panels` : `about ${panels} panels`;
+  const sized = spec.size ? "a roof this size" : "a typical roof for your house type";
+  return (
+    <p role="status" className="rounded-xl bg-brand-tint px-3 py-2 text-sm">
+      <b className="font-semibold">Your system: {sys}.</b>{" "}
+      {l.fit >= panels ? `Shown on the ${l.side} of your roof${spec.sun ? ", the side that gets the most sun" : ""}.`
+        : l.fit ? `About ${l.fit} of them fit on the ${l.side} of ${sized}, so that's what's shown. ${brand} will work out the best layout at the free survey.`
+        : `They don't fit on the ${l.side} of ${sized} in the model. ${brand} will look at your roof at the free survey.`}
+    </p>
   );
 }

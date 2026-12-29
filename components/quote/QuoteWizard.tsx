@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Phone } from "lucide-react";
 import { pageQuote } from "@/lib/biz/quotepage-actions";
-import { HOME, OPTIONS, SERVICE_IDS, SERVICE_INFO, UK_POSTCODE, normalisePhone, validEmail, type ServiceId } from "@/lib/quotepage";
+import { HOME, OPTIONS, SERVICE_IDS, SERVICE_INFO, SOLAR_KW, UK_POSTCODE, normalisePhone, validEmail, type ServiceId } from "@/lib/quotepage";
 import type { PageEstimate } from "@/lib/types";
 import { InspectionPicker } from "./InspectionPicker";
 import { RoofBuilder } from "@/components/roof3d/RoofBuilder";
@@ -306,6 +306,9 @@ function Wizard({ cfg }: { cfg: WizardCfg }) {
               {svc === "roof" && mat && (
                 <RoofBuilder brand={cfg.short} kind={mat.kind} colour={s("colour") || mat.colours[0]} roofLabel={`${mat.label}${s("colour") ? `, ${s("colour").toLowerCase()}` : ""}`}
                   propertyType={s("propertyType")} token={result.token} roofM2={e.roofM2} measured={e.measured} onPrice={(est) => setResult({ ...result, estimate: est })} />
+              )}
+              {svc === "solar" && !e.noPrice && (
+                <RoofBuilder brand={cfg.short} kind="slate" colour="Blue-grey" roofLabel="" solar={{ kw: SOLAR_KW[s("solarSize") || "unsure"] ?? 4 }} propertyType={s("propertyType")} token={result.token} />
               )}
               {e.waitlist ? (
                 <div className="rounded-2xl border border-edge bg-card px-3.5 py-3 text-sm leading-snug"><b className="font-semibold">You&apos;re on our waiting list</b><br /><span className="text-mute">We&apos;re fully booked at the moment and will be in touch as soon as we have space. We&apos;ve sent you a copy of this estimate.</span></div>

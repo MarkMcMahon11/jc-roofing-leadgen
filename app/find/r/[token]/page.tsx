@@ -122,6 +122,11 @@ export default async function Track({ params, searchParams }: { params: Promise<
             return <div className="mt-3 max-w-lg"><RoofBuilder brand={pageRoofer.short} {...look} roofLabel={est.details.replace(/\s*\(([^)]*)\)/, (_, c: string) => `, ${c.toLowerCase()}`)} propertyType={est.propertyType}
               photo={ph ? `/api/request-photo/${req.id}/${ph.key}` : undefined} token={req.token} saved={req.house} roofM2={est.roofM2} measured={est.measured} /></div>;
           })()}
+          {est.service === "solar" && !est.noPrice && status !== "cancelled" && (() => {
+            const ph = req.photos?.[0];
+            return <div className="mt-3 max-w-lg"><RoofBuilder brand={pageRoofer.short} kind="slate" colour="Blue-grey" roofLabel="" solar={{ kw: Number(est.details.match(/(\d+)\s*kW/)?.[1]) || 4 }} propertyType={est.propertyType}
+              photo={ph ? `/api/request-photo/${req.id}/${ph.key}` : undefined} token={req.token} saved={req.house} /></div>;
+          })()}
           {est.waitlist && status === "open" && <p className="mt-2 text-sm text-mute">{pageRoofer.short} is fully booked at the moment and will be in touch as soon as they have space. Questions? Call {pageRoofer.phone}.</p>}
         </section>
       )}

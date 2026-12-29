@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_SIZE, HouseSpec, WALLS, captionAt, guessSpec, houseLine, lookFromDetails, pitchDeg, pitchOf, progressOf, roofArea, roofHex, sizeOf, stageAt, stagesFor,
-  totalTime, wallFromPixels, wallHex, wallMetres,
+  DEFAULT_SIZE, HouseSpec, PANEL, WALLS, captionAt, chimneyX, guessSpec, houseLine, lookFromDetails, panelLayout, panelsFor, pitchDeg, pitchOf, progressOf, roofArea, roofHex,
+  sizeOf, stageAt, stagesFor, totalTime, wallFromPixels, wallHex, wallMetres,
 } from "./roof3d";
 
 const solid = (hex: string, w = 40, h = 40) => {
@@ -155,5 +155,70 @@ describe("measuring the roof", () => {
   });
   it("tells the roofer the measurements", () => {
     expect(houseLine(h({ form: "semi", size: { length: 7, depth: 8 }, pitch: "steep" }))).toMatch(/measured 7 × 8 m, steep roof: about 88 m²$/);
+  });
+});
+
+describe("solar panels", () => {
+  const semi = guessSpec({ propertyType: "semi" });
+  const det = guessSpec({ propertyType: "detached" });
+  const count = (l: ReturnType<typeof panelLayout>) => l.rows.reduce((n, r) => n + r.us.length, 0);
+  it("counts panels from the system size, as the quote page does", () => {
+    expect([3, 4, 6].map(panelsFor)).toEqual([8, 10, 15]);
+  });
+  it("fits a typical semi's 4 kW on the front, in two even rows", () => {
+    const l = panelLayout(semi, 10);
+    expect(l).toMatchObject({ side: "front", wanted: 10, fit: 10 });
+    expect(l.rows.map((r) => r.us.length)).toEqual([5, 5]);
+    expect(count(l)).toBe(10);
+  });
+  it("goes on the back when that's the sunny side", () => {
+    expect(panelLayout({ ...semi, sun: "back" }, 8).side).toBe("back");
+  });
+  it("says how many fit when they don't all fit", () => {
+    const l = panelLayout(semi, 15);
+    expect(l.fit).toBe(10);
+    expect(count(l)).toBe(10);
+    expect(panelLayout({ ...semi, kind: "tile", size: { length: 6, depth: 7 } }, 10).fit).toBe(8);
+  });
+  it("keeps the panels on the roof: clear of the ends, next door, the ridge and the gutter", () => {
+    for (const h of [semi, det, { ...det, roof: "hip" as const }, guessSpec({ propertyType: "tenement" }), guessSpec({ propertyType: "bungalow" })]) {
+      const { length: W, depth: D } = sizeOf(h);
+      const L = (D / 2 + 0.3) / Math.cos((pitchDeg(h) * Math.PI) / 180);
+      for (const r of panelLayout(h, 15).rows) {
+        expect(r.sd).toBeGreaterThanOrEqual(0.5);
+        expect(r.sd + PANEL.h).toBeLessThanOrEqual(L - 0.4 + 1e-6);
+        for (const u of r.us) {
+          expect(u - PANEL.w / 2).toBeGreaterThan(-W / 2 - 0.3);
+          expect(u + PANEL.w / 2).toBeLessThan(h.form === "semi" || h.form === "terrace" ? W / 2 - 0.39 : W / 2 + 0.3);
+        }
+        r.us.slice(1).forEach((u, i) => expect(u - r.us[i]).toBeCloseTo(PANEL.w + PANEL.gap, 5)); // side by side, never overlapping
+      }
+    }
+  });
+  it("fits fewer up a roof that slopes all round (the top row is shorter)", () => {
+    const l = panelLayout({ ...det, roof: "hip" }, 15);
+    expect(l.rows[0].us.length).toBeGreaterThan(l.rows[1].us.length);
+    expect(l.fit).toBeLessThan(panelLayout(det, 15).fit);
+  });
+  it("keeps clear of a chimney low on a shallow roof", () => {
+    const shallow = { ...semi, pitch: "shallow" as const };
+    const ch = chimneyX(shallow, sizeOf(shallow));
+    const top = panelLayout(shallow, 10).rows.at(-1)!;
+    expect(Math.max(...top.us) + PANEL.w / 2).toBeLessThanOrEqual(ch - 0.375 - 0.3 + 1e-6);
+    expect(panelLayout({ ...shallow, chimney: false }, 10).fit).toBe(10);
+    expect(panelLayout(shallow, 10).fit).toBe(9);
+  });
+  it("shows the fit in about 10 seconds: scaffold, brackets, rails, panels, wiring, scaffold down", () => {
+    const st = stagesFor("tile", true, "solar");
+    expect(st.map((x) => x.id)).toEqual(["today", "scaffold", "hooks", "rails", "panels", "wiring", "done"]);
+    expect(totalTime(st)).toBeGreaterThanOrEqual(9);
+    expect(totalTime(st)).toBeLessThanOrEqual(11);
+    expect(st[2].text).toMatch(/tiles/);
+    expect(captionAt(st.at(-1)!, totalTime(st))).toBe("Your solar panels");
+    expect(stagesFor("slate", true).map((x) => x.id)).toContain("strip"); // a new roof is unchanged
+  });
+  it("tells the roofer the sunny side", () => {
+    expect(houseLine({ ...semi, sun: "back" })).toMatch(/walls: white render · most sun on the back of the roof$/);
+    expect(HouseSpec.safeParse({ ...semi, sun: "south" }).success).toBe(false);
   });
 });
