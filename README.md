@@ -43,8 +43,11 @@ and have Cairn Campbell Roofing approve the privacy notice and trust claims.
 ## Permanent storage (Supabase, free plan is enough to start)
 1. Create a free project at supabase.com. Choose a region close to the UK (London or Ireland).
 2. In the project open **SQL Editor**, paste the contents of `docs/supabase.sql`, and **Run**.
-3. In **Project Settings -> API** copy the **Project URL** and the **secret / service_role key**.
-4. On the host (e.g. Vercel -> Settings -> Environment Variables) add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, then redeploy.
+3. In **Project Settings -> API Keys** copy the **secret key** (`sb_secret_...`; an older `service_role` key also works).
+   The Project URL is `https://<project-ref>.supabase.co`.
+4. On the host (e.g. Vercel -> Settings -> Environment Variables) add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`
+   (`SUPABASE_SECRET_KEY` is read too) for **Production only**, so test copies of the site can't write into the real
+   enquiries, then redeploy.
 5. Open `/admin`: it shows "Database connected". Without these two variables the owner page warns that storage is temporary.
 
 Keep the secret key private: it only goes in server environment variables, never in the browser or in git.
