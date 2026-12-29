@@ -8,7 +8,7 @@ type Slope = {
   o: THREE.Vector3; u: THREE.Vector3; s: THREE.Vector3; n: THREE.Vector3; // origin on the eaves line, along-eaves, up-slope, outward
   L: number; range: (s: number) => [number, number]; // usable u at slope distance s
 };
-type Piece = { m: THREE.Matrix4; pos: THREE.Vector3; q: THREE.Quaternion; n: THREE.Vector3; at: number; course: number };
+type Piece = { m: THREE.Matrix4; pos: THREE.Vector3; q: THREE.Quaternion; n: THREE.Vector3; at: number; course: number; slope: number; idx: number };
 
 export type RoofScene = {
   stages: Stage[]; total: number;
@@ -51,7 +51,8 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.localClippingEnabled = true; // slates are cut to the hips and verges
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const canvas = renderer.domElement;
@@ -283,45 +284,75 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
   }
 
   // ---------------- slates or tiles: the old roof, the new roof and next door's ----------------
+  // Laid in courses right across each slope and past its edges, then cut along the hips and verges like a roofer cuts
+  // them: each slope's pieces are clipped by the plane that halves the angle at a hip (so the two sides meet with no
+  // gap under the hip tiles) or by the line of the verge on a pointed end.
   const pw = spec.kind === "slate" ? 0.42 : 0.34; // width of one slate or tile
   const lift = THREE.MathUtils.degToRad(spec.kind === "slate" ? 3.2 : 4.5);
+  const cuts = slopes.map((sl, i) => {
+    const planes: THREE.Plane[] = [];
+    const inside = at(sl, (sl.range(L / 2)[0] + sl.range(L / 2)[1]) / 2, L / 2); // a point well inside the slope
+    const keep = (pl: THREE.Plane) => { if (pl.distanceToPoint(inside) < 0) pl.negate(); planes.push(pl); };
+    if (sl.u.x === 1) {
+      // front or back: a hip end or a verge at each end
+      for (const [hip, end, other] of [[hipL, X0 - v, 2], [hipR, X1 + v, hipL ? 3 : 2]] as const) {
+        if (!hip) { keep(new THREE.Plane(new THREE.Vector3(1, 0, 0), -end)); continue; }
+        const nh = slopes[other].n, corner = at(sl, sl.range(0)[end < 0 ? 0 : 1], 0);
+        keep(new THREE.Plane().setFromNormalAndCoplanarPoint(sl.n.clone().sub(nh).normalize(), corner));
+      }
+    } else {
+      // a hip end: the hips to the front and the back slopes
+      for (const j of [0, 1]) {
+        const corner = at(sl, sl.range(0)[j === 0 ? 1 : 0], 0);
+        keep(new THREE.Plane().setFromNormalAndCoplanarPoint(sl.n.clone().sub(slopes[j].n).normalize(), corner));
+      }
+    }
+    return { planes, i };
+  });
   const pieces = { mine: [] as Piece[], next: [] as Piece[] };
-  slopes.forEach((sl) => {
+  const perSlope = slopes.map(() => ({ mine: 0, next: 0 }));
+  slopes.forEach((sl, si) => {
     const q = frameOf(sl).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -lift));
     const courses = Math.floor((L - 0.05) / gauge);
     for (let k = 0; k < courses; k++) {
       const sd = 0.02 + k * gauge + gauge;
-      const [u0, u1] = sl.range(Math.min(L, sd + gauge * 0.5));
+      // the slope's width over the part of this course that shows
+      const [a0, a1] = sl.range(Math.max(0, sd - gauge * 1.5)), [b0, b1] = sl.range(Math.min(L, sd + gauge * 0.6));
+      const lo = Math.min(a0, b0), hi = Math.max(a1, b1);
       const off = (k % 2) * pw * 0.5;
-      for (let u = u0 + pw / 2 - off; u <= u1 - pw * 0.25; u += pw) {
-        if (u < u0 + pw * 0.2) continue;
+      for (let u = Math.floor((lo - off) / pw) * pw + off + pw / 2 - pw; u <= hi + pw / 2; u += pw) {
+        if (u + pw / 2 < lo || u - pw / 2 > hi) continue;
         const pos = at(sl, u, sd - gauge * 0.45, 0.1 + 0.006 * (k % 2));
         if (inChimney(pos)) continue;
-        const piece: Piece = { m: new THREE.Matrix4(), pos, q, n: sl.n, at: 0, course: k / Math.max(1, courses - 1) };
-        ((sl.u.x === 1 ? isOurs(pos) : slopeOurs(slopes.indexOf(sl))) ? pieces.mine : pieces.next).push(piece);
+        const mine = sl.u.x === 1 ? isOurs(pos) : slopeOurs(si);
+        const piece: Piece = { m: new THREE.Matrix4(), pos, q, n: sl.n, at: 0, course: k / Math.max(1, courses - 1), slope: si, idx: perSlope[si][mine ? "mine" : "next"]++ };
+        (mine ? pieces.mine : pieces.next).push(piece);
       }
     }
   });
   const pieceGeo = geo(new THREE.BoxGeometry(pw * 0.97, spec.kind === "slate" ? 0.018 : 0.045, gauge * 2.05));
   const newHex = roofHex(spec.colour, spec.kind);
   const oldHex = spec.kind === "slate" ? "#3f4448" : "#7a4a33";
-  const make = (list: Piece[], tint: (i: number) => THREE.Color, rough = 0.75) => {
-    const m = new THREE.InstancedMesh(pieceGeo, mat("#ffffff", { roughness: rough }), list.length);
+  // one instanced mesh per slope (each slope has its own cuts), for the old roof, the new roof and next door's
+  const make = (list: Piece[], tint: (p: Piece, i: number) => THREE.Color, rough: number) => slopes.map((_, si) => {
+    const order = new Map(list.map((p, i) => [p, i]));
+    const mine = list.filter((p) => p.slope === si);
+    const m = new THREE.InstancedMesh(pieceGeo, mat("#ffffff", { roughness: rough, clippingPlanes: cuts[si].planes, clipShadows: true }), Math.max(1, mine.length));
+    m.count = mine.length;
     m.castShadow = true;
     m.receiveShadow = true;
-    list.forEach((p, i) => { p.m.compose(p.pos, p.q, new THREE.Vector3(1, 1, 1)); m.setMatrixAt(i, p.m); m.setColorAt(i, tint(i)); });
+    mine.forEach((p) => { p.m.compose(p.pos, p.q, new THREE.Vector3(1, 1, 1)); m.setMatrixAt(p.idx, p.m); m.setColorAt(p.idx, tint(p, order.get(p)!)); });
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(m);
     return m;
-  };
+  });
   const moss = new THREE.Color("#66733f");
-  const oldMesh = make(pieces.mine, (i) => {
-    const p = pieces.mine[i];
+  const oldMesh = make(pieces.mine, (p, i) => {
     const patch = Math.max(0, Math.sin(p.pos.x * 0.9 + 1.3) * Math.cos(p.pos.z * 1.7 - p.pos.y * 0.6)) * 0.8 * (1 - p.course);
     return new THREE.Color(oldHex).offsetHSL(0, -0.05, (rnd(i) - 0.5) * 0.08).lerp(moss, patch * 0.65);
   }, 0.95);
-  const newMesh = make(pieces.mine, (i) => new THREE.Color(newHex).offsetHSL(0, 0, (rnd(i + 999) - 0.5) * 0.06), spec.kind === "slate" ? 0.55 : 0.7);
-  if (pieces.next.length) make(pieces.next, (i) => new THREE.Color(spec.kind === "slate" ? "#575c61" : "#8a5038").offsetHSL(0, -0.03, (rnd(i + 55) - 0.5) * 0.07), 0.9);
+  const newMesh = make(pieces.mine, (_, i) => new THREE.Color(newHex).offsetHSL(0, 0, (rnd(i + 999) - 0.5) * 0.06), spec.kind === "slate" ? 0.55 : 0.7);
+  if (pieces.next.length) make(pieces.next, (_, i) => new THREE.Color(spec.kind === "slate" ? "#575c61" : "#8a5038").offsetHSL(0, -0.03, (rnd(i + 55) - 0.5) * 0.07), 0.9);
   // a few old slates are already missing or slipped
   const gone = new Set(pieces.mine.map((_, i) => i).filter((i) => rnd(i * 3 + 7) > 0.975));
   // when each old piece comes off (top down), and each new one goes on (bottom up, left to right)
@@ -484,27 +515,29 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
     const pStrip = progressOf(strip, time), pCover = progressOf(cover, time);
     // old pieces: lift and slide away, top courses first
     pieces.mine.forEach((p, i) => {
-      if (gone.has(i)) { tmp.makeScale(0, 0, 0); oldMesh.setMatrixAt(i, tmp); return; }
+      const om = oldMesh[p.slope];
+      if (gone.has(i)) { tmp.makeScale(0, 0, 0); om.setMatrixAt(p.idx, tmp); return; }
       const k = ease((pStrip - p.at) / 0.14);
-      if (k <= 0) { oldMesh.setMatrixAt(i, p.m); return; }
-      if (k >= 1) { tmp.makeScale(0, 0, 0); oldMesh.setMatrixAt(i, tmp); return; }
+      if (k <= 0) { om.setMatrixAt(p.idx, p.m); return; }
+      if (k >= 1) { tmp.makeScale(0, 0, 0); om.setMatrixAt(p.idx, tmp); return; }
       tp.copy(p.pos).addScaledVector(p.n, k * 0.5).add(new THREE.Vector3(0, -k * 0.8, 0));
       sc.set(1 - k * 0.6, 1, 1 - k * 0.6);
       tmp.compose(tp, p.q, sc);
-      oldMesh.setMatrixAt(i, tmp);
+      om.setMatrixAt(p.idx, tmp);
     });
-    oldMesh.instanceMatrix.needsUpdate = true;
+    oldMesh.forEach((m) => { m.instanceMatrix.needsUpdate = true; });
     ridgeOld.forEach((m) => { m.visible = pStrip < 0.08; });
     // new pieces: drop into place, bottom courses first
     pieces.mine.forEach((p, i) => {
+      const nm = newMesh[p.slope];
       const k = ease((pCover - newAt[i]) / 0.1);
-      if (k <= 0) { tmp.makeScale(0, 0, 0); newMesh.setMatrixAt(i, tmp); return; }
-      if (k >= 1) { newMesh.setMatrixAt(i, p.m); return; }
+      if (k <= 0) { tmp.makeScale(0, 0, 0); nm.setMatrixAt(p.idx, tmp); return; }
+      if (k >= 1) { nm.setMatrixAt(p.idx, p.m); return; }
       tp.copy(p.pos).addScaledVector(p.n, (1 - k) * 0.6);
       tmp.compose(tp, p.q, one);
-      newMesh.setMatrixAt(i, tmp);
+      nm.setMatrixAt(p.idx, tmp);
     });
-    newMesh.instanceMatrix.needsUpdate = true;
+    newMesh.forEach((m) => { m.instanceMatrix.needsUpdate = true; });
     // under the slates
     under.visible = pStrip > 0 && pCover < 1;
     const tim = progressOf(st("timber"), time);
@@ -641,6 +674,7 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
       controls.dispose();
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
+      renderer.forceContextLoss(); // give the browser its 3D slot back (it only allows a few at once)
       canvas.remove();
     },
   };
