@@ -2,7 +2,7 @@
 // A simple model of a home like theirs (not a survey): walls, windows, the old roof, then each layer of the new one.
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { progressOf, roofHex, stageAt, stagesFor, totalTime, wallHex, type HouseSpec, type Stage } from "@/lib/roof3d";
+import { EAVES, VERGE, pitchDeg, progressOf, roofHex, sizeOf, stageAt, stagesFor, totalTime, wallHex, type HouseSpec, type Stage } from "@/lib/roof3d";
 
 type Slope = {
   o: THREE.Vector3; u: THREE.Vector3; s: THREE.Vector3; n: THREE.Vector3; // origin on the eaves line, along-eaves, up-slope, outward
@@ -29,12 +29,11 @@ export function createRoofScene(host: HTMLElement, spec: HouseSpec, opts: { redu
   const st = (id: string) => stages.find((x) => x.id === id);
 
   // ---------------- size of the home ----------------
-  const D = spec.form === "bungalow" ? 8 : 7.4; // front to back
-  const W = spec.form === "terrace" ? 5.6 : spec.form === "semi" ? 6.8 : spec.form === "bungalow" ? 11 : 9.2; // our home, along the ridge
+  const { length: W, depth: D } = sizeOf(spec); // our home: along the ridge, and front to back (their measurements if they gave them)
   const H = spec.storeys * 2.65 + 0.25; // eaves height
-  const pitch = THREE.MathUtils.degToRad(spec.kind === "slate" ? 40 : 35);
-  const e = 0.32; // eaves overhang
-  const v = 0.22; // verge overhang on a pointed end
+  const pitch = THREE.MathUtils.degToRad(pitchDeg(spec));
+  const e = EAVES; // eaves overhang
+  const v = VERGE; // verge overhang on a pointed end
   const half = D / 2 + e;
   const L = half / Math.cos(pitch);
   const R = (D / 2) * Math.tan(pitch);

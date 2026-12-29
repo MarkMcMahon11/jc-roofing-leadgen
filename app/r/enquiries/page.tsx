@@ -136,7 +136,7 @@ function PagePrice({ r }: { r: ServiceRequest }) {
   const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
   return (
     <p className="mt-1 text-sm"><span className="font-semibold">{e.noPrice ? "No instant price shown (needs a look)" : `Shown ${gbp(e.low ?? 0)} – ${gbp(e.high ?? 0)}`}</span>
-      <span className="text-mute"> · {e.basis}{e.roofM2 ? ` · roof ${e.measured ? "measured from the air" : "size estimated"}` : ""} · told earliest start around {new Date(`${e.earliestStart}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" })}</span>
+      <span className="text-mute"> · {e.basis}{e.roofM2 ? ` · roof ${e.measured ? "measured from the air" : e.sizedBy === "customer" ? "measured by the customer" : "size estimated"}` : ""} · told earliest start around {new Date(`${e.earliestStart}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" })}</span>
       {r.house && <span className="mt-0.5 block text-xs text-mute"><b className="font-semibold text-ink">Their home, as they built it in 3D:</b> {houseLine(r.house)}</span>}</p>
   );
 }

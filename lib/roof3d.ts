@@ -16,6 +16,14 @@ export const WALLS = [
 ] as const;
 export type Wall = (typeof WALLS)[number][0];
 
+/** How steep the roof is: the label, and the angle used for the model and the roof area. */
+export const PITCHES = [["shallow", "Shallow", 25], ["medium", "Medium", 35], ["steep", "Steep", 45]] as const;
+export type Pitch = (typeof PITCHES)[number][0];
+/** One ordinary walking step, for customers who pace out their walls instead of using a tape. */
+export const STEP_M = 0.75;
+/** The outside walls (metres) the customer can enter: along the front, and front to back. */
+export const SIZE_LIMITS = { length: [3, 40], depth: [3, 20] } as const;
+
 export const HouseSpec = z.object({
   form: z.enum(["detached", "semi", "terrace", "bungalow"]),
   storeys: z.union([z.literal(1), z.literal(2), z.literal(3)]),
@@ -25,6 +33,9 @@ export const HouseSpec = z.object({
   wallFromPhoto: z.boolean().optional(), // the wall colour was matched from their photo
   kind: z.enum(["slate", "tile"]),
   colour: z.string().max(30), // the colour name from the quote page, e.g. "Blue-grey"
+  pitch: z.enum(["shallow", "medium", "steep"]).optional(),
+  // their own measurements of the outside walls, in metres (just their house, not next door's)
+  size: z.object({ length: z.number().min(SIZE_LIMITS.length[0]).max(SIZE_LIMITS.length[1]), depth: z.number().min(SIZE_LIMITS.depth[0]).max(SIZE_LIMITS.depth[1]) }).optional(),
 });
 export type HouseSpec = z.infer<typeof HouseSpec>;
 
@@ -107,11 +118,55 @@ export const stageAt = (st: Stage[], t: number) => st.find((s) => t < s.to) ?? s
 /** How far through a step we are at time t: 0 before it, 1 after it. */
 export const progressOf = (s: Stage | undefined, t: number) => (!s ? 0 : t <= s.from ? 0 : t >= s.to ? 1 : (t - s.from) / (s.to - s.from));
 
+// ---------------- roof size ----------------
+
+/** Walls of a typical home of each type (metres), when the customer hasn't measured theirs. */
+export const DEFAULT_SIZE: Record<Form, { length: number; depth: number }> = {
+  detached: { length: 10.5, depth: 8 }, semi: { length: 7, depth: 7.6 }, terrace: { length: 5.6, depth: 7.6 }, bungalow: { length: 11, depth: 8 },
+};
+export const pitchOf = (h: Pick<HouseSpec, "pitch" | "kind">): Pitch => h.pitch ?? (h.kind === "slate" ? "steep" : "medium");
+export const pitchDeg = (h: Pick<HouseSpec, "pitch" | "kind">) => PITCHES.find((p) => p[0] === pitchOf(h))![2];
+/** How many ends of the roof are free (not against next door): detached 2, semi 1, terraced 0. */
+const freeEnds = (f: Form) => (f === "terrace" ? 0 : f === "semi" ? 1 : 2);
+export const EAVES = 0.3; // roof overhang past the front and back walls (m)
+export const VERGE = 0.2; // overhang past a pointed end (m)
+
+/**
+ * The area of their roof (m²) from the outside walls: the roof's plan (walls plus the overhangs) divided by the cosine
+ * of the pitch. That holds for pointed-end and sloped-all-round roofs alike. Only their own part of a semi or terrace.
+ */
+export function roofArea(h: Pick<HouseSpec, "form" | "roof" | "pitch" | "kind">, size: { length: number; depth: number }) {
+  const ends = freeEnds(h.form) * (h.roof === "hip" ? EAVES : VERGE);
+  const plan = (size.length + ends) * (size.depth + 2 * EAVES);
+  return Math.round(plan / Math.cos((pitchDeg(h) * Math.PI) / 180));
+}
+/**
+ * The walls to draw: their own measurements; else, with a roof measured from the air, a typical home of their type
+ * scaled to that roof's area; else a typical home of their type.
+ */
+export function sizeOf(h: HouseSpec, measuredM2?: number): { length: number; depth: number } {
+  if (h.size) return h.size;
+  const d = DEFAULT_SIZE[h.form];
+  if (!measuredM2) return d;
+  const k = Math.sqrt(measuredM2 / roofArea(h, d));
+  const clamp = (x: number, [lo, hi]: readonly [number, number]) => Math.round(Math.min(hi, Math.max(lo, x)) * 10) / 10;
+  return { length: clamp(d.length * k, SIZE_LIMITS.length), depth: clamp(d.depth * k, SIZE_LIMITS.depth) };
+}
+/** Metres from what they typed (metres or steps), or null if it's not a sensible wall length. */
+export function wallMetres(text: string, unit: "m" | "steps", which: "length" | "depth"): number | null {
+  const n = Number(text.trim().replace(",", "."));
+  if (!text.trim() || !Number.isFinite(n)) return null;
+  const m = Math.round((unit === "steps" ? n * STEP_M : n) * 10) / 10;
+  const [lo, hi] = SIZE_LIMITS[which];
+  return m >= lo && m <= hi ? m : null;
+}
+
 /** One line for the roofer, e.g. "Semi-detached · 2 floors · pointed-end roof · chimney · walls: white render (from their photo)". */
 export function houseLine(h: HouseSpec) {
   const form = FORMS.find((f) => f[0] === h.form)![1];
   const wall = WALLS.find((w) => w[0] === h.wall)![1].toLowerCase();
-  return `${form} · ${h.storeys} floor${h.storeys === 1 ? "" : "s"} · ${h.roof === "gable" ? "pointed-end roof" : "roof sloped all round"} · ${h.chimney ? "chimney" : "no chimney"} · walls: ${wall}${h.wallFromPhoto ? " (from their photo)" : ""}`;
+  const size = h.size ? ` · measured ${h.size.length} × ${h.size.depth} m, ${pitchOf(h)} roof: about ${roofArea(h, h.size)} m²` : "";
+  return `${form} · ${h.storeys} floor${h.storeys === 1 ? "" : "s"} · ${h.roof === "gable" ? "pointed-end roof" : "roof sloped all round"} · ${h.chimney ? "chimney" : "no chimney"} · walls: ${wall}${h.wallFromPhoto ? " (from their photo)" : ""}${size}`;
 }
 
 /** Slate or tile, and the colour, from a quote's details line such as "Natural slate (Blue-grey)" or "Clay tile (Terracotta)". */

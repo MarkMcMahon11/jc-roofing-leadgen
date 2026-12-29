@@ -84,8 +84,13 @@ export const ROOF_M2: Record<PropertyType, number> = { tenement: 90, semi: 85, d
 
 export type Price = { low: number; high: number; basis: string };
 
-/** Price range for a job. `roofM2` is only used for new roofs. Null = "something else": needs a look first. */
-export function priceRange(q: PageQuoteInput, p: QuotePage, roofM2: number, measured = false): Price | null {
+/** What a price is worked out from: the quote's answers (contact details aren't needed). */
+export type PriceInput = Pick<PageQuoteInput, "service" | "propertyType" | "homeAge" | "listed"> & Partial<PageQuoteInput>;
+/**
+ * Price range for a job. `roofM2` is only used for new roofs: `measured` says where it came from (true: from the air;
+ * "customer": their own measurements; false: a typical size). Null = "something else": needs a look first.
+ */
+export function priceRange(q: PriceInput, p: QuotePage, roofM2: number, measured: boolean | "customer" = false): Price | null {
   const r = p.prices;
   const tenement = q.propertyType === "tenement";
   const listed = q.listed === "yes" ? 1.15 : 1;
@@ -98,7 +103,7 @@ export function priceRange(q: PageQuoteInput, p: QuotePage, roofM2: number, meas
       if (tenement) base *= 1.15; // scaffold / access
       if (q.homeAge === "pre-1919") base *= 1.1; // timber repairs, lead work
       base = Math.max(base * listed, p.minJobValue);
-      return { ...range(base), basis: `about ${roofM2} m² (${measured ? "measured" : "estimated"})` };
+      return { ...range(base), basis: `about ${roofM2} m² (${measured === "customer" ? "from your measurements" : measured ? "measured" : "estimated"})` };
     }
     case "repair": {
       const [a, b] = REPAIR_RANGE[q.repairIssue ?? "unsure"] ?? REPAIR_RANGE.unsure;

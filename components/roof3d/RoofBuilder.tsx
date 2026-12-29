@@ -2,10 +2,16 @@
 // "See your new roof go on": the customer builds a 3D model of a home like theirs in a few taps (a photo matches the
 // wall colour), then watches the whole re-roof as a 10-second timelapse: scaffold up, strip, timbers, membrane,
 // battens, slates or tiles course by course, ridge and lead, scaffold down. They can turn it round, replay it and save
-// it as a video. The 3D library loads only when they open it.
-import { useEffect, useRef, useState } from "react";
+// it as a video. They can also measure their house for a closer price (worked out again on the server). The 3D library
+// loads only when they open it.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Box, ChevronRight, Download, Pause, Play, RotateCcw, Share2, Video } from "lucide-react";
-import { FORMS, ROOFS, WALLS, captionAt, guessSpec, houseLine, stageAt, wallFromPixels, type HouseSpec, type Stage, type Wall } from "@/lib/roof3d";
+import {
+  FORMS, PITCHES, ROOFS, SIZE_LIMITS, STEP_M, WALLS, captionAt, guessSpec, houseLine, pitchOf, roofArea, sizeOf, stageAt, wallFromPixels, wallMetres,
+  type HouseSpec, type Stage, type Wall,
+} from "@/lib/roof3d";
+import type { PageEstimate } from "@/lib/types";
 import { saveHouse } from "@/lib/biz/roof3d-actions";
 import type { RoofScene } from "./scene";
 
@@ -19,17 +25,37 @@ type Props = {
   token?: string; // their enquiry: the home they build is kept with it for the roofer
   saved?: HouseSpec;
   startOpen?: boolean;
+  roofM2?: number; // the size their price uses
+  measured?: boolean; // ...measured from the air (then there's nothing for them to measure)
+  onPrice?: (e: PageEstimate) => void; // their measurements changed the price (else the page is refreshed)
 };
+const gbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
 export function RoofBuilder(p: Props) {
   const [open, setOpen] = useState(!!p.startOpen);
   const [view, setView] = useState(!!p.saved);
   const [spec, setSpec] = useState<HouseSpec>(() => ({ ...(p.saved ?? guessSpec(p)), kind: p.kind, colour: p.colour }));
+  const [news, setNews] = useState("");
+  const router = useRouter();
+  // Measured from the air: draw a home of their type scaled to that roof's area
+  const drawn = useMemo(() => (p.measured && p.roofM2 && !spec.size ? { ...spec, size: sizeOf(spec, p.roofM2) } : spec), [spec, p.measured, p.roofM2]);
+  const roofNote = p.measured && p.roofM2 ? `About ${p.roofM2} m², measured from the air`
+    : spec.size ? `About ${roofArea(spec, spec.size)} m², from your measurements`
+    : p.roofM2 ? `About ${p.roofM2} m², a typical size for your house type` : "";
+  const build = async (s: HouseSpec) => {
+    setSpec(s); setView(true); setNews("");
+    if (!p.token) return;
+    const r = await saveHouse(p.token, s).catch(() => null);
+    if (r?.ok && r.estimate && r.estimate.low != null && r.estimate.high != null) {
+      setNews(`Your price is updated to ${gbp(r.estimate.low)} – ${gbp(r.estimate.high)}, for a roof of about ${r.estimate.roofM2} m².`);
+      if (p.onPrice) p.onPrice(r.estimate); else router.refresh();
+    }
+  };
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-edge bg-card px-3.5 py-3 text-left hover:border-brand/60">
         <span aria-hidden className="grid size-11 flex-none place-items-center rounded-xl bg-brand-tint text-brand"><Box size={22} /></span>
-        <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">See your new roof go on</span><span className="block text-[0.8125rem] text-mute">Build your home in 3D and watch the whole job in 10 seconds.</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">See your new roof go on</span><span className="block text-[0.8125rem] text-mute">Build your home in 3D, measure your roof, and watch the whole job in 10 seconds.</span></span>
         <ChevronRight size={18} aria-hidden className="flex-none text-mute" />
       </button>
     );
@@ -37,13 +63,14 @@ export function RoofBuilder(p: Props) {
   return (
     <section aria-labelledby="r3d-h" className="rounded-2xl border border-edge bg-card p-3.5">
       <h3 id="r3d-h" className="font-semibold">See your new roof go on</h3>
-      {view ? <Viewer spec={spec} brand={p.brand} onChange={() => setView(false)} />
-        : <Setup spec={spec} setSpec={setSpec} photo={p.photo} roofLabel={p.roofLabel} brand={p.brand} onBuild={(s) => { setSpec(s); setView(true); if (p.token) void saveHouse(p.token, s).catch(() => {}); }} />}
+      {view ? <Viewer spec={drawn} brand={p.brand} roofNote={roofNote} news={news} onChange={() => setView(false)} />
+        : <Setup spec={spec} setSpec={setSpec} photo={p.photo} roofLabel={p.roofLabel} brand={p.brand} roofM2={p.roofM2} measured={p.measured} onBuild={build} />}
     </section>
   );
 }
 
-function Setup({ spec, setSpec, photo, roofLabel, brand, onBuild }: { spec: HouseSpec; setSpec: (s: HouseSpec) => void; photo?: string; roofLabel: string; brand: string; onBuild: (s: HouseSpec) => void }) {
+type SetupProps = { spec: HouseSpec; setSpec: (s: HouseSpec) => void; photo?: string; roofLabel: string; brand: string; roofM2?: number; measured?: boolean; onBuild: (s: HouseSpec) => void };
+function Setup({ spec, setSpec, photo, roofLabel, brand, roofM2, measured, onBuild }: SetupProps) {
   const [pic, setPic] = useState<string | undefined>(photo);
   const [note, setNote] = useState("");
   const mine = useRef<string | null>(null);
@@ -103,6 +130,16 @@ function Setup({ spec, setSpec, photo, roofLabel, brand, onBuild }: { spec: Hous
           </button>
         ))}
       </Group>
+      <Group label="How steep is your roof?">
+        {PITCHES.map(([v, l, deg]) => (
+          <button key={v} type="button" aria-pressed={pitchOf(spec) === v} onClick={() => set({ pitch: v })} className={`${chip(pitchOf(spec) === v)} inline-flex items-center gap-1.5`}>
+            <PitchIcon deg={deg} />{l}<span className="sr-only"> (about {deg} degrees)</span>
+          </button>
+        ))}
+      </Group>
+      {measured && roofM2 ? (
+        <p className="rounded-xl bg-brand-tint px-3 py-2 text-[0.8125rem]"><b className="font-semibold">Your roof: about {roofM2} m²</b>, measured from the air. The model is drawn to match.</p>
+      ) : <Measure spec={spec} setSpec={setSpec} typical={roofM2} />}
       <Group label="Chimney">{[true, false].map((c) => <button key={String(c)} type="button" aria-pressed={spec.chimney === c} className={chip(spec.chimney === c)} onClick={() => set({ chimney: c })}>{c ? "Yes" : "No"}</button>)}</Group>
       <Group label="Walls">
         {WALLS.map(([v, l, hex]) => (
@@ -117,7 +154,7 @@ function Setup({ spec, setSpec, photo, roofLabel, brand, onBuild }: { spec: Hous
   );
 }
 
-function Viewer({ spec, brand, onChange }: { spec: HouseSpec; brand: string; onChange: () => void }) {
+function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; brand: string; roofNote: string; news: string; onChange: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<RoofScene | null>(null);
   const [stages, setStages] = useState<Stage[]>([]);
@@ -185,6 +222,7 @@ function Viewer({ spec, brand, onChange }: { spec: HouseSpec; brand: string; onC
         </div>
         <div className="h-1.5 bg-brand-tint"><div className="h-full bg-brand" style={{ width: `${Math.min(100, (now.t / total) * 100)}%` }} /></div>
       </div>
+      {news && <p role="status" className="rounded-xl border-[1.5px] border-good bg-good-tint px-3 py-2 text-sm font-semibold">{news}</p>}
       {s && <p className="min-h-[2.75rem] text-sm leading-snug">{s.text}</p>}
       {state === "ready" && (
         <div className="flex flex-wrap gap-2">
@@ -202,9 +240,52 @@ function Viewer({ spec, brand, onChange }: { spec: HouseSpec; brand: string; onC
           {stages.map((x, i) => <li key={x.id} aria-current={x === s ? "step" : undefined} className={x === s ? "font-semibold text-ink" : "text-mute"}>{i + 1}. {x.title}</li>)}
         </ol>
       )}
+      {roofNote && <p className="text-sm"><span className="text-mute">Your roof:</span> <b className="font-semibold">{roofNote.replace(/^About/, "about")}</b></p>}
       <p className="text-xs text-mute">A model of a home like yours, not a survey. Every roof is different: {brand} checks yours at the free inspection.</p>
     </div>
   );
+}
+
+/** Their outside walls, in metres or paced out in steps: the roof's area from those and the pitch, for a closer price. */
+function Measure({ spec, setSpec, typical }: { spec: HouseSpec; setSpec: (s: HouseSpec) => void; typical?: number }) {
+  const [unit, setUnit] = useState<"m" | "steps">("m");
+  const [len, setLen] = useState(spec.size ? String(spec.size.length) : "");
+  const [dep, setDep] = useState(spec.size ? String(spec.size.depth) : "");
+  const apply = (l: string, d: string, u: "m" | "steps") => {
+    const a = wallMetres(l, u, "length"), b = wallMetres(d, u, "depth");
+    setSpec({ ...spec, size: a && b ? { length: a, depth: b } : undefined });
+  };
+  const range = (w: "length" | "depth") => unit === "m" ? `${SIZE_LIMITS[w][0]}–${SIZE_LIMITS[w][1]} m` : `${Math.ceil(SIZE_LIMITS[w][0] / STEP_M)}–${Math.floor(SIZE_LIMITS[w][1] / STEP_M)} steps`;
+  const bad = (t: string, w: "length" | "depth") => t.trim() !== "" && wallMetres(t, unit, w) === null;
+  const shared = spec.form === "semi" || spec.form === "terrace";
+  const box = "min-h-11 w-full rounded-xl border border-edge bg-card px-3 text-base";
+  return (
+    <div role="group" aria-labelledby="r3d-measure" className="rounded-xl border border-edge p-3">
+      <p id="r3d-measure" className="font-semibold">Measure your house for a closer price</p>
+      <p className="mt-0.5 text-[0.8125rem] text-mute">{typical ? `Your price uses about ${typical} m², a typical roof for your house type. ` : ""}Measure the outside walls{shared ? " of your house only, not next door's" : ""}. No tape? Pace it out: we count a step as about {STEP_M} m.</p>
+      <div className="mt-2 flex gap-2" role="radiogroup" aria-label="Measured in">
+        {(["m", "steps"] as const).map((u) => <button key={u} type="button" role="radio" aria-checked={unit === u} onClick={() => { setUnit(u); apply(len, dep, u); }} className={`min-h-11 rounded-full border-[1.5px] px-3.5 text-sm font-semibold ${unit === u ? "border-brand bg-brand-tint text-brand" : "border-edge bg-card text-ink"}`}>{u === "m" ? "Metres" : "Steps"}</button>)}
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <div>
+          <label htmlFor="r3d-len" className="mb-1 block text-[0.8125rem] font-semibold">Front wall</label>
+          <input id="r3d-len" inputMode="decimal" autoComplete="off" value={len} onChange={(e) => { setLen(e.target.value); apply(e.target.value, dep, unit); }} placeholder={unit === "m" ? "e.g. 7.5" : "e.g. 10"} aria-invalid={bad(len, "length")} aria-describedby="r3d-len-h" className={`${box} ${bad(len, "length") ? "border-bad" : ""}`} />
+          <p id="r3d-len-h" className={`mt-0.5 text-xs ${bad(len, "length") ? "font-semibold text-bad" : "text-mute"}`}>{bad(len, "length") ? `Between ${range("length")}` : "Along the street side"}</p>
+        </div>
+        <div>
+          <label htmlFor="r3d-dep" className="mb-1 block text-[0.8125rem] font-semibold">Side wall</label>
+          <input id="r3d-dep" inputMode="decimal" autoComplete="off" value={dep} onChange={(e) => { setDep(e.target.value); apply(len, e.target.value, unit); }} placeholder={unit === "m" ? "e.g. 8" : "e.g. 11"} aria-invalid={bad(dep, "depth")} aria-describedby="r3d-dep-h" className={`${box} ${bad(dep, "depth") ? "border-bad" : ""}`} />
+          <p id="r3d-dep-h" className={`mt-0.5 text-xs ${bad(dep, "depth") ? "font-semibold text-bad" : "text-mute"}`}>{bad(dep, "depth") ? `Between ${range("depth")}` : "Front to back"}</p>
+        </div>
+      </div>
+      {spec.size && <p role="status" className="mt-2 rounded-lg bg-brand-tint px-3 py-2 text-sm"><b>Your roof: about {roofArea(spec, spec.size)} m²</b> <span className="text-mute">({spec.size.length} × {spec.size.depth} m walls, {pitchOf(spec)} pitch, with the overhangs). Your price updates when you build your home.</span></p>}
+    </div>
+  );
+}
+
+function PitchIcon({ deg }: { deg: number }) {
+  const h = Math.tan((deg * Math.PI) / 180) * 9;
+  return <svg aria-hidden viewBox="0 0 22 12" className="h-3 w-5"><path d={`M2 11 L11 ${11 - h} L20 11 Z`} fill="currentColor" /></svg>;
 }
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {

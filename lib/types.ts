@@ -51,7 +51,9 @@ export type PageEstimate = {
   service: string; // lib/quotepage SERVICE_IDS
   details: string; // one line, e.g. "Natural slate (Blue-grey)"
   propertyType: string; homeAge: string; listed: string; urgency: "urgent" | "3-months" | "pricing"; postcode: string;
-  low?: number; high?: number; basis: string; noPrice?: boolean; roofM2?: number; measured?: boolean;
+  low?: number; high?: number; basis: string; noPrice?: boolean; roofM2?: number; measured?: boolean; // measured: from the air
+  material?: string; // new roof: the material id on the roofer's quote page
+  sizedBy?: "customer"; // new roof: the roof size came from the customer's own measurements (see lib/roof3d.ts)
   earliestStart: string; // YYYY-MM-DD
   inArea: boolean; waitlist?: boolean;
 };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  HouseSpec, WALLS, captionAt, guessSpec, houseLine, lookFromDetails, progressOf, roofHex, stageAt, stagesFor, totalTime, wallFromPixels, wallHex,
+  DEFAULT_SIZE, HouseSpec, WALLS, captionAt, guessSpec, houseLine, lookFromDetails, pitchDeg, pitchOf, progressOf, roofArea, roofHex, sizeOf, stageAt, stagesFor,
+  totalTime, wallFromPixels, wallHex, wallMetres,
 } from "./roof3d";
 
 const solid = (hex: string, w = 40, h = 40) => {
@@ -103,5 +104,56 @@ describe("for the roofer", () => {
     expect(lookFromDetails("Clay tile (Terracotta)")).toEqual({ kind: "tile", colour: "Terracotta" });
     expect(lookFromDetails("Concrete tile")).toEqual({ kind: "tile", colour: "Terracotta" });
     expect(lookFromDetails("New roof")).toEqual({ kind: "slate", colour: "Blue-grey" });
+  });
+});
+
+describe("measuring the roof", () => {
+  const h = (o: Partial<HouseSpec>): HouseSpec => ({ ...guessSpec({}), ...o });
+  it("works the area out from the walls, the overhangs and the pitch", () => {
+    // semi, pointed ends, steep: one free end gets a verge; (7 + 0.2) × (8 + 0.6) / cos 45°
+    expect(roofArea(h({ form: "semi", roof: "gable", pitch: "steep" }), { length: 7, depth: 8 })).toBe(88);
+    // detached, sloped all round, medium: eaves all round; (10 + 0.6) × (8 + 0.6) / cos 35°
+    expect(roofArea(h({ form: "detached", roof: "hip", pitch: "medium" }), { length: 10, depth: 8 })).toBe(111);
+    // mid-terrace: both ends against next door
+    expect(roofArea(h({ form: "terrace", pitch: "steep" }), { length: 5, depth: 7 })).toBe(54);
+    // steeper roof, more roof
+    const w = { length: 9, depth: 7 };
+    expect(roofArea(h({ pitch: "shallow" }), w)).toBeLessThan(roofArea(h({ pitch: "medium" }), w));
+    expect(roofArea(h({ pitch: "medium" }), w)).toBeLessThan(roofArea(h({ pitch: "steep" }), w));
+  });
+  it("gives a typical home about the typical roof sizes the quote page uses", () => {
+    expect(roofArea(h({ form: "semi" }), DEFAULT_SIZE.semi)).toBeGreaterThan(75);
+    expect(roofArea(h({ form: "semi" }), DEFAULT_SIZE.semi)).toBeLessThan(95);
+    expect(roofArea(h({ form: "detached" }), DEFAULT_SIZE.detached)).toBeGreaterThan(110);
+    expect(roofArea(h({ form: "detached" }), DEFAULT_SIZE.detached)).toBeLessThan(140);
+  });
+  it("slates default steep, tiles medium", () => {
+    expect(pitchOf({ kind: "slate" })).toBe("steep");
+    expect(pitchOf({ kind: "tile" })).toBe("medium");
+    expect(pitchDeg({ kind: "tile", pitch: "shallow" })).toBe(25);
+  });
+  it("reads metres or paced steps, and refuses silly walls", () => {
+    expect(wallMetres("7.5", "m", "length")).toBe(7.5);
+    expect(wallMetres("7,5", "m", "length")).toBe(7.5);
+    expect(wallMetres("10", "steps", "length")).toBe(7.5);
+    expect(wallMetres("2", "m", "length")).toBeNull();
+    expect(wallMetres("25", "m", "depth")).toBeNull();
+    expect(wallMetres("abc", "m", "length")).toBeNull();
+    expect(wallMetres("", "m", "length")).toBeNull();
+  });
+  it("draws their measured walls, or a typical home scaled to a roof measured from the air", () => {
+    expect(sizeOf(h({ size: { length: 8, depth: 6 } }), 300)).toEqual({ length: 8, depth: 6 });
+    expect(sizeOf(h({ form: "semi" }))).toEqual(DEFAULT_SIZE.semi);
+    const big = sizeOf(h({ form: "semi" }), 170);
+    expect(Math.abs(roofArea(h({ form: "semi" }), big) - 170)).toBeLessThan(6); // walls rounded to 10 cm
+  });
+  it("only takes sensible measurements", () => {
+    expect(HouseSpec.safeParse(h({ size: { length: 8, depth: 6 } })).success).toBe(true);
+    expect(HouseSpec.safeParse(h({ size: { length: 80, depth: 6 } })).success).toBe(false);
+    expect(HouseSpec.safeParse(h({ size: { length: 8, depth: 1 } })).success).toBe(false);
+    expect(HouseSpec.safeParse({ ...h({}), pitch: "vertical" }).success).toBe(false);
+  });
+  it("tells the roofer the measurements", () => {
+    expect(houseLine(h({ form: "semi", size: { length: 7, depth: 8 }, pitch: "steep" }))).toMatch(/measured 7 × 8 m, steep roof: about 88 m²$/);
   });
 });

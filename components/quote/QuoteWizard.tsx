@@ -305,7 +305,7 @@ function Wizard({ cfg }: { cfg: WizardCfg }) {
               )}
               {svc === "roof" && mat && (
                 <RoofBuilder brand={cfg.short} kind={mat.kind} colour={s("colour") || mat.colours[0]} roofLabel={`${mat.label}${s("colour") ? `, ${s("colour").toLowerCase()}` : ""}`}
-                  propertyType={s("propertyType")} token={result.token} />
+                  propertyType={s("propertyType")} token={result.token} roofM2={e.roofM2} measured={e.measured} onPrice={(est) => setResult({ ...result, estimate: est })} />
               )}
               {e.waitlist ? (
                 <div className="rounded-2xl border border-edge bg-card px-3.5 py-3 text-sm leading-snug"><b className="font-semibold">You&apos;re on our waiting list</b><br /><span className="text-mute">We&apos;re fully booked at the moment and will be in touch as soon as we have space. We&apos;ve sent you a copy of this estimate.</span></div>

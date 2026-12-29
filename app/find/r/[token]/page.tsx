@@ -120,7 +120,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
             const look = lookFromDetails(est.details);
             const ph = req.photos?.[0];
             return <div className="mt-3 max-w-lg"><RoofBuilder brand={pageRoofer.short} {...look} roofLabel={est.details.replace(/\s*\(([^)]*)\)/, (_, c: string) => `, ${c.toLowerCase()}`)} propertyType={est.propertyType}
-              photo={ph ? `/api/request-photo/${req.id}/${ph.key}` : undefined} token={req.token} saved={req.house} /></div>;
+              photo={ph ? `/api/request-photo/${req.id}/${ph.key}` : undefined} token={req.token} saved={req.house} roofM2={est.roofM2} measured={est.measured} /></div>;
           })()}
           {est.waitlist && status === "open" && <p className="mt-2 text-sm text-mute">{pageRoofer.short} is fully booked at the moment and will be in touch as soon as they have space. Questions? Call {pageRoofer.phone}.</p>}
         </section>

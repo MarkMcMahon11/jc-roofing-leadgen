@@ -18,8 +18,32 @@ company look the part. It isn't a survey: the page says so, and the roofer check
 3. Optionally adds a photo of the front of the house. The app reads the colour of the walls from the middle of the
    picture (ignoring windows, sky and glare) and picks the nearest finish. **The photo is not uploaded**: it stays on
    their phone. On the enquiry page they can use the first photo they already sent instead.
-4. Taps **Build my home in 3D**. The new roof is the material and colour from their quote (e.g. natural slate,
+4. Says how steep the roof is (shallow about 25°, medium about 35°, steep about 45°; slate starts as steep, tile as
+   medium) and, for a closer price, **measures their house** (below).
+5. Taps **Build my home in 3D**. The new roof is the material and colour from their quote (e.g. natural slate,
    charcoal).
+
+## Measuring the roof (a closer price)
+
+The instant price needs the roof's size. In order of accuracy:
+
+1. **Measured from the air.** If `GOOGLE_MAPS_API_KEY` is set, the quote page asks Google's Solar API for the roof's
+   area at their address. The 3D builder then just shows "about 92 m², measured from the air" and draws the model to
+   that size. (Google charges for these lookups beyond its free monthly allowance; the key is the owner's to set up.)
+2. **Measured by the customer.** Otherwise the builder asks for the outside walls of their house: the front wall
+   (along the street) and the side wall (front to back), in metres or paced out in ordinary steps (a step counts as
+   0.75 m). On a semi or terrace, only their own house. The app works out the roof:
+   *roof area = (front wall + overhangs at the free ends) × (side wall + 0.3 m eaves each side) ÷ cos(pitch)*.
+   The same sum holds for pointed-end and sloped-all-round roofs. Walls must be 3–40 m by 3–20 m, and a roof outside
+   20–600 m² isn't priced.
+3. **A typical size** for the house type (`ROOF_M2` in `lib/quotepage.ts`), as before.
+
+When the customer builds their home with measurements, the server works the price out again from the roofer's own
+rates (`lib/biz/roof3d-price.ts`; never from the browser) and the price on their screen updates, with the basis
+"about 98 m² (from your measurements)". The roofer gets one notification ("Fiona measured their house… roof about 98 m²
+(was about 85 m²). Their instant price is now …"), Enquiries says "roof measured by the customer", and the 3D line shows
+the walls they gave. A roof measured from the air isn't changed, and once the roofer has sent a proper quote, that's the
+price. It is still an estimate: the roofer measures properly at the free inspection.
 
 ## The timelapse
 
@@ -47,7 +71,7 @@ shared wall. The camera turns slowly round the house; the customer can drag to t
 The home the customer built is kept with their enquiry (only its answers, never the photo), so the owner and office see
 it in **Enquiries** under the price shown, e.g.:
 
-> Their home, as they built it in 3D: Semi-detached · 2 floors · roof sloped all round · chimney · walls: red brick (from their photo)
+> Their home, as they built it in 3D: Semi-detached · 2 floors · roof sloped all round · chimney · walls: red brick (from their photo) · measured 7.5 × 8.3 m, steep roof: about 98 m²
 
 Only the customer who sent the enquiry (the same browser) can see or change their 3D home.
 
@@ -59,7 +83,8 @@ Only the customer who sent the enquiry (the same browser) can see or change thei
   instanced mesh, so a few thousand of them run smoothly on a phone. three.js only downloads when someone opens the 3D
   view.
 - `components/roof3d/RoofBuilder.tsx`: the taps, the viewer and the video button.
-- `lib/biz/roof3d-actions.ts`: `saveHouse` keeps the answers with the enquiry, checking the customer's browser key.
+- `lib/biz/roof3d-actions.ts`: `saveHouse` keeps the answers with the enquiry, checking the customer's browser key,
+  and re-prices from their measurements (`lib/biz/roof3d-price.ts`, tested in `roof3d-price.test.ts`).
 
 ## Later: their actual house from a photo
 

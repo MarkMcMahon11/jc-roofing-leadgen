@@ -52,7 +52,7 @@ export async function pageQuote(rooferId: string, raw: unknown): Promise<PageQuo
   const estimate: PageEstimate = {
     service: q.service, details: detailsLine(q, p), propertyType: q.propertyType, homeAge: q.homeAge, listed: q.listed, urgency: q.urgency, postcode: q.postcode,
     ...(price ? { low: price.low, high: price.high, basis: price.basis } : { basis: "needs a look first", noPrice: true }),
-    ...(q.service === "roof" ? { roofM2, measured: measured !== null } : {}),
+    ...(q.service === "roof" ? { roofM2, measured: measured !== null, material: q.material } : {}),
     earliestStart: earliestStart(q.service, p, earliestFreeDay(db0, org.id, nowMs, false), nowMs),
     inArea: covered, ...(p.paused ? { waitlist: true } : {}),
   };

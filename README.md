@@ -42,7 +42,7 @@ inside the OS, for every roofing company, without doubling up on what the networ
 - **Instant-quote page** (`/quote/<company>`, settings at `/r/quote-page`): a customer gets a price range and books a free
   inspection; the lead lands in Enquiries with the price shown (`lib/quotepage.ts`, `lib/biz/quotepage-actions.ts`).
   For a new roof the customer can then **see their new roof go on**: a 3D model of a home like theirs and a 10-second
-  timelapse of the whole job (`docs/roof-3d.md`).
+  timelapse of the whole job, and measure their house (metres or paced steps) for a closer price (`docs/roof-3d.md`).
 - **Vans** (`/r/vans`): MOT, tax, insurance, servicing by date and miles, garage visits, usual driver; **drivers' licences**
   (expiry, points, the 6-monthly DVLA check); **fines** (`/r/fines`): name the driver in time, points onto their licence
   (`lib/biz/fleet.ts`).
