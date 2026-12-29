@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Box, ChevronRight, Download, Pause, Play, RotateCcw, Share2, Video } from "lucide-react";
 import {
-  FORMS, PITCHES, ROOFS, SIZE_LIMITS, STEP_M, WALLS, captionAt, guessSpec, houseLine, pitchOf, roofArea, sizeOf, stageAt, wallFromPixels, wallMetres,
+  FORMS, PITCHES, ROOFS, SIZE_LIMITS, STEP_M, WALLS, captionAt, guessSpec, houseLine, pitchOf, roofArea, sizeOf, stageAt, stagesFor, wallFromPixels, wallMetres,
   type HouseSpec, type Stage, type Wall,
 } from "@/lib/roof3d";
 import type { RoofScene } from "./scene";
@@ -30,18 +30,19 @@ export function RoofBuilder(p: Props) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(false);
   const [spec, setSpec] = useState<HouseSpec>(() => ({ ...guessSpec(p), kind: p.kind, colour: p.colour }));
-  const [news, setNews] = useState("");
+  const [news, setNews] = useState<{ text: string; bad?: boolean } | null>(null);
   // Measured from the air: draw a home of their type scaled to that roof's area
   const drawn = useMemo(() => (p.measured && p.roofM2 && !spec.size ? { ...spec, size: sizeOf(spec, p.roofM2) } : spec), [spec, p.measured, p.roofM2]);
   const roofNote = p.measured && p.roofM2 ? `About ${p.roofM2} m², measured from the air`
     : spec.size ? `About ${roofArea(spec, spec.size)} m², from your measurements`
     : p.roofM2 ? `About ${p.roofM2} m², a typical size for your house type` : "";
   const build = async (s: HouseSpec) => {
-    setSpec(s); setView(true); setNews("");
+    setSpec(s); setView(true); setNews(null);
     const r = await fetch("/api/quote/house", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leadId: p.leadId, house: s }) })
       .then((x) => (x.ok ? (x.json() as Promise<HouseSaved>) : null)).catch(() => null);
-    if (r?.changed && r.low != null && r.high != null && r.basis && r.roofAreaM2) {
-      setNews(`Your price is updated to ${gbp(r.low)} – ${gbp(r.high)}, for a roof of about ${r.roofAreaM2} m².`);
+    if (!r) { if (s.size) setNews({ text: "We couldn't save your measurements just now, so your price hasn't changed. Tap Change my home, then Build my home in 3D to try again.", bad: true }); return; }
+    if (r.changed && r.low != null && r.high != null && r.basis && r.roofAreaM2) {
+      setNews({ text: `Your price is updated to ${gbp(r.low)} – ${gbp(r.high)}, for a roof of about ${r.roofAreaM2} m².` });
       p.onPrice({ low: r.low, high: r.high, basis: r.basis, roofAreaM2: r.roofAreaM2 });
     }
   };
@@ -147,7 +148,7 @@ function Setup({ spec, setSpec, roofLabel, brand, roofM2, measured, onBuild }: S
   );
 }
 
-function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; brand: string; roofNote: string; news: string; onChange: () => void }) {
+function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; brand: string; roofNote: string; news: { text: string; bad?: boolean } | null; onChange: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<RoofScene | null>(null);
   const [stages, setStages] = useState<Stage[]>([]);
@@ -161,10 +162,11 @@ function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; br
   useEffect(() => {
     let gone = false;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fail = () => { setStages(stagesFor(spec.kind, spec.chimney)); setState("failed"); }; // still list the steps
     import("./scene").then(({ createRoofScene }) => {
       if (gone || !host.current) return;
       let sc: RoofScene;
-      try { sc = createRoofScene(host.current, spec, { reduced }); } catch { setState("failed"); return; }
+      try { sc = createRoofScene(host.current, spec, { reduced }); } catch { fail(); return; }
       scene.current = sc;
       setStages(sc.stages);
       setTotal(sc.total);
@@ -176,7 +178,7 @@ function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; br
       });
       setState("ready");
       if (reduced) sc.seek(sc.total); else sc.play(0);
-    }).catch(() => { if (!gone) setState("failed"); });
+    }).catch(() => { if (!gone) fail(); });
     return () => { gone = true; scene.current?.dispose(); scene.current = null; };
   }, [spec]);
   useEffect(() => () => { if (video.url) URL.revokeObjectURL(video.url); }, [video.url]);
@@ -215,17 +217,17 @@ function Viewer({ spec, brand, roofNote, news, onChange }: { spec: HouseSpec; br
         </div>
         <div className="h-1.5 bg-brand-tint"><div className="h-full bg-brand" style={{ width: `${Math.min(100, (now.t / total) * 100)}%` }} /></div>
       </div>
-      {news && <p role="status" className="rounded-xl border-[1.5px] border-green-700 bg-green-50 px-3 py-2 text-sm font-semibold text-green-900">{news}</p>}
+      {news && <p role={news.bad ? "alert" : "status"} className={`rounded-xl border-[1.5px] ${news.bad ? "border-danger bg-danger-tint px-3 py-2 text-sm font-semibold text-danger" : "border-green-700 bg-green-50 px-3 py-2 text-sm font-semibold text-green-900"}`}>{news.text}</p>}
       {s && <p className="min-h-[2.75rem] text-sm leading-snug">{s.text}</p>}
-      {state === "ready" && (
+      {state !== "loading" && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => { const sc = scene.current; if (!sc) return; if (sc.playing()) { sc.pause(); setPlaying(false); } else { sc.play(); setPlaying(true); } }} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-3.5 text-sm font-semibold text-white hover:bg-brand-dark">
+          {state === "ready" && video.state !== "recording" && <button type="button" onClick={() => { const sc = scene.current; if (!sc) return; if (sc.playing()) { sc.pause(); setPlaying(false); } else { sc.play(); setPlaying(true); } }} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-3.5 text-sm font-semibold text-white hover:bg-brand-dark">
             {playing ? <><Pause size={16} aria-hidden />Pause</> : now.t >= total ? <><RotateCcw size={16} aria-hidden />Watch again</> : <><Play size={16} aria-hidden />Play</>}
-          </button>
-          {canRecord && video.state === "idle" && <button type="button" onClick={record} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-sm font-semibold"><Video size={16} aria-hidden />Make a video</button>}
+          </button>}
+          {state === "ready" && canRecord && video.state === "idle" && <button type="button" onClick={record} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-sm font-semibold"><Video size={16} aria-hidden />Make a video</button>}
           {video.state === "recording" && <span role="status" className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold text-mute"><span className="size-2 animate-pulse rounded-full bg-danger" aria-hidden />Recording… {Math.max(0, Math.ceil(total - now.t))}s</span>}
           {video.state === "done" && <button type="button" onClick={share} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-sm font-semibold">{typeof navigator !== "undefined" && "share" in navigator ? <Share2 size={16} aria-hidden /> : <Download size={16} aria-hidden />}Save or share the video</button>}
-          <button type="button" onClick={onChange} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand underline">Change my home</button>
+          {video.state !== "recording" && <button type="button" onClick={onChange} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand underline">Change my home</button>}
         </div>
       )}
       {stages.length > 0 && (
