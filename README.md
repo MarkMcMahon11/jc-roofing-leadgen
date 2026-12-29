@@ -9,7 +9,12 @@ npm install
 cp .env.example .env.local      # then edit ADMIN_PASSWORD
 npm run dev                      # http://localhost:3000
 ```
-- Customer flow: `/`
+- Customer flow: `/`. After a new-roof price the customer can **see their new roof go on**: a 3D model of a home like
+  theirs (a photo matches the wall colour; it stays on their phone) and a 10-second timelapse of the whole job, from
+  scaffold up to scaffold down, which they can save as a video. They can also measure their house (metres, or paced
+  out in steps) and how steep the roof is: the roof area is worked out from that (`lib/roof3d.ts`), the price is worked
+  out again on the server from your rates (`app/api/quote/house`, `lib/roof3d-price.ts`; not when the roof was measured
+  from the air, or once the lead is marked quoted), and the lead shows the home, the measurements and the first price.
 - Owner dashboard: `/admin` (sign in at `/admin/login` with the business email and the `ADMIN_PASSWORD`; locked if the password is not set)
 - Clickable design mock: `/preview.html`
 - Privacy notice draft: `/privacy`

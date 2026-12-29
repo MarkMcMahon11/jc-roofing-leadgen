@@ -1,4 +1,4 @@
-import type { QuoteInput, Score, Settings } from "./types";
+import type { Lead, QuoteInput, Score, Settings } from "./types";
 import type { ServiceId } from "./services";
 
 const niceRound = (n: number) => (n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100);
@@ -13,7 +13,8 @@ const KW: Record<string, number> = { "3": 3, "4": 4, "6": 6, unsure: 4 };
 export type Estimate = { low: number; high: number; basis: string };
 
 /** Price range for any service. `roofArea` is only used for new roofs. Returns null when a job needs a look first. */
-export function estimate(input: QuoteInput, s: Settings, roofArea: number, source: "solar-api" | "estimate" = "estimate"): Estimate | null {
+/** `source` says where a new roof's size came from: Google's aerial data, the customer's own measurements (3D builder) or a typical size. */
+export function estimate(input: QuoteInput, s: Settings, roofArea: number, source: Lead["roofSource"] = "estimate"): Estimate | null {
   const p = s.prices;
   const tenement = input.propertyType === "tenement";
   const listed = input.listed === "yes" ? 1.15 : 1;
@@ -26,7 +27,7 @@ export function estimate(input: QuoteInput, s: Settings, roofArea: number, sourc
       if (tenement) base *= 1.15; // scaffold/access
       if (input.homeAge === "pre-1919") base *= 1.1; // timber repairs, lead work
       base = Math.max(base * listed, s.minJobValue);
-      return { ...range(base), basis: `about ${roofArea} m² (${source === "solar-api" ? "measured" : "estimated"})` };
+      return { ...range(base), basis: `about ${roofArea} m² (${source === "solar-api" ? "measured" : source === "customer" ? "from your measurements" : "estimated"})` };
     }
     case "repair": {
       const [a, b] = REPAIR_RANGE[input.repairIssue ?? "unsure"] ?? REPAIR_RANGE.unsure;

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings --test lib/legal.test.mjs"
+    "test": "node --experimental-strip-types --no-warnings --test lib/legal.test.mjs lib/roof3d.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.129.0",
@@ -19,6 +19,7 @@
     "react": "19.2.8",
     "react-calendly": "^4.4.0",
     "react-dom": "19.2.8",
+    "three": "^0.188.0",
     "vgpu": "0.6.0",
     "zod": "^4.6.5"
   },
@@ -28,6 +29,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.188.0",
     "eslint": "^9",
     "eslint-config-next": "^16.3.8",
     "tailwindcss": "^4",

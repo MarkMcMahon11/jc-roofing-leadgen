@@ -1,4 +1,5 @@
 import type { ServiceId } from "./services";
+import type { HouseSpec } from "./roof3d";
 
 export type Material = "natural-slate" | "welsh-slate" | "fibre-cement-slate" | "clay-tile" | "concrete-tile";
 
@@ -85,7 +86,7 @@ export interface Lead extends QuoteInput {
   roofAreaM2: number; // new roofs only, otherwise 0
   basis: string; // what the estimate assumes, e.g. "about 90 m² (estimated)"
   noPrice?: boolean; // "something else": needs a call or inspection
-  roofSource: "solar-api" | "estimate";
+  roofSource: "solar-api" | "estimate" | "customer"; // customer: from their own measurements in "See your new roof go on"
   low: number;
   high: number;
   earliestStart: string;
@@ -96,6 +97,10 @@ export interface Lead extends QuoteInput {
   consentAt: string; // when the customer ticked the consent box
   consentVersion: string; // which consent wording they saw
   photos?: LeadPhoto[]; // optional, added on the result screen after the estimate is shown
+  // "See your new roof go on": the home the customer built in 3D (its shape, walls and, if they measured it, its size).
+  house?: HouseSpec;
+  // the price first shown, kept when their own measurements changed it
+  priceBefore?: { low: number; high: number; roofAreaM2: number };
   // The homeowner's privacy pop-up choices (privacy, contact, aiPhotos, marketing) and the wording version they saw.
   // Absent on enquiries made before the pop-up existed.
   legal?: { version: string; at: string; consents: Record<string, boolean> };

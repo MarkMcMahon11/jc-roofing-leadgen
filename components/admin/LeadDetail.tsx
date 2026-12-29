@@ -12,6 +12,7 @@ import { jobKind, jobStatus, leadStatus } from "@/lib/ops/labels";
 import { vanReg } from "@/lib/ops/selectors";
 import { useOps, type LeadView } from "@/lib/ops/store";
 import type { Lead } from "@/lib/types";
+import { houseLine } from "@/lib/roof3d";
 
 const STATUSES: Lead["status"][] = ["new", "contacted", "quoted", "won", "lost"];
 const scoreTone = { hot: "red", warm: "amber", "not-a-fit": "slate" } as const;
@@ -74,6 +75,8 @@ export function LeadDetail({ lead, onClose }: { lead: LeadView; onClose: () => v
               <div className="text-xs font-semibold uppercase tracking-wide text-steel">The job</div>
               <p className="mt-1 font-medium">{SERVICE_INFO[lead.service ?? "roof"].label}{details ? `: ${details}` : ""}</p>
               {lead.basis && <p className="text-steel">{lead.basis}</p>}
+              {lead.house && <p className="mt-1 text-steel">Their home, as they built it in 3D: {houseLine(lead.house)}</p>}
+              {lead.priceBefore && <p className="text-xs text-steel">First shown £{lead.priceBefore.low.toLocaleString("en-GB")} – £{lead.priceBefore.high.toLocaleString("en-GB")} (about {lead.priceBefore.roofAreaM2} m²), before they measured their house</p>}
               {lead.notes && <p className="mt-1 italic">&ldquo;{lead.notes}&rdquo;</p>}
               <p className="mt-2 text-lg font-bold tabular-nums">{lead.noPrice ? "No price given" : `£${lead.low.toLocaleString("en-GB")} – £${lead.high.toLocaleString("en-GB")}`}</p>
               <p className="text-xs text-steel">{lead.urgency === "urgent" ? "Urgent" : lead.urgency === "3-months" ? "Within 3 months" : "Just pricing"} · {lead.propertyType}, {lead.homeAge}{lead.listed === "yes" ? ", listed" : ""}</p>
