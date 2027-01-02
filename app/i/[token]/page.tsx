@@ -17,12 +17,9 @@ export default async function PublicInvoice({ params }: { params: Promise<{ toke
   const now = clock();
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-      <InvoiceDoc db={db} inv={inv} now={now} payLink="#pay" />
+      <InvoiceDoc db={db} inv={inv} now={now} />
       {!inv.paidAt ? (
-        <section id="pay" className="rounded-xl border border-edge bg-white p-4 text-center shadow-sm print:hidden">
-          <button type="button" disabled className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand px-4 font-semibold text-white opacity-60 sm:w-auto">Pay {gbp(invoiceTotal(inv))} now</button>
-          <p className="mt-2 text-sm text-mute">Card payments switch on when Stripe is connected. Until then please pay by bank transfer using the details above.</p>
-        </section>
+        <p className="text-center text-sm text-mute print:hidden">Please pay {gbp(invoiceTotal(inv))} by bank transfer using the details above, quoting {inv.number}.</p>
       ) : <p className="text-center text-sm text-good">Paid — thank you.</p>}
     </main>
   );

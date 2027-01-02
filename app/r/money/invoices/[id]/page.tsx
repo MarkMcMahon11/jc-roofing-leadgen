@@ -22,7 +22,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <Link href={`/r/jobs/${inv.jobId}`} className="inline-flex min-h-10 items-center text-sm text-brand">Job →</Link>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2"><InvoiceDoc db={db} inv={inv} now={now} payLink={link} /></div>
+        <div className="min-w-0 lg:col-span-2"><InvoiceDoc db={db} inv={inv} now={now} /></div>
         <div className="min-w-0 space-y-4 print:hidden">
           <Card title="Actions"><InvoiceActions id={inv.id} paid={!!inv.paidAt} link={link} /></Card>
           <Card title="Chases & messages">

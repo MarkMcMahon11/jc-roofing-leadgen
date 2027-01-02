@@ -8,8 +8,8 @@ import { useSave } from "@/components/biz/safety/useSave";
 const Err = ({ err }: { err: string }) => (err ? <p role="alert" className="mt-2 text-sm text-bad">{err}</p> : null);
 
 export function WorkerForm({ worker }: { worker?: Worker }) {
-  const blank = { name: "", phone: "", kind: "employee" as Worker["kind"], trade: "Roofer", dayRate: "", cisStatus: "net20" as "gross" | "net20" | "net30", utr: "", insuranceExpires: "" };
-  const init = worker ? { name: worker.name, phone: worker.phone, kind: worker.kind, trade: worker.trade, dayRate: String(worker.dayRate), cisStatus: worker.cis?.status ?? "net20", utr: worker.cis?.utr ?? "", insuranceExpires: worker.insuranceExpires ?? "" } : blank;
+  const blank = { name: "", phone: "", kind: "employee" as Worker["kind"], trade: "Roofer", dayRate: "", cisStatus: "net20" as "gross" | "net20" | "net30", utr: "", verification: "", verifiedAt: "", insuranceExpires: "" };
+  const init = worker ? { name: worker.name, phone: worker.phone, kind: worker.kind, trade: worker.trade, dayRate: String(worker.dayRate), cisStatus: worker.cis?.status ?? "net20", utr: worker.cis?.utr ?? "", verification: worker.cis?.verification ?? "", verifiedAt: worker.cis?.verifiedAt ?? "", insuranceExpires: worker.insuranceExpires ?? "" } : blank;
   const [f, setF] = useState(init);
   const { pending, err, run } = useSave();
   const k = worker?.id ?? "new";
@@ -28,12 +28,14 @@ export function WorkerForm({ worker }: { worker?: Worker }) {
           <>
             <div><label className={label} htmlFor={`wc-${k}`}>CIS status</label><select id={`wc-${k}`} className={input} value={f.cisStatus} onChange={set("cisStatus")}><option value="gross">Gross (no deduction)</option><option value="net20">Net 20% (registered)</option><option value="net30">Net 30% (not registered)</option></select></div>
             <div><label className={label} htmlFor={`wu-${k}`}>UTR (10 digits)</label><input id={`wu-${k}`} className={input} inputMode="numeric" value={f.utr} onChange={set("utr")} /></div>
+            <div><label className={label} htmlFor={`wv-${k}`}>HMRC verification number</label><input id={`wv-${k}`} className={input} value={f.verification} onChange={set("verification")} placeholder="V1234567890" aria-describedby={`wvh-${k}`} /><p id={`wvh-${k}`} className="mt-1 text-xs text-mute">HMRC gives you this when you verify them online. It tells you the rate.</p></div>
+            <div><label className={label} htmlFor={`wvd-${k}`}>Verified on</label><input id={`wvd-${k}`} type="date" className={input} value={f.verifiedAt} onChange={set("verifiedAt")} /></div>
             <div><label className={label} htmlFor={`wi-${k}`}>Public liability insurance expires</label><input id={`wi-${k}`} type="date" className={input} value={f.insuranceExpires} onChange={set("insuranceExpires")} /></div>
           </>
         )}
       </div>
       <button type="button" className={`${btnPrimary} mt-3`} disabled={pending} onClick={() => run(
-        () => saveWorker({ id: worker?.id, name: f.name, phone: f.phone, kind: f.kind, trade: f.trade, dayRate: f.dayRate.trim() === "" ? NaN : Number(f.dayRate), cisStatus: sub ? f.cisStatus : undefined, utr: sub ? f.utr.replace(/\s/g, "") : undefined, insuranceExpires: sub ? f.insuranceExpires : undefined }),
+        () => saveWorker({ id: worker?.id, name: f.name, phone: f.phone, kind: f.kind, trade: f.trade, dayRate: f.dayRate.trim() === "" ? NaN : Number(f.dayRate), cisStatus: sub ? f.cisStatus : undefined, utr: sub ? f.utr.replace(/\s/g, "") : undefined, verification: sub ? f.verification.replace(/\s/g, "") : undefined, verifiedAt: sub ? f.verifiedAt : undefined, insuranceExpires: sub ? f.insuranceExpires : undefined }),
         () => { if (!worker) setF(blank); },
       )}>{pending ? "Saving…" : worker ? "Save changes" : "Add to team"}</button>
       <Err err={err} />

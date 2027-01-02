@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seedDb } from "../seed";
 import type { Db, Invoice, Job } from "../types";
 import {
-  amountFor, automateMoney, chaseNow, cisDeduction, cisMonth, cisPeriod, csvCell, daysOverdue, finalAmount, findInvoiceByToken,
+  amountFor, automateMoney, chaseNow, cisChecklist, cisCsv, cisDeduction, cisMonth, cisPeriod, csvCell, daysOverdue, finalAmount, findInvoiceByToken,
   invoiceNet, invoiceState, invoiceToken, invoiceTotal, invoiceVat, invoicedForJob, lastCisMonth, moneyAlerts, moneyTotals, quickbooksCsv, raiseInvoice, r2, xeroCsv,
 } from "./money";
 
@@ -172,7 +172,32 @@ describe("CIS", () => {
     const r = cisMonth(db, "cairn", "2026-10");
     expect(r.rows).toHaveLength(1);
     expect(r.rows[0]).toMatchObject({ hours: 12, gross: 300, deduction: 60, net: 240 });
-    expect(r.totals).toEqual({ gross: 300, deduction: 60, net: 240 });
+    expect(r.totals).toEqual({ gross: 300, materials: 0, total: 300, deduction: 60, net: 240 });
+    expect(r.rows[0].problems).toEqual(["No HMRC verification number on file: verify before paying"]);
+  });
+  it("materials the subcontractor bought are paid in full: CIS comes off labour only", () => {
+    const db: Db = fresh();
+    db.workers = [{ id: "w1", rooferId: "cairn", name: "Sub One", phone: "07700900123", kind: "subcontractor", trade: "Roofer", dayRate: 200, cis: { status: "net20", utr: "1234567890", verification: "V1234567890" }, cards: [], active: true }];
+    db.timesheets = [{ id: "t1", rooferId: "cairn", workerId: "w1", jobId: "j", date: "2026-09-10", clockIn: "2026-09-10T08:00:00Z", clockOut: "2026-09-10T16:00:00Z" }];
+    db.cisMonths = [{ orgId: "cairn", month: "2026-10", materials: [{ workerId: "w1", amount: 150 }], sent: [] }];
+    const r = cisMonth(db, "cairn", "2026-10");
+    expect(r.rows[0]).toMatchObject({ gross: 200, materials: 150, total: 350, deduction: 40, net: 310, problems: [] });
+    expect(cisCsv(db, "cairn", "2026-10")).toContain("Sub One,1234567890,V1234567890,net20,8,200,150,350,20%,40,310");
+  });
+  it("the checklist and the reminders stop once the return is filed and paid", () => {
+    const db: Db = fresh();
+    const org = db.orgs.find((o) => o.id === "cairn")!;
+    db.workers = [{ id: "w1", rooferId: "cairn", name: "Sub One", phone: "", kind: "subcontractor", trade: "Roofer", dayRate: 200, cis: { status: "net20", utr: "" }, cards: [], active: true }];
+    db.timesheets = [{ id: "t1", rooferId: "cairn", workerId: "w1", jobId: "j", date: "2026-09-10", clockIn: "2026-09-10T08:00:00Z", clockOut: "2026-09-10T16:00:00Z" }];
+    const at = Date.parse("2026-10-10T09:00:00Z");
+    const cis = (a: ReturnType<typeof moneyAlerts>) => a.filter((x) => x.href.startsWith("/r/money/cis"));
+    expect(cis(moneyAlerts(db, "cairn", at)).map((x) => x.level)).toEqual(["action", "warning"]); // due, and Sub One has no UTR
+    const steps = cisChecklist(db, org, "2026-10", at);
+    expect(steps.find((x) => x.key === "records")!.done).toBe(false);
+    expect(steps.find((x) => x.key === "filed")!.done).toBe(false);
+    db.cisMonths = [{ orgId: "cairn", month: "2026-10", materials: [], sent: [], filedAt: "2026-10-12T09:00:00Z", paidAt: "2026-10-12T09:05:00Z" }];
+    expect(cis(moneyAlerts(db, "cairn", at))).toEqual([]);
+    expect(cisChecklist(db, org, "2026-10", at).find((x) => x.key === "paid")!.done).toBe(true);
   });
 });
 

@@ -17,6 +17,8 @@ import { JobProfit } from "@/components/biz/time/JobProfit";
 import { JobWeather } from "@/components/biz/weather/JobWeather";
 import { materialsPlan, networkCatalog, siteLines, siteStatus, suggestedPlan, withoutPrices } from "@/lib/biz/sitematerials";
 import { MaterialsEditor } from "@/components/biz/MaterialsEditor";
+import { RoofTakeoff } from "@/components/biz/RoofTakeoff";
+import { defaultTakeoff, takeoffFromHouse } from "@/lib/biz/takeoff";
 import { choicesForJob } from "@/lib/biz/homechoices";
 import { HomeownerChoicesCard } from "@/components/biz/HomeownerChoicesCard";
 import { RequestPhotos } from "@/components/home/RequestPhotos";
@@ -26,6 +28,8 @@ import { RestockPanel } from "@/components/biz/RestockPanel";
 import { SiteMaterialsTable } from "@/components/biz/SiteMaterials";
 import { clock } from "@/lib/format";
 
+
+const ROOF_JOBS = new Set(["reslate", "retile", "insurance"]); // jobs that cover a whole roof: the roof take-off applies
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const me = await requireMe("roofer");
@@ -116,6 +120,11 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             {site ? <div className="mb-3"><RestockPanel s={site} canApprove={mgr} showPrices={cash} /></div>
               : (job.status === "booked" || job.status === "in_progress") && siteList.length > 0 && <p className="mb-3 font-semibold text-good">✓ Everything this job needs is delivered or on the way.</p>}
             <SiteMaterialsTable lines={siteList} />
+            {mgr && job.status !== "complete" && job.status !== "cancelled" && ROOF_JOBS.has(job.type) && (() => {
+              const { at, by, ...saved } = job.takeoff ?? ({} as NonNullable<typeof job.takeoff>);
+              const initial = job.takeoff ? saved : fromReq?.house ? takeoffFromHouse(fromReq.house) : defaultTakeoff(job.type === "retile" ? "TL-MOD-SG" : "SL-SP-5025");
+              return <RoofTakeoff key={at ?? "new"} jobId={job.id} initial={initial} from={!job.takeoff && fromReq?.house ? "the customer's 3D home" : undefined} catalog={networkCatalog(db)} saved={job.takeoff ? `${userName(db, by)}, ${dateOnly(at.slice(0, 10))}` : undefined} />;
+            })()}
             {mgr && job.status !== "complete" && job.status !== "cancelled" && <MaterialsEditor jobId={job.id} current={materialsPlan(job)} suggested={suggestedPlan(job)} catalog={networkCatalog(db)} custom={!!job.materials?.length} by={job.materialsBy?.name} />}
           </Card>
           <Card title={`Materials for this job (${orders.length} order${orders.length === 1 ? "" : "s"})`} action={<Link href={`/r/orders/new?job=${job.id}`} className={btnPrimary}>+ Order</Link>}>

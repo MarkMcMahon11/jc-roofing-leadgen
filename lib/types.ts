@@ -1,4 +1,5 @@
 import type { HouseSpec } from "./roof3d";
+import type { TakeoffInput } from "./biz/takeoff";
 // The whole network is one document (`Db`): roofing companies, suppliers, their people, the supplier's catalogue,
 // an append-only stock ledger, orders between them, restock purchase orders and notifications.
 // On-hand stock is never stored: it is the sum of the ledger per (supplier, sku).
@@ -14,6 +15,7 @@ export type Org = {
   quotePage?: QuotePage; // roofer's own public instant-quote page (/quote/<id>) — see lib/quotepage.ts
   crewDayTexts?: boolean; // roofer: each morning, crew get their job for today / tomorrow and the owner a briefing (lib/biz/crewday.ts)
   bank?: BankDetails; // shown on invoices and trade statements so customers can pay by transfer
+  cisRef?: string; // roofer: employer (PAYE) reference on CIS payment and deduction statements, e.g. 123/AB45678
   terms?: number; // supplier: days a roofing company has to pay a monthly trade statement (default 30)
   statementsDone?: string; // supplier: last month (YYYY-MM) the daily run made draft statements for, so it only does it once
   sage?: SageSettings; // supplier: codes for the Sage export (lib/biz/sage.ts)
@@ -226,6 +228,7 @@ export type Db = {
   // homeowners asking for a roofer (open demo: no logins yet — a private cookie keeps their profile)
   homeowners: Homeowner[];
   serviceRequests: ServiceRequest[];
+  cisMonths: CisMonth[]; // roofer: per tax month, materials subcontractors supplied and whether the CIS300 return was filed and paid
   heldOrders: HeldOrder[]; // staff orders waiting for the owner's OK (the supplier doesn't see them yet)
   joinRequests: JoinRequest[]; // roofing companies asking to join (/start), for the system owner to check
   moneyChecks: MoneyCheck[]; // owner's verdicts on Money watch findings (audit trail)
@@ -295,6 +298,7 @@ export type Job = {
   log?: { at: string; by: string; text: string; ref?: string }[]; // job history: deliveries and other events, newest last
   materials?: { sku: string; qty: number }[]; // planned materials for the whole job (default: worked out from the job type and size)
   materialsBy?: { name: string; at: string }; // who last set the materials list by hand
+  takeoff?: TakeoffInput & { at: string; by: string }; // the roof measurements the materials list was worked out from (lib/biz/takeoff.ts)
   requestId?: string; // the homeowner's request this job came from (their material choices live there)
   // Emergency call-out from a homeowner: crew arrived → made safe (what was done, more work needed?) → homeowner confirms
   callout?: {
@@ -308,7 +312,7 @@ export type Job = {
 export type Worker = {
   id: string; rooferId: string; name: string; phone: string;
   kind: "employee" | "subcontractor"; trade: string; dayRate: number; // £ per 8-hour day
-  cis?: { status: "gross" | "net20" | "net30"; utr: string }; // subcontractors only
+  cis?: { status: "gross" | "net20" | "net30"; utr: string; verification?: string; verifiedAt?: string }; // subcontractors only; verification = HMRC's verification number and the date HMRC gave it
   cards: { type: string; number: string; expires: string }[]; // CSCS, IPAF, PASMA, first aid…
   insuranceExpires?: string; // subcontractors' own public liability
   drives?: boolean; // allowed to drive company vans
@@ -555,4 +559,13 @@ export type Post = {
   reports?: { orgId: string; at: string; why: string }[];
   removed?: { at: string; by: string; why?: string }; // taken down by the poster or the network
   sample?: boolean; // demo only: made-up example content, shown with a "Sample" label
+};
+
+/** One roofing company's CIS tax month (YYYY-MM = the month ending on the 5th). */
+export type CisMonth = {
+  orgId: string; month: string;
+  materials: { workerId: string; amount: number }[]; // materials the subcontractor bought for the work (no CIS taken off these)
+  filedAt?: string; filedBy?: string; // CIS300 return sent to HMRC (outside the app)
+  paidAt?: string; paidBy?: string; // deductions paid to HMRC
+  sent: { workerId: string; at: string }[]; // payment and deduction statements sent to subcontractors
 };

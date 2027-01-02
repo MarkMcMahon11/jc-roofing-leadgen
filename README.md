@@ -77,6 +77,7 @@ inside the OS, for every roofing company, without doubling up on what the networ
 - `docs/reminders.md`: who chases unpaid bills, by text and email, and what is needed to send them for real.
 - `docs/trade-statements.md`: suppliers' monthly statements to roofing companies, and the monthly Sage export.
 - `docs/joining.md`: how a new roofing company joins. It asks at /start, the system owner approves it at /admin/join, and the owner follows a "Getting started" list.
+- `docs/materials-and-cis.md`: measuring a roof gives the exact materials list and orders it in one tap; CIS covers deductions, subcontractor statements and the monthly return checklist.
 - `docs/recruitment.md`: roofing careers. People apply once at /careers with their CV, and roofing companies reach them from the Network feed.
 - `docs/roof-3d.md`: "See your new roof go on": the customer's 3D home and the 10-second re-roof timelapse (and, on a solar
   price, their solar panels going on, with how many fit on the sunny side).

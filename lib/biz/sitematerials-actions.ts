@@ -144,3 +144,46 @@ export async function approveHomeownerMaterials(jobId: string): Promise<Result> 
   if (!r.ok) { ids = []; return r; }
   return { ok: true, id: ids.join(", ") };
 }
+
+/**
+ * Owner / office: measure the roof → the materials list. Works the list out again here from the measurements (the
+ * browser's copy is only a preview), saves it as the job's materials list, and with `order` sends what the site still
+ * needs to the best supplier with stock (trusted first), all in one tap. Big orders still wait for the owner's OK.
+ */
+export async function saveRoofTakeoff(jobId: string, raw: unknown, order: boolean): Promise<Result> {
+  if (typeof jobId !== "string" || typeof order !== "boolean") return fail("Invalid request.");
+  const { TakeoffInput, takeoff } = await import("./takeoff");
+  const p = TakeoffInput.safeParse(raw);
+  if (!p.success) return fail("Check the measurements: walls 3 to 60 m long and 3 to 25 m deep, pitch 15° to 60°.");
+  let ids: string[] = [];
+  let held = 0;
+  const r = await act((db, { user, org }, now) => {
+    ids = []; held = 0;
+    if (org.kind !== "roofer" || !canManage(user.role)) no("Only the owner or office can set a job's materials.");
+    const job = db.jobs.find((j) => j.id === jobId && j.rooferId === org.id) ?? no("Job not found.");
+    if (job.status === "complete" || job.status === "cancelled") no("This job is finished.");
+    const sold = new Set(db.products.filter((x) => x.active).map((x) => x.sku));
+    const t = takeoff(p.data, sold);
+    if (!t.lines.length) no("None of these materials are sold on the network yet.");
+    job.materials = t.lines.map((l) => ({ sku: l.sku, qty: l.qty }));
+    job.materialsBy = { name: user.name, at: now };
+    job.takeoff = { ...p.data, at: now, by: user.id };
+    job.log = [...(job.log ?? []), { at: now, by: user.id, text: `Roof measured by ${user.name}: ${t.geometry.area} m², ${t.lines.length} items on the materials list` }].slice(-200);
+    if (!order) return;
+    const st = siteStatus(db, org, job.id, Date.parse(now));
+    if (!st) return; // everything's already delivered or on its way
+    if (!st.drafts.length) no("Saved, but no supplier on the network has these in stock right now. Try again later or order by hand.");
+    for (const d of st.drafts) {
+      const supplier = db.orgs.find((o) => o.id === d.supplierId && o.kind === "supplier") ?? no("Unknown supplier.");
+      const o = placeOrHold(db, user, org, supplier, {
+        rooferId: org.id, jobId: job.id, channel: "app", jobRef: `${job.ref} ${job.title}`.slice(0, 80), siteAddress: job.address,
+        fulfilment: "delivery", neededBy: st.neededBy, window: "am", lines: d.lines.map((l) => ({ sku: l.sku, qty: l.qty })),
+        notes: `Worked out from the roof measurements (${t.geometry.area} m²) by ${user.name}.`,
+      }, now, "Ordered from the roof measurements in one tap");
+      ids.push(o.id);
+      if (o.held) held++;
+    }
+  });
+  if (!r.ok) { ids = []; return r; }
+  return { ok: true, id: [ids.join(", "), held ? `held:${held}` : ""].filter(Boolean).join("|") };
+}

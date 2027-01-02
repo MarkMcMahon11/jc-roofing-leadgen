@@ -15,6 +15,8 @@ const WorkerIn = z.object({
   dayRate: z.number({ message: "Day rate" }).min(0).max(2000),
   cisStatus: z.enum(["gross", "net20", "net30"]).optional(),
   utr: z.string().trim().regex(/^(\d{10})?$/, "UTR is 10 digits").optional(),
+  verification: z.string().trim().toUpperCase().regex(/^(V\d{10}(\/?[A-Z]{1,2})?)?$/, "HMRC's verification number looks like V1234567890 (with 1 or 2 letters on the end for 30%)").optional(),
+  verifiedAt: Day.optional().or(z.literal("")),
   insuranceExpires: Day.optional().or(z.literal("")),
 });
 
@@ -32,7 +34,7 @@ export async function saveWorker(input: z.input<typeof WorkerIn>): Promise<Resul
     const sub = v.kind === "subcontractor";
     const fields: Pick<Worker, "name" | "phone" | "kind" | "trade" | "dayRate" | "cis" | "insuranceExpires"> = {
       name: v.name, phone: v.phone, kind: v.kind, trade: v.trade, dayRate: v.dayRate,
-      cis: sub ? { status: v.cisStatus ?? "net20", utr: v.utr ?? "" } : undefined,
+      cis: sub ? { status: v.cisStatus ?? "net20", utr: v.utr ?? "", ...(v.verification ? { verification: v.verification, verifiedAt: v.verifiedAt || undefined } : {}) } : undefined,
       insuranceExpires: sub ? v.insuranceExpires || undefined : undefined,
     };
     if (v.id) {

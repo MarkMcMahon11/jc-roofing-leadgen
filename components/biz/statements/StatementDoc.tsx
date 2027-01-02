@@ -85,7 +85,7 @@ export function StatementDoc({ db, st, now, side }: { db: Db; st: Statement; now
       </dl>
 
       {!st.paidAt && (
-        <section className="mt-5 grid grid-cols-1 gap-3 border-t border-edge pt-4 text-sm sm:grid-cols-2">
+        <section className="mt-5 grid grid-cols-1 gap-3 border-t border-edge pt-4 text-sm">
           <div>
             <div className="font-semibold">Pay by bank transfer</div>
             {sup?.bank ? (
@@ -93,11 +93,6 @@ export function StatementDoc({ db, st, now, side }: { db: Db; st: Statement; now
             ) : (
               <div className="text-mute">{side === "supplier" ? "Add your bank details on the Statements page so they print here." : `Use reference ${st.number}. Ask ${sup ? companyName(sup) : "your supplier"} for their bank details.`}</div>
             )}
-          </div>
-          <div>
-            <div className="font-semibold">Pay by card</div>
-            <button type="button" disabled className="mt-1 inline-flex min-h-10 cursor-not-allowed items-center rounded-lg bg-slate-200 px-3.5 text-sm font-semibold text-slate-500">Pay {gbp(statementTotal(st))} by card</button>
-            <div className="mt-1 text-xs text-mute">Card payments switch on when Stripe is connected.</div>
           </div>
         </section>
       )}

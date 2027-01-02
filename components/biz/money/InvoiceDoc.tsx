@@ -5,7 +5,7 @@ import { dateOnly, gbp, ymd } from "@/lib/format";
 import { Badge } from "@/components/ui";
 
 /** The printable invoice itself — used by the office page and the customer's public page. */
-export function InvoiceDoc({ db, inv, now, payLink }: { db: Db; inv: Invoice; now: number; payLink: string }) {
+export function InvoiceDoc({ db, inv, now }: { db: Db; inv: Invoice; now: number }) {
   const org = db.orgs.find((o) => o.id === inv.rooferId);
   const cust = db.customers.find((c) => c.id === inv.customerId);
   const job = db.jobs.find((j) => j.id === inv.jobId);
@@ -52,7 +52,7 @@ export function InvoiceDoc({ db, inv, now, payLink }: { db: Db; inv: Invoice; no
       )}
       {inv.vat === "none" && <p className="mt-3 text-sm text-mute">No VAT charged.</p>}
       {!inv.paidAt && (
-        <section className="mt-5 grid grid-cols-1 gap-3 border-t border-edge pt-4 text-sm sm:grid-cols-2">
+        <section className="mt-5 grid grid-cols-1 gap-3 border-t border-edge pt-4 text-sm">
           <div>
             <div className="font-semibold">Pay by bank transfer</div>
             {org?.bank ? (
@@ -60,11 +60,6 @@ export function InvoiceDoc({ db, inv, now, payLink }: { db: Db; inv: Invoice; no
             ) : (
               <div className="text-mute">Reference: {inv.number}. Ask {org ? companyName(org) : "us"}{org?.phone ? ` on ${org.phone}` : ""} for our bank details.</div>
             )}
-          </div>
-          <div>
-            <div className="font-semibold">Pay by card</div>
-            <a href={payLink} className="break-all text-brand underline">Pay {gbp(invoiceTotal(inv))} by card</a>
-            <div className="text-xs text-mute">Card payments switch on when Stripe is connected.</div>
           </div>
         </section>
       )}

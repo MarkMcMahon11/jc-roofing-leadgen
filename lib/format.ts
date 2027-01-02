@@ -9,6 +9,8 @@ const DAY_LONG = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "nume
 const WHEN = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });
 
 export const gbp = (n: number) => (n >= 1000 ? GBP0 : GBP2).format(n);
+/** Always to the penny (tax statements and returns). */
+export const gbpExact = (n: number) => GBP2.format(n);
 export const num = (n: number) => NUM.format(n);
 /** Calendar date in the UK (not the server's own timezone). */
 export const ymd = (t: number | Date = Date.now()) => YMD.format(new Date(t));

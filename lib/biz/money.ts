@@ -2,8 +2,8 @@ import { gbp } from "../format";
 // Money for roofing companies: invoice maths, VAT, payment chasing, CIS and accountant exports.
 // Pure functions over the Db (no I/O) so they run in pages, server actions, background jobs and tests alike.
 import { createHash } from "node:crypto";
-import type { Customer, Db, Invoice, Job, Worker } from "../types";
-import { ymd } from "../format";
+import type { Customer, Db, Invoice, Job, Org, Worker } from "../types";
+import { dateOnly, ymd } from "../format";
 import { queueMessage } from "./common";
 
 const DAY = 86_400_000;
@@ -219,7 +219,10 @@ export function moneyAlerts(db: Db, rooferId: string, now: number): MoneyAlert[]
   if (d >= 6 && d <= 19) {
     const month = `${y}-${String(m).padStart(2, "0")}`;
     const cis = cisMonth(db, rooferId, month);
-    if (cis.rows.length) out.push({ text: `CIS return for the month to 5th due by the 19th — deductions ${gbp(cis.totals.deduction)}`, href: `/r/money/cis?m=${month}`, level: "action" });
+    const done = cis.record?.filedAt && (cis.record.paidAt || !cis.totals.deduction);
+    if (cis.rows.length && !done) out.push({ text: `CIS return for the month to 5th due by the 19th — deductions ${gbp(cis.totals.deduction)}`, href: `/r/money/cis?m=${month}`, level: "action" });
+    const missing = cis.rows.filter((r) => r.problems.length);
+    if (missing.length && !done) out.push({ text: `${missing.map((r) => r.worker.name).join(", ")}: missing a UTR or HMRC verification for the CIS return`, href: `/r/money/cis?m=${month}`, level: "warning" });
   }
   return out;
 }
@@ -242,25 +245,53 @@ export function lastCisMonth(now: number) {
   return t.toISOString().slice(0, 7);
 }
 
-export type CisRow = { worker: Worker; hours: number; days: number; gross: number; rate: number; deduction: number; net: number };
+export type CisRow = { worker: Worker; hours: number; days: number; gross: number; materials: number; total: number; rate: number; deduction: number; net: number; sentAt?: string; problems: string[] };
 export const cisDeduction = (gross: number, status: NonNullable<Worker["cis"]>["status"]) => r2(gross * CIS_RATE[status]);
 
-export function cisMonth(db: Db, rooferId: string, month: string): { rows: CisRow[]; totals: { gross: number; deduction: number; net: number }; period: ReturnType<typeof cisPeriod> } {
+/** What a subcontractor's CIS record is missing (the return needs a UTR; HMRC's verification number shows the rate is right). */
+export function cisProblems(w: Worker): string[] {
+  const out: string[] = [];
+  if (!w.cis?.utr) out.push("No UTR: HMRC needs it on the return");
+  if (!w.cis?.verification) out.push(w.cis?.status === "net30" || !w.cis ? "Not verified with HMRC: 30% has to be taken" : "No HMRC verification number on file: verify before paying");
+  return out;
+}
+
+export const cisRecord = (db: Db, orgId: string, month: string) => (db.cisMonths ?? []).find((c) => c.orgId === orgId && c.month === month);
+
+export function cisMonth(db: Db, rooferId: string, month: string): { rows: CisRow[]; totals: { gross: number; materials: number; total: number; deduction: number; net: number }; period: ReturnType<typeof cisPeriod>; record?: ReturnType<typeof cisRecord> } {
   const period = cisPeriod(month);
+  const record = cisRecord(db, rooferId, month);
   const rows: CisRow[] = [];
   for (const w of db.workers.filter((x) => x.rooferId === rooferId && x.kind === "subcontractor")) {
     const ts = db.timesheets.filter((t) => t.workerId === w.id && t.rooferId === rooferId && t.clockOut && t.date >= period.from && t.date <= period.to);
     const ms = ts.reduce((s, t) => s + Math.max(0, Date.parse(t.clockOut!) - Date.parse(t.clockIn)), 0);
-    if (!ms) continue;
+    const materials = r2(record?.materials.find((m) => m.workerId === w.id)?.amount ?? 0);
+    if (!ms && !materials) continue;
     const hours = r2(ms / 3_600_000);
     const gross = r2(ts.reduce((s, t) => s + (Math.max(0, Date.parse(t.clockOut!) - Date.parse(t.clockIn)) / 3_600_000 / 8) * (t.rate ?? w.dayRate), 0)); // each shift at the rate it was worked
     const status = w.cis?.status ?? "net30"; // no verification on file → higher rate
-    const deduction = cisDeduction(gross, status);
-    rows.push({ worker: w, hours, days: r2(hours / 8), gross, rate: CIS_RATE[status], deduction, net: r2(gross - deduction) });
+    const deduction = cisDeduction(gross, status); // labour only: never on materials (or VAT)
+    const total = r2(gross + materials);
+    rows.push({ worker: w, hours, days: r2(hours / 8), gross, materials, total, rate: CIS_RATE[status], deduction, net: r2(total - deduction), sentAt: record?.sent.find((x) => x.workerId === w.id)?.at, problems: cisProblems(w) });
   }
   rows.sort((a, b) => a.worker.name.localeCompare(b.worker.name));
-  const totals = rows.reduce((s, r) => ({ gross: r2(s.gross + r.gross), deduction: r2(s.deduction + r.deduction), net: r2(s.net + r.net) }), { gross: 0, deduction: 0, net: 0 });
-  return { rows, totals, period };
+  const totals = rows.reduce((s, r) => ({ gross: r2(s.gross + r.gross), materials: r2(s.materials + r.materials), total: r2(s.total + r.total), deduction: r2(s.deduction + r.deduction), net: r2(s.net + r.net) }), { gross: 0, materials: 0, total: 0, deduction: 0, net: 0 });
+  return { rows, totals, period, record };
+}
+
+/** The steps for the month's CIS300 return, ticked off from what the app knows. */
+export function cisChecklist(db: Db, org: Org, month: string, now: number) {
+  const { rows, record, period } = cisMonth(db, org.id, month);
+  const ended = ymd(now) > period.to;
+  return [
+    { key: "ended", done: ended, text: ended ? `Tax month ended on ${dateOnly(period.to)}` : `Tax month still running until ${dateOnly(period.to)}: figures can still change` },
+    { key: "records", done: rows.every((r) => !r.problems.length), text: rows.some((r) => r.problems.length) ? `${rows.filter((r) => r.problems.length).length} subcontractor${rows.filter((r) => r.problems.length).length === 1 ? "" : "s"} missing a UTR or HMRC verification` : "Every subcontractor has a UTR and HMRC verification" },
+    { key: "ref", done: !!org.cisRef, text: org.cisRef ? `Employer reference ${org.cisRef} on the statements` : "Add your employer (PAYE) reference for the statements" },
+    { key: "materials", done: true, text: "Materials subcontractors supplied are entered (no CIS on these)" },
+    { key: "statements", done: rows.length > 0 && rows.every((r) => r.sentAt), text: rows.length ? `Statements sent to ${rows.filter((r) => r.sentAt).length} of ${rows.length} subcontractors (due by ${dateOnly(period.due)})` : "No statements needed: no subcontractors paid this month" },
+    { key: "filed", done: !!record?.filedAt, text: record?.filedAt ? `CIS300 return filed on ${dateOnly(record.filedAt.slice(0, 10))}` : `File the CIS300 return with HMRC by ${dateOnly(period.due)} (HMRC online or your payroll software)` },
+    { key: "paid", done: !!record?.paidAt || (!!record?.filedAt && !rows.some((r) => r.deduction)), text: record?.paidAt ? `Deductions paid to HMRC on ${dateOnly(record.paidAt.slice(0, 10))}` : `Pay the deductions to HMRC by the 22nd (by bank transfer)` },
+  ];
 }
 
 // ---------------- CSV exports ----------------
@@ -301,9 +332,9 @@ export function cisCsv(db: Db, rooferId: string, month: string): string {
   const { rows, totals, period } = cisMonth(db, rooferId, month);
   return csv([
     ["Tax month", `${period.from} to ${period.to}`, "Return due", period.due],
-    ["Subcontractor", "UTR", "CIS status", "Hours", "Gross labour", "Materials (excluded)", "Deduction rate", "CIS deducted", "Net paid"],
-    ...rows.map((r) => [r.worker.name, r.worker.cis?.utr ?? "", r.worker.cis?.status ?? "unverified", r.hours, r.gross, 0, `${r.rate * 100}%`, r.deduction, r.net]),
-    ["Total", "", "", "", totals.gross, 0, "", totals.deduction, totals.net],
+    ["Subcontractor", "UTR", "Verification number", "CIS status", "Hours", "Labour", "Materials (no CIS)", "Total paid before CIS", "Deduction rate", "CIS deducted", "Net paid"],
+    ...rows.map((r) => [r.worker.name, r.worker.cis?.utr ?? "", r.worker.cis?.verification ?? "", r.worker.cis?.status ?? "unverified", r.hours, r.gross, r.materials, r.total, `${r.rate * 100}%`, r.deduction, r.net]),
+    ["Total", "", "", "", "", totals.gross, totals.materials, totals.total, "", totals.deduction, totals.net],
   ]);
 }
 const sortedInvoices = (db: Db, rooferId: string) => db.invoices.filter((i) => i.rooferId === rooferId).sort((a, b) => a.issuedAt.localeCompare(b.issuedAt));
