@@ -1,5 +1,6 @@
 import type { HouseSpec } from "./roof3d";
 import type { TakeoffInput } from "./biz/takeoff";
+import type { ScaffoldInput } from "./biz/scaffold";
 // The whole network is one document (`Db`): roofing companies, suppliers, their people, the supplier's catalogue,
 // an append-only stock ledger, orders between them, restock purchase orders and notifications.
 // On-hand stock is never stored: it is the sum of the ledger per (supplier, sku).
@@ -204,6 +205,14 @@ export type Signoff = {
   unsigned?: string; // why there's no signature, e.g. "Nobody on site — left at the side of the house"
 };
 
+export type ActionPlanRecord = {
+  approvedAt: string;
+  approvedBy: string;
+  fingerprint: string; // what was approved: a change to the measurements afterwards needs approving again
+  sent: { workerId: string; at: string }[]; // who it went to (WhatsApp + their own account)
+  read: { workerId: string; at: string }[]; // who tapped "I've read it"
+};
+
 export type Notification = {
   id: string;
   at: string;
@@ -314,6 +323,8 @@ export type Job = {
   materials?: { sku: string; qty: number }[]; // planned materials for the whole job (default: worked out from the job type and size)
   materialsBy?: { name: string; at: string }; // who last set the materials list by hand
   takeoff?: TakeoffInput & { at: string; by: string }; // the roof measurements the materials list was worked out from (lib/biz/takeoff.ts)
+  scaffoldPlan?: ScaffoldInput & { at: string; by: string }; // the scaffold take-off (lib/biz/scaffold.ts)
+  plan?: ActionPlanRecord; // the action plan: approved by the owner and sent to the crew (lib/biz/actionplan.ts)
   requestId?: string; // the homeowner's request this job came from (their material choices live there)
   // Emergency call-out from a homeowner: crew arrived → made safe (what was done, more work needed?) → homeowner confirms
   callout?: {

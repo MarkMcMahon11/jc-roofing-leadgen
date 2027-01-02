@@ -3,6 +3,7 @@ import type { Db, Job } from "../types";
 import { queueMessage } from "./common";
 import { workDays } from "./weatherwatch";
 import { dateOnly } from "../format";
+import { planFor, planState, sendPlan } from "./actionplan";
 
 /** workerId → dates they're booked, with the jobs. */
 export function bookings(db: Db, rooferId: string, exceptJobId?: string) {
@@ -47,7 +48,8 @@ export function assignCrew(db: Db, job: Job, crewIds: string[], now: string, com
     const account = db.users.find((u) => u.orgId === job.rooferId && u.workerId === workerId);
     if (account) db.notifications.unshift({ id: `asg_${job.id}_${workerId}_${Date.parse(now)}`, at: now, orgId: job.rooferId, userId: account.id, text, href: `/r/jobs/${job.id}`, level: "action", readBy: [] });
   };
-  for (const w of added) tell(w, `You're on ${job.ref} ${job.title} at ${job.address}, starting ${when}. Crew: ${names.join(", ")}. Check the RAMS in the app before you start. – ${companyName}`, "crew assigned");
+  for (const w of added) tell(w, `You're on ${job.ref} ${job.title} at ${job.address}, starting ${when}. Crew: ${names.join(", ")}. Check the RAMS and the action plan in the app before you start. – ${companyName}`, "crew assigned");
+  if (added.length && planState(job) === "approved") sendPlan(db, job, added, planFor(db, job), companyName, now); // new crew get the approved plan too
   for (const w of removed) tell(w, `Change of plan: you're no longer on ${job.ref} ${job.title} (${job.address}). – ${companyName}`, "crew removed");
   return { added, removed };
 }

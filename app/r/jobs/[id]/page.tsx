@@ -27,6 +27,10 @@ import { CalloutPanel } from "@/components/biz/CalloutPanel";
 import { RestockPanel } from "@/components/biz/RestockPanel";
 import { SiteMaterialsTable } from "@/components/biz/SiteMaterials";
 import { clock } from "@/lib/format";
+import { ScaffoldCalc } from "@/components/biz/ScaffoldCalc";
+import { defaultScaffold } from "@/lib/biz/scaffold";
+import { planState } from "@/lib/biz/actionplan";
+import { approveActionPlan } from "@/lib/biz/actionplan-actions";
 
 
 const ROOF_JOBS = new Set(["reslate", "retile", "insurance"]); // jobs that cover a whole roof: the roof take-off applies
@@ -80,6 +84,30 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
         <Link href={`/r/orders/new?job=${job.id}`} className={btnGhost}>Order materials</Link>
         {mgr && job.status !== "complete" && job.status !== "cancelled" && <ActButton action={setJobStatus.bind(null, job.id, "cancelled")} className={btnGhost} confirm="Cancel this job?">Cancel job</ActButton>}
       </div>
+
+      {job.status !== "cancelled" && (() => {
+        const state = planState(job);
+        const open = job.status !== "complete";
+        const p = job.plan;
+        const readers = new Set(p?.read.map((r) => r.workerId));
+        const { at: sAt, by: sBy, ...savedSc } = job.scaffoldPlan ?? ({} as NonNullable<typeof job.scaffoldPlan>);
+        const initialSc = job.scaffoldPlan ? savedSc : defaultScaffold(job.takeoff ?? (fromReq?.house ? takeoffFromHouse(fromReq.house) : undefined), fromReq?.house?.storeys ?? 2);
+        if (state === "none" && !mgr) return null;
+        return (
+          <Card title="📋 Action plan" action={state !== "none" ? <Link href={`/r/jobs/${job.id}/plan`} className="inline-flex min-h-10 items-center text-sm font-semibold text-brand">Open the plan →</Link> : undefined}>
+            <p className="mb-3 text-sm">
+              {state === "none" && "Work out the scaffold here and the roof materials below, then approve the plan: it goes straight to the crew and the customer."}
+              {state === "draft" && <>Ready to check. {user.role === "owner" ? "Approving it sends it straight to" : "Once the owner approves it, it goes to"} the crew{job.crewIds.length ? ` (${job.crewIds.map((w) => workerName(db, w).split(" ")[0]).join(", ")})` : ""} and the customer.</>}
+              {state === "approved" && p && <><Badge tone="green">Approved and sent</Badge> {dateOnly(p.approvedAt.slice(0, 10))}, by {userName(db, p.approvedBy)}. Read by {p.read.length} of {job.crewIds.length} crew{job.crewIds.length ? `: ${job.crewIds.map((w) => `${workerName(db, w).split(" ")[0]} ${readers.has(w) ? "✓" : "…"}`).join(", ")}` : ""}.</>}
+              {state === "changed" && <><Badge tone="amber">Changed since it was sent</Badge> The measurements changed after the plan was approved. {user.role === "owner" ? "Approve it again to send the update." : "The owner needs to approve it again to send the update."}</>}
+            </p>
+            {open && user.role === "owner" && (state === "draft" || state === "changed") && (
+              <div className="mb-3"><ActButton action={approveActionPlan.bind(null, job.id)} confirm={`Send the action plan to ${job.crewIds.length ? `${job.crewIds.length} crew` : "the crew when they're put on the job"} and the customer now?`}>✓ Approve and send to the crew and customer</ActButton></div>
+            )}
+            {mgr && open && <ScaffoldCalc key={sAt ?? "new"} jobId={job.id} initial={initialSc} saved={job.scaffoldPlan ? `${userName(db, sBy)}, ${dateOnly(sAt.slice(0, 10))}` : undefined} from={!job.scaffoldPlan && (job.takeoff || fromReq?.house) ? (job.takeoff ? "the roof measurements" : "the customer's 3D home") : undefined} />}
+          </Card>
+        );
+      })()}
 
       {job.signoff && (
         <Card title="Customer sign-off">

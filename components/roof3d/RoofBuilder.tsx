@@ -170,7 +170,12 @@ function Setup({ spec, setSpec, photo, roofLabel, brand, roofM2, measured, solar
   );
 }
 
-function Viewer({ spec, brand, roofNote, news, panels, kw, onChange }: { spec: HouseSpec; brand: string; roofNote: string; news: { text: string; bad?: boolean } | null; panels?: number; kw?: number; onChange: () => void }) {
+/** Just the 3D timelapse of a home that's already known (the job's action plan), with no editing. */
+export function RoofPlayer({ spec, brand }: { spec: HouseSpec; brand: string }) {
+  return <Viewer spec={spec} brand={brand} roofNote="" news={null} />;
+}
+
+function Viewer({ spec, brand, roofNote, news, panels, kw, onChange }: { spec: HouseSpec; brand: string; roofNote: string; news: { text: string; bad?: boolean } | null; panels?: number; kw?: number; onChange?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<RoofScene | null>(null);
   const [stages, setStages] = useState<Stage[]>([]);
@@ -249,7 +254,7 @@ function Viewer({ spec, brand, roofNote, news, panels, kw, onChange }: { spec: H
           {state === "ready" && canRecord && video.state === "idle" && <button type="button" onClick={record} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-edge bg-card px-3.5 text-sm font-semibold"><Video size={16} aria-hidden />Make a video</button>}
           {video.state === "recording" && <span role="status" className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold text-mute"><span className="live-dot" aria-hidden />Recording… {Math.max(0, Math.ceil(total - now.t))}s</span>}
           {video.state === "done" && <button type="button" onClick={share} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-edge bg-card px-3.5 text-sm font-semibold">{typeof navigator !== "undefined" && "share" in navigator ? <Share2 size={16} aria-hidden /> : <Download size={16} aria-hidden />}Save or share the video</button>}
-          {video.state !== "recording" && <button type="button" onClick={onChange} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand underline">Change my home</button>}
+          {video.state !== "recording" && onChange && <button type="button" onClick={onChange} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand underline">Change my home</button>}
         </div>
       )}
       {stages.length > 0 && (

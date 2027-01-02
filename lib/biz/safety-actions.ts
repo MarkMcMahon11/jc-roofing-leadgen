@@ -1,7 +1,8 @@
 "use server";
 import { z } from "zod";
 import { act, fail, no, type Result } from "../act";
-import { canManage } from "./common";
+import { canManage, companyName } from "./common";
+import { tellScaffoldUp } from "./actionplan";
 import { ymd } from "../format";
 import type { Db, Job, Org, User } from "../types";
 
@@ -67,7 +68,7 @@ export async function saveScaffold(jobId: string, input: z.input<typeof Scaffold
   if (!Id.safeParse(jobId).success) return fail("Invalid request.");
   const p = input === null ? null : Scaffold.safeParse(input);
   if (p && !p.success) return fail(p.error.issues[0]?.message ?? "Check the scaffold details.");
-  return act((db, { user, org }) => {
+  return act((db, { user, org }, now) => {
     mustManage(user);
     const job = jobFor(db, org, jobId);
     if (!p) {
@@ -76,7 +77,10 @@ export async function saveScaffold(jobId: string, input: z.input<typeof Scaffold
     }
     const v = p.data!;
     if (v.struckAt && v.struckAt < v.erectedAt) no("Struck date is before it went up.");
+    const wasUp = !!job.scaffold && job.scaffold.erectedAt <= ymd(Date.parse(now));
     job.scaffold = { ...job.scaffold, company: v.company, erectedAt: v.erectedAt, lastInspection: v.lastInspection || undefined, struckAt: v.struckAt || undefined };
+    // The scaffold's up (today or earlier) and wasn't before: the crew are told the job's ready to start.
+    if (!wasUp && !v.struckAt && v.erectedAt <= ymd(Date.parse(now)) && (job.status === "booked" || job.status === "in_progress")) tellScaffoldUp(db, job, companyName(org), now);
   });
 }
 
