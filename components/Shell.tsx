@@ -33,7 +33,7 @@ const ROOFER_NAV: Group[] = [
   { label: "Materials", items: [{ href: "/r/find", label: "Find materials" }, { href: "/r/orders", label: "Orders" }, { href: "/r/deliveries", label: "Deliveries" }, { href: "/r/hire", label: "Hire", roles: ["owner"] }] },
   { label: "Money", items: [{ href: "/r/money", label: "Money", roles: ["owner"] }, { href: "/r/statements", label: "Supplier statements", roles: ["owner"] }, { href: "/r/profit", label: "Profit", roles: ["owner"] }, { href: "/r/spend", label: "Spend", roles: ["owner"] }, { href: "/r/costs", label: "Running costs", roles: ["owner"] }, { href: "/r/money/watch", label: "🛡️ Money watch", roles: ["owner"] }] }, // money is the owner's only
   { label: "Customers", items: [{ href: "/r/customers", label: "Customers", roles: OO }, { href: "/r/outbox", label: "Sent automatically", roles: ["owner"] } /* message bodies carry invoice amounts */] },
-  { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }] },
+  { label: "Safety", items: [{ href: "/r/safety", label: "Safety" }, { href: "/r/insurance", label: "Insurance", roles: ["owner"] }] },
   { label: "Weather", items: [{ href: "/r/weather", label: "Weather map" }] },
   { label: "Messages", items: [{ href: "/r/inbox", label: "Messages", roles: OO }, { href: "/r/feed", label: "Network feed", roles: OO }] },
   { label: "Records", items: [{ href: "/r/records", label: "Records" }, { href: "/r/activity", label: "Activity", roles: OO }] },
@@ -51,7 +51,7 @@ const SUPPLIER_NAV: Group[] = [
   { label: "Ask Foreman", items: [{ href: "/s/foreman", label: "Ask Foreman" }] },
 ];
 const ADMIN_NAV: Group[] = [
-  { label: "Network", items: [{ href: "/admin", label: "Network" }, { href: "/admin/join", label: "Asking to join" }, { href: "/admin/feed", label: "Network feed" }] },
+  { label: "Network", items: [{ href: "/admin", label: "Network" }, { href: "/admin/join", label: "Asking to join" }, { href: "/admin/protections", label: "🛡️ Protections" }, { href: "/admin/feed", label: "Network feed" }] },
   { label: "All activity", items: [{ href: "/admin/activity", label: "All activity" }] },
   { label: "All orders", items: [{ href: "/admin/orders", label: "All orders" }] },
   { label: "Records", items: [{ href: "/admin/records", label: "All records" }] },

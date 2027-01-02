@@ -4,7 +4,7 @@
 import type { Role } from "./types";
 
 export const APP_NAME = "D&G Roof Network OS";
-export const LEGAL_VERSION = "2026-10-11";
+export const LEGAL_VERSION = "2027-01-02"; // + the network only connects people; roofers must be insured
 /** Where this device remembers its acceptance: { version, at, consents }. */
 export const LEGAL_STORAGE_KEY = "rooflink-legal-accepted";
 /** Fired on window when someone accepts, so other pop-ups (the to-do list) can follow. */
@@ -69,10 +69,17 @@ export const RIGHTS = [
 ];
 
 export const TERMS = [
+  "D&G Roof Network is a platform that connects homeowners, roofing companies and builders' merchants. It doesn't do roofing work, sell materials or give advice on either.",
+  "Each roofing company does its own work under its own contract with the homeowner, sets its own prices and is responsible for its workmanship, guarantees and safety on site.",
+  "Each supplier sells its own goods at its own prices and is responsible for what it delivers. Questions about an order or a statement are between the supplier and the roofing company.",
+  "Payments go directly between the people involved, by bank transfer. D&G Roof Network never holds anyone's money.",
+  "Every roofing company must keep public liability insurance in date. We check the certificate before homeowners are matched with a company and stop matching when it ends, but we don't guarantee any company's work.",
+  "Quotes, materials lists and 3D roofs in the app are estimates to help, not a survey. The roofing company confirms the price and the work with the homeowner.",
   "Use D&G Roof Network only for your company's work and keep your sign-in to yourself.",
   "Enter information that is accurate; your company is responsible for what its people enter.",
   "Don't try to access another company's data or disrupt the service.",
   "The service is provided as described; we fix problems as quickly as we can but can't guarantee it is never interrupted.",
+  "Nothing in these terms limits liability that can't be limited by law, or your rights as a consumer.",
   "We may update these terms; when we do, you'll be asked to agree again.",
 ];
 

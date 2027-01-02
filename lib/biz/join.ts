@@ -7,9 +7,10 @@ import type { Db, JoinRequest, Org, User } from "../types";
 import { queueMessage } from "./common";
 import { defaultQuotePage } from "../quotepage";
 import { normalizePhone, ukDisplay } from "../phone-login";
+import { COVER_OPTIONS, expiryProblem } from "./protections";
 
 const DAY = 86_400_000;
-export const JOIN_CONSENT_VERSION = "2026-12-30";
+export const JOIN_CONSENT_VERSION = "2027-01-02"; // + public liability insurance
 export const JOIN_KEEP_DAYS = 90; // a request is deleted this long after it was approved or declined (the company record stays)
 export const MAX_PER_CONNECTION_PER_DAY = 3;
 export const MAX_PER_HOUR = 30;
@@ -45,6 +46,9 @@ export const JoinForm = z.object({
   color: z.enum(COLOUR_KEYS).default(COLOUR_KEYS[0]),
   suppliers: z.array(z.string().max(40)).max(10).default([]),
   note: z.string().trim().max(500, "Keep it under 500 characters.").default(""),
+  insurer: z.string().trim().min(2, "Enter your public liability insurer's name.").max(60, "Keep the insurer's name under 60 characters."),
+  cover: z.coerce.number().refine((n) => (COVER_OPTIONS as readonly number[]).includes(n), "Pick how much public liability cover you have."),
+  expires: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the date your policy ends."),
 });
 export type JoinInput = z.infer<typeof JoinForm>;
 
@@ -73,6 +77,8 @@ function tell(db: Db, r: JoinRequest, body: string, reason: string, subject: str
  */
 export function askToJoin(db: Db, v: JoinInput, ipHash: string, now: number): JoinRequest | { error: string; field?: string } {
   const at = new Date(now).toISOString();
+  const lapsed = expiryProblem(v.expires, now);
+  if (lapsed) return { error: lapsed, field: "expires" };
   if (db.users.some((u) => u.phone === v.phone)) return { error: "This mobile already signs in to D&G Roof Network. Sign in with it instead, or use another mobile.", field: "phone" };
   if (db.joinRequests.some((r) => r.status === "new" && r.phone === v.phone)) return { error: "There's already a request with this mobile. We'll text you once it's been checked.", field: "phone" };
   const same = db.orgs.find((o) => o.kind !== "platform" && sameCompany(o.name, v.company));
@@ -85,6 +91,7 @@ export function askToJoin(db: Db, v: JoinInput, ipHash: string, now: number): Jo
     company: v.company, town: v.town, areas: v.areas, owner: v.owner, phone: v.phone, email: v.email, color: v.color,
     suppliers: [...new Set(v.suppliers.filter((s) => sups.has(s)))],
     ...(v.note ? { note: v.note } : {}), consentVersion: JOIN_CONSENT_VERSION, ipHash,
+    insurance: { insurer: v.insurer, cover: v.cover, expires: v.expires },
   };
   db.joinRequests.unshift(r);
   note(db, platformId(db), `🏠 ${r.company} (${r.town}) is asking to join the network.`, "/admin/join", at, ["platform"], "action");
@@ -118,11 +125,14 @@ export const shortCompany = (company: string) => (company.replace(/\s+(ltd\.?|li
  * its colours, the suppliers it has an account with and a quote page that's off until they check the prices.
  * Mutates db. Returns the new company.
  */
-export function approveJoin(db: Db, id: string, by: User, now: number): Org | { error: string } {
+export function approveJoin(db: Db, id: string, by: User, now: number, seenCertificate = false): Org | { error: string } {
   const at = new Date(now).toISOString();
   const r = db.joinRequests.find((x) => x.id === id);
   if (!r) return { error: "That request has gone. It may have been deleted." };
   if (r.status !== "new") return { error: `That request was already ${r.status}.` };
+  if (!r.insurance) return { error: "This request has no public liability insurance. Ask them for it, then decline and have them apply again." };
+  if (!seenCertificate) return { error: "Tick that you've seen their public liability certificate before approving." };
+  if (r.insurance.expires < new Date(now).toISOString().slice(0, 10)) return { error: "Their insurance has ended since they applied. Ask them for the new certificate." };
   if (db.users.some((u) => u.phone === r.phone)) return { error: "That mobile now signs in to another company, so this owner can't be set up with it. Decline the request and ask them to apply with their own mobile." };
   if (db.orgs.some((o) => o.kind !== "platform" && sameCompany(o.name, r.company))) return { error: `A company called ${r.company} is already on the network.` };
   const sups = new Set(db.orgs.filter((o) => o.kind === "supplier").map((o) => o.id));
@@ -131,6 +141,7 @@ export function approveJoin(db: Db, id: string, by: User, now: number): Org | { 
     id: newOrgId(db, r.company), kind: "roofer", name: r.company, short: shortCompany(r.company), town: r.town, phone: ukDisplay(r.phone),
     color: r.color, code: newOrgCode(db, r.company), trusted, ...(trusted[0] ? { preferred: trusted[0] } : {}),
     quotePage: { ...defaultQuotePage(false), areas: [...r.areas] }, joinedAt: at,
+    liability: { ...r.insurance, updatedAt: r.at, checkedAt: at, checkedBy: by.id },
   };
   db.orgs.push(org);
   const uidBase = `${org.id}-owner`;

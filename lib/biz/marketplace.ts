@@ -1,6 +1,7 @@
 // "Find a verified roofer": homeowners ask for a roofer; the request goes to the nearest verified roofers with a free crew.
 // Verified = proven by real work on the D&G Roof Network (finished jobs, guarantees, safety records), not by paying to be listed.
 import type { Db, Job, JobType, Org, ServiceRequest } from "../types";
+import { insured } from "./protections";
 import { bookings } from "./assign";
 import { milesBetween } from "../geo";
 
@@ -59,7 +60,7 @@ const dayLabel = (d: string, now: number) => {
   return t.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 };
 
-/** Verified roofers for a town, best first: emergencies by soonest crew then distance; quotes by distance, soonest and track record. */
+/** Verified roofers for a town (3+ finished jobs, a crew of two, checked insurance), best first: emergencies by soonest crew then distance; quotes by distance, soonest and track record. */
 export function matchRoofers(db: Db, town: string, kind: ServiceRequest["kind"], now: number, limit = 5): RooferMatch[] {
   const out: RooferMatch[] = [];
   const doneBy = new Map<string, Db["jobs"]>(); // group finished jobs by roofer in one pass
@@ -67,6 +68,7 @@ export function matchRoofers(db: Db, town: string, kind: ServiceRequest["kind"],
   for (const r of db.orgs.filter((o) => o.kind === "roofer")) {
     const done = doneBy.get(r.id) ?? [];
     if (done.length < MIN_DONE) continue;
+    if (!insured(r, now)) continue; // public liability checked by the system owner and still in date
     if (db.workers.filter((w) => w.rooferId === r.id && w.active).length < 2) continue; // needs a crew of at least two
     const miles = milesBetween(town, r.town);
     if (miles == null || miles > 45) continue; // unknown town or too far to serve

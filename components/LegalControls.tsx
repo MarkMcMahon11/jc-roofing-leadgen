@@ -2,7 +2,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { downloadMyData, requestDeletion } from "@/lib/biz/legal-actions";
-import { CONSENTS, consentLabel, LEGAL_EVENT, LEGAL_VERSION, OPERATOR, readSaved, type Saved } from "@/lib/legal";
+import { CONSENTS, consentLabel, LEGAL_EVENT, LEGAL_VERSION, readSaved, type Saved } from "@/lib/legal";
 import { saveAcceptance, type LegalWho } from "./LegalGate";
 import { btnDanger, btnGhost, btnPrimary } from "./ui";
 
@@ -65,7 +65,7 @@ export function ConsentChoices({ who }: { who: LegalWho }) {
 }
 
 /** Section 6: download my data / ask to delete it. */
-export function YourData({ who }: { who: LegalWho }) {
+export function YourData({ who, email }: { who: LegalWho; email: string }) {
   const saved = useSaved();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState("");
@@ -103,7 +103,7 @@ export function YourData({ who }: { who: LegalWho }) {
           <button type="button" className={`${btnDanger} mt-2`} disabled={pending} onClick={del}>Ask to delete my data</button>
         </div>
       ) : (
-        <p className="text-sm">To ask us to delete your data, email <b>{OPERATOR.email}</b> with your name and the company you work for or bought from.</p>
+        <p className="text-sm">To ask us to delete your data, email <b>{email}</b> with your name and the company you work for or bought from.</p>
       )}
       {msg && <p role="status" className="text-sm">{msg}</p>}
     </div>

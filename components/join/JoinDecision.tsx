@@ -8,6 +8,7 @@ import { btnDanger, btnGhost, btnPrimary } from "../ui";
 export function JoinDecision({ id, company }: { id: string; company: string }) {
   const [mode, setMode] = useState<"" | "decline">("");
   const [reason, setReason] = useState("");
+  const [seen, setSeen] = useState(false);
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -28,8 +29,12 @@ export function JoinDecision({ id, company }: { id: string; company: string }) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={pending} className={btnPrimary} onClick={() => run(() => approveRequest(id))}>{pending ? "Saving…" : "Approve: put them on the network"}</button>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex min-h-11 w-full items-start gap-3 rounded-xl border border-edge p-3 text-sm">
+            <input type="checkbox" className="mt-0.5 size-5 accent-[color:var(--color-brand)]" checked={seen} onChange={(e) => { setSeen(e.target.checked); setErr(""); }} />
+            <span>I&apos;ve seen {company}&apos;s public liability certificate, and the insurer, cover and end date match what they entered.</span>
+          </label>
+          <button type="button" disabled={pending} className={btnPrimary} onClick={() => run(() => approveRequest(id, seen))}>{pending ? "Saving…" : "Approve: put them on the network"}</button>
           <button type="button" disabled={pending} className={btnGhost} onClick={() => setMode("decline")}>Decline…</button>
         </div>
       )}

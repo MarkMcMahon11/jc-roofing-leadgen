@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/auth";
-import { clock } from "@/lib/format";
+import { clock, dateOnly } from "@/lib/format";
 import { ukDisplay } from "@/lib/phone-login";
 import { BRAND_COLOURS } from "@/lib/biz/join-labels";
 import { JOIN_KEEP_DAYS } from "@/lib/biz/join";
@@ -24,7 +24,7 @@ export default async function JoinRequests() {
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold">Companies asking to join</h1>
-      <p className="mb-5 max-w-3xl text-sm text-mute">Roofing companies sign up at <Link href="/start" className="font-semibold text-brand underline">/start</Link>. Check each one is a real roofing company before approving: once approved it can sign in, order from suppliers and, when it switches its quote page on, take customers&apos; enquiries. It shows in &ldquo;Find a verified roofer&rdquo; once it has finished 3 jobs and has a crew of two. They&apos;re texted either way.</p>
+      <p className="mb-5 max-w-3xl text-sm text-mute">Roofing companies sign up at <Link href="/start" className="font-semibold text-brand underline">/start</Link>. Check each one is a real roofing company before approving: once approved it can sign in, order from suppliers and, when it switches its quote page on, take customers&apos; enquiries. Check their public liability certificate too: homeowners are only matched with companies whose insurance you&apos;ve checked and that has finished 3 jobs with a crew of two. They&apos;re texted either way.</p>
       {!waiting.length && <p className="surface mb-5 p-5 text-sm">No companies waiting. New requests show here and in your notifications.</p>}
       <div className="grid gap-4">
         {waiting.map((r) => (
@@ -37,6 +37,7 @@ export default async function JoinRequests() {
               <div><dt className="inline font-semibold">Email: </dt><dd className="inline break-all"><a href={`mailto:${r.email}`} className="underline">{r.email}</a></dd></div>
               <div><dt className="inline font-semibold">Colour: </dt><dd className="inline">{BRAND_COLOURS[r.color] ?? r.color}</dd></div>
               <div className="sm:col-span-2"><dt className="inline font-semibold">Account with: </dt><dd className="inline">{r.suppliers.length ? r.suppliers.map(supName).join(", ") : "no supplier on the network yet"}</dd></div>
+              <div className="sm:col-span-2"><dt className="inline font-semibold">Public liability: </dt><dd className="inline">{r.insurance ? <>{r.insurance.insurer}, £{r.insurance.cover}m cover, ends {dateOnly(r.insurance.expires)}. <span className="text-mute">Ask them to email or text a photo of the certificate.</span></> : <span className="font-semibold text-bad">Not given (asked before insurance was required)</span>}</dd></div>
               {r.note && <div className="sm:col-span-2"><dt className="font-semibold">They wrote:</dt><dd className="whitespace-pre-line">{r.note}</dd></div>}
             </dl>
             <p className="mt-2 text-xs text-mute">Asked {when(r.at, now)}</p>

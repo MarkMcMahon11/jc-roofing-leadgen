@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { requestToJoin } from "@/lib/biz/join-actions";
 import { openCompany } from "@/lib/actions";
 import { BRAND_COLOURS } from "@/lib/biz/join-labels";
+import { COVER_OPTIONS } from "@/lib/biz/protections";
 
 type Supplier = { id: string; name: string; town: string };
 const box = "min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3.5 text-base text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
@@ -12,7 +13,7 @@ const lab = "mb-1 block text-sm font-semibold";
 const hintCls = "mt-1 text-xs text-mute";
 
 export function JoinForm({ suppliers, demo }: { suppliers: Supplier[]; demo: boolean }) {
-  const [v, setV] = useState({ company: "", town: "", areas: "DG", owner: "", phone: "", email: "", color: Object.keys(BRAND_COLOURS)[0], note: "" });
+  const [v, setV] = useState({ company: "", town: "", areas: "DG", owner: "", phone: "", email: "", color: Object.keys(BRAND_COLOURS)[0], note: "", insurer: "", cover: "", expires: "" });
   const [sups, setSups] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
   const [trap, setTrap] = useState("");
@@ -104,6 +105,28 @@ export function JoinForm({ suppliers, demo }: { suppliers: Supplier[]; demo: boo
         </fieldset>
       )}
 
+      <fieldset className="mt-7">
+        <legend className="text-lg font-bold">Public liability insurance</legend>
+        <p className={hintCls}>Every roofer on the network is insured. We&apos;ll ask you for a photo of the certificate before you go live.</p>
+        <div className="mt-4">
+          <label htmlFor="j-insurer" className={lab}>Insurer</label>
+          <input id="j-insurer" className={`${box} ${bad("insurer") ? "border-bad ring-2 ring-bad/30" : ""}`} value={v.insurer} onChange={(e) => set("insurer", e.target.value)} aria-invalid={bad("insurer") || undefined} />
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="j-cover" className={lab}>Cover</label>
+            <select id="j-cover" className={`${box} ${bad("cover") ? "border-bad ring-2 ring-bad/30" : ""}`} value={v.cover} onChange={(e) => set("cover", e.target.value)} aria-invalid={bad("cover") || undefined}>
+              <option value="">Pick…</option>
+              {COVER_OPTIONS.map((c) => <option key={c} value={c}>£{c} million</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="j-expires" className={lab}>Policy ends</label>
+            <input id="j-expires" type="date" className={`${box} ${bad("expires") ? "border-bad ring-2 ring-bad/30" : ""}`} value={v.expires} onChange={(e) => set("expires", e.target.value)} aria-invalid={bad("expires") || undefined} />
+          </div>
+        </div>
+      </fieldset>
+
       <h3 className="mt-7 text-lg font-bold">You</h3>
       {field("owner", "Your name", { auto: "name" })}
       {field("phone", "Your mobile", { type: "tel", mode: "tel", auto: "tel", hint: "You'll sign in with a code we text to it. It isn't shown to anyone." })}
@@ -115,7 +138,7 @@ export function JoinForm({ suppliers, demo }: { suppliers: Supplier[]; demo: boo
 
       <label className={`mt-5 flex items-start gap-3 rounded-xl border p-3 ${bad("consent") ? "border-bad" : "border-edge"}`}>
         <input id="j-consent" type="checkbox" className="mt-1 size-5 accent-[color:var(--color-brand)]" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErr(null); }} />
-        <span className="text-sm">I run this company, or have the owner&apos;s permission. D&amp;G Roof Network may keep these details to check the company and set up its account. <a href="/legal" className="font-semibold underline">Privacy notice</a></span>
+        <span className="text-sm">I run this company, or have the owner&apos;s permission. The insurance details are true. D&amp;G Roof Network may keep these details to check the company and set up its account. <a href="/legal" className="font-semibold underline">Privacy notice</a></span>
       </label>
       <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden"><label>Website <input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label></div>
 

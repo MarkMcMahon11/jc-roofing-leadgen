@@ -21,6 +21,20 @@ export type Org = {
   sage?: SageSettings; // supplier: codes for the Sage export (lib/biz/sage.ts)
   joinedAt?: string; // signed itself up at /start and was approved then: its home screen shows "Getting started" (lib/biz/join.ts)
   setupHidden?: boolean; // the owner hid "Getting started"
+  liability?: Liability; // roofer: public liability insurance; homeowners are only matched once the system owner has checked it (lib/biz/protections.ts)
+  protections?: Protections; // platform only: the checklist before real firms join (/admin/protections)
+};
+
+/** A roofing company's public liability insurance. `checkedAt` is set when the system owner has seen the certificate;
+ *  entering a renewal clears it, so the new certificate is checked too. */
+export type Liability = { insurer: string; cover: number /* £ million */; expires: string /* YYYY-MM-DD */; updatedAt: string; updatedBy?: string; checkedAt?: string; checkedBy?: string };
+/** One of the network business's own policies (professional indemnity, cyber). */
+export type OwnInsurance = { insurer: string; expires: string; at: string };
+export type Protections = {
+  company?: { name: string; number: string; tradingAs: string; ico: string; email: string; address: string; at: string };
+  insurance?: { pi?: OwnInsurance; cyber?: OwnInsurance };
+  solicitorCheckedAt?: string; // the system owner ticked that a solicitor has read the current terms
+  solicitorVersion?: string; // … of this terms version
 };
 
 /** A roofing company asking to join from /start. The system owner checks it, then approves or declines (lib/biz/join.ts). */
@@ -29,6 +43,7 @@ export type JoinRequest = {
   company: string; town: string; areas: string[]; owner: string; phone: string; email: string; color: string;
   suppliers: string[]; // suppliers on the network the company says it has an account with
   note?: string; consentVersion: string; ipHash: string;
+  insurance?: { insurer: string; cover: number; expires: string }; // public liability, as they entered it
   decidedAt?: string; decidedBy?: string; orgId?: string; reason?: string;
 };
 

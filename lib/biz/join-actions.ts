@@ -39,11 +39,11 @@ export async function requestToJoin(raw: unknown): Promise<JoinResult> {
 }
 
 /** System owner: put the company on the network. */
-export async function approveRequest(id: string): Promise<Result> {
-  if (typeof id !== "string") return fail("Invalid request.");
+export async function approveRequest(id: string, seenCertificate: boolean): Promise<Result> {
+  if (typeof id !== "string" || typeof seenCertificate !== "boolean") return fail("Invalid request.");
   return act((db, me, now) => {
     if (me.org.kind !== "platform") no("Only the system owner can do that.");
-    const org = approveJoin(db, id, me.user, Date.parse(now));
+    const org = approveJoin(db, id, me.user, Date.parse(now), seenCertificate);
     if ("error" in org) no(org.error);
     return id;
   });

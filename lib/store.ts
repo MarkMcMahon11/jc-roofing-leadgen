@@ -15,7 +15,7 @@ import { demoMode } from "./session";
 import { renamedFromJc } from "./rename-jc";
 import { currentDemo, type DemoId } from "./demo";
 import type { Db } from "./types";
-import { CAIRN_BLUE, seedDb } from "./seed";
+import { CAIRN_BLUE, sampleLiability, seedDb } from "./seed";
 import { defaultQuotePage } from "./quotepage";
 import { seedFleet } from "./biz/fleet";
 import { seedOutside } from "./biz/outside";
@@ -64,6 +64,9 @@ function withDefaults(saved: Db): Db {
   if (demoMode() && !d.staffNamed) { ensureStaff(d); d.staffNamed = true; }
   // Demo only: real companies show their own people (Healeys: Chris, Josh, Leroy, Rab), also in data saved before that
   if (demoMode()) { applyRealTeams(d); applyDemoPhones(d); applyDemoSignoffs(d); } // + sample signed records for the Records library
+  // Demo only: the sample roofing companies get sample public liability insurance (checked), so homeowners can still be
+  // matched with them now that matching needs checked insurance. Companies that joined through /start enter their own.
+  if (demoMode()) for (const o of d.orgs ?? []) if (o.kind === "roofer" && !o.liability && !o.joinedAt) o.liability = sampleLiability(Date.now());
   // Demo only: Cairn Campbell's logo (blue and white) and instant-quote page, switched on once
   const cairn = demoMode() ? d.orgs?.find((o) => o.id === "cairn") : undefined;
   if (cairn && !cairn.logo) cairn.logo = { src: "/brands/cairn-campbell.png", aspect: CAIRN_LOGO_ASPECT, plate: "light", scale: 1, updatedAt: "2026-12-18T09:00:00.000Z", by: "Cairn Campbell" };

@@ -8,7 +8,8 @@ const NOW = Date.parse("2026-12-30T10:00:00Z");
 const DAY = 86_400_000;
 const form = (o: Record<string, unknown> = {}) => JoinForm.parse({
   company: "Solway Slaters Ltd", town: "Annan", areas: "dg, CA", owner: "Ewan Bell", phone: "07700 900555",
-  email: "ewan@example.com", color: "#15803d", suppliers: ["healeys", "nope"], note: "Two crews, mostly slate.", ...o,
+  email: "ewan@example.com", color: "#15803d", suppliers: ["healeys", "nope"], note: "Two crews, mostly slate.",
+  insurer: "Sample Mutual", cover: "5", expires: "2027-09-30", ...o,
 }) as JoinInput;
 const mark = (db: Db) => db.users.find((u) => u.role === "platform") as User;
 const fresh = () => seedDb(NOW, { compact: true });
@@ -62,7 +63,7 @@ describe("the system owner decides", () => {
     const db = fresh();
     const r = askToJoin(db, form(), "ip", NOW);
     if ("error" in r) throw new Error(r.error);
-    const org = approveJoin(db, r.id, mark(db), NOW + 1000);
+    const org = approveJoin(db, r.id, mark(db), NOW + 1000, true);
     if ("error" in org) throw new Error(org.error);
     expect(org).toMatchObject({ id: "solway-slaters", kind: "roofer", name: "Solway Slaters Ltd", short: "Solway Slaters", town: "Annan", color: "#15803d", trusted: ["healeys"], preferred: "healeys" });
     expect(org.quotePage).toMatchObject({ on: false, areas: ["DG", "CA"] }); // off until they've checked the prices
@@ -71,7 +72,7 @@ describe("the system owner decides", () => {
     expect(r).toMatchObject({ status: "approved", orgId: org.id, decidedBy: "mark" });
     expect(db.notifications.some((n) => n.orgId === "healeys" && /Solway Slaters Ltd \(Annan\) has joined/.test(n.text))).toBe(true);
     expect(db.messages.find((m) => m.ref === r.id && m.reason === "join: approved" && m.channel === "sms")?.body).toMatch(/Sign in with this mobile/);
-    expect(approveJoin(db, r.id, mark(db), NOW)).toMatchObject({ error: expect.stringMatching(/already approved/) });
+    expect(approveJoin(db, r.id, mark(db), NOW, true)).toMatchObject({ error: expect.stringMatching(/already approved/) });
   });
   it("declining tells them, with the reason if there is one", () => {
     const db = fresh();
@@ -107,7 +108,7 @@ describe("names, references and first steps", () => {
     const db = fresh();
     const r = askToJoin(db, form(), "ip", NOW);
     if ("error" in r) throw new Error(r.error);
-    const org = approveJoin(db, r.id, mark(db), NOW);
+    const org = approveJoin(db, r.id, mark(db), NOW, true);
     if ("error" in org) throw new Error(org.error);
     expect(setupSteps(db, org).filter((s) => s.done)).toEqual([]);
     org.bank = { name: "Solway Slaters Ltd", sortCode: "80-22-60", account: "12345678" };

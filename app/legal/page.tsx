@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { optionalMe, ROLE_LABEL } from "@/lib/auth";
+import { getDb } from "@/lib/store";
+import { operatorOf } from "@/lib/biz/protections";
 import { Shell } from "@/components/Shell";
 import { Badge, Card, Empty, Table } from "@/components/ui";
 import { AcceptAgreement, ConsentChoices, YourData } from "@/components/LegalControls";
@@ -10,7 +12,7 @@ import { companyName } from "@/lib/biz/common";
 import { companyAgreement, latestAcceptance, visibleAcceptances, visibleRequests } from "@/lib/biz/legal";
 import { when } from "@/lib/format";
 import {
-  APP_NAME, COMPANY_ROLES, DATA_WE_HOLD, LAW, LEGAL_VERSION, NEVER_SOLD, OPERATOR, RETENTION, RIGHTS, SA_DPA_POINTS, SUBPROCESSORS, TERMS, WHERE_STORED, WHY, requiredDone,
+  APP_NAME, COMPANY_ROLES, DATA_WE_HOLD, LAW, LEGAL_VERSION, NEVER_SOLD, RETENTION, RIGHTS, SA_DPA_POINTS, SUBPROCESSORS, TERMS, WHERE_STORED, WHY, requiredDone,
 } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +25,7 @@ const SECTIONS = [
   ["sharing", "Who we share data with"],
   ["choices", "Your choices"],
   ["your-data", "Your data"],
-  ["contact", "Contact & DPO"],
+  ["contact", "Contact"],
 ] as const;
 
 const List = ({ items }: { items: string[] }) => <ul className="list-disc space-y-1.5 pl-5 text-sm">{items.map((t) => <li key={t}>{t}</li>)}</ul>;
@@ -31,6 +33,7 @@ const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="mb-1.
 
 export default async function LegalPage() {
   const me = await optionalMe();
+  const OPERATOR = operatorOf(me?.db ?? (await getDb()));
   const who: LegalWho = me && {
     role: me.user.role, name: me.user.name, roleLabel: ROLE_LABEL[me.user.role], company: companyName(me.org),
     serverAccepted: (() => { const l = latestAcceptance(me.db, me.user.id); return !!l && l.version === LEGAL_VERSION && requiredDone(l.consents, me.user.role); })(),
@@ -118,7 +121,7 @@ export default async function LegalPage() {
       </Card>
 
       <Card title={<span id="your-data" className="scroll-mt-32">6. Your data</span>}>
-        <YourData who={who} />
+        <YourData who={who} email={OPERATOR.email} />
         {me && COMPANY_ROLES.includes(me.user.role) && requests.length > 0 && (
           <div className="mt-4">
             <H3>Deletion requests {isPlatform ? "across all companies" : `at ${companyName(me.org)}`}</H3>
@@ -136,11 +139,12 @@ export default async function LegalPage() {
         {me && COMPANY_ROLES.includes(me.user.role) && !requests.length && isPlatform && <Empty>No deletion requests.</Empty>}
       </Card>
 
-      <Card title={<span id="contact" className="scroll-mt-32">7. Contact &amp; Data Protection Officer</span>}>
+      <Card title={<span id="contact" className="scroll-mt-32">7. Contact</span>}>
         <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
           <dt className="font-medium">Operator</dt><dd>{OPERATOR.name}, {OPERATOR.company}</dd>
           <dt className="font-medium">Privacy contact</dt><dd>{OPERATOR.email}</dd>
-          <dt className="font-medium">Data Protection Officer</dt><dd>{OPERATOR.dpo}</dd>
+          {OPERATOR.ico && <><dt className="font-medium">ICO registration</dt><dd>{OPERATOR.ico}</dd></>}
+          {OPERATOR.address && <><dt className="font-medium">Registered office</dt><dd>{OPERATOR.address}</dd></>}
           <dt className="font-medium">Regulator</dt><dd>{LAW.regulator} — <a href={LAW.regulatorUrl} className="text-brand underline" target="_blank" rel="noreferrer">{LAW.regulatorUrl}</a></dd>
         </dl>
       </Card>

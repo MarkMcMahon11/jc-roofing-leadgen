@@ -61,12 +61,16 @@ export const CAIRN_BLUE = "#0b5394";
 const ROOFER_CODE: Record<string, string> = { cairn: "CC" };
 const ROOFER_COLORS = [CAIRN_BLUE, "#1d4ed8", "#7c3aed", "#0e7490", "#be185d", "#4d7c0f", "#c2410c", "#0369a1", "#a21caf", "#15803d", "#b45309", "#4338ca", "#9f1239", "#047857", "#7e22ce", "#1e3a8a", "#92400e", "#0f766e", "#86198f", "#3f6212"];
 
+/** Sample public liability insurance for the demo roofing companies (made up, already checked, 10 months left), so
+ *  homeowners can be matched with them. Companies that join through /start enter their own (lib/biz/protections.ts). */
+export const sampleLiability = (now: number) => ({ insurer: "Sample insurer (demo)", cover: 5, expires: new Date(now + 300 * 86_400_000).toISOString().slice(0, 10), updatedAt: new Date(now).toISOString(), checkedAt: new Date(now).toISOString(), checkedBy: "mark" });
+
 type RooferSpec = (typeof ROOFER_SPECS)[number];
-const orgsFor = (sups: SupplierSpec[], roofs: RooferSpec[]): Org[] => [
+const orgsFor = (sups: SupplierSpec[], roofs: RooferSpec[], now: number): Org[] => [
   { id: "rooflink", kind: "platform", name: "D&G Roof Network", short: "D&G Roof Network", town: "Dumfries", phone: "", color: "#17202b" },
   ...sups.map((s): Org => ({ id: s.id, kind: "supplier", name: s.name, short: s.short, town: s.town, phone: "", color: s.color, ...(s.accent ? { accent: s.accent } : {}), code: s.code })),
   // colour by place in the full list, so a company looks the same in both demos
-  ...roofs.map(([id, name, short, town, preferred]): Org => ({ id, kind: "roofer", name, short, town, phone: "", color: ROOFER_COLORS[ROOFER_SPECS.findIndex((x) => x[0] === id) % ROOFER_COLORS.length], preferred, trusted: [preferred], ...(ROOFER_CODE[id] ? { code: ROOFER_CODE[id] } : {}) })),
+  ...roofs.map(([id, name, short, town, preferred]): Org => ({ id, kind: "roofer", name, short, town, phone: "", color: ROOFER_COLORS[ROOFER_SPECS.findIndex((x) => x[0] === id) % ROOFER_COLORS.length], preferred, trusted: [preferred], ...(ROOFER_CODE[id] ? { code: ROOFER_CODE[id] } : {}), liability: sampleLiability(now) })),
 ];
 
 // Healeys keeps its short user ids (h-manager…); everyone else is `${orgId}-${role}`.
@@ -320,7 +324,7 @@ export function seedDb(now: number, opts: SeedOptions = {}): Db {
   }
 
   const db: Db = {
-    version: 1, rev: 0, seededAt: new Date(now).toISOString(), orgs: orgsFor(SUPS, ROOFS), users: usersFor(SUPS, ROOFS), products, movements: [...openings, ...movements], orders,
+    version: 1, rev: 0, seededAt: new Date(now).toISOString(), orgs: orgsFor(SUPS, ROOFS, now), users: usersFor(SUPS, ROOFS), products, movements: [...openings, ...movements], orders,
     purchaseOrders: [
       // Coming in from manufacturers: two lorries on the road, one shipment at sea, one confirmed, one just ordered
       { id: "PO-2001", supplierId: SUPPLIER_ID, vendor: "Klöber", lines: [{ sku: "MB-PERMO", qty: 8 }], status: "sent", stage: "on_the_way", createdAt: new Date(now - 3 * DAY).toISOString(), confirmedAt: new Date(now - 2 * DAY).toISOString(), dispatchedAt: new Date(now - 100 * 60_000).toISOString(), haulier: "Pallet network", expectedAt: ymd(now), by: uid(SUPPLIER_ID, "manager") },
