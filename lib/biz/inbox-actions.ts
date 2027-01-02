@@ -34,7 +34,7 @@ function post(db: Db, from: Party, to: Party, by: string, name: string, text: st
     const org = db.orgs.find((o) => o.id === from.id);
     if (a && org) {
       if (!a.picks[org.id] || a.picks[org.id].stage === "shortlist") a.picks[org.id] = { stage: "contacted", at: now, by: name };
-      if (!theyHadUnread) tellApplicant(db, a, org.id, `${org.name.replace(/ \(demo\)$/, "")} has sent you a message about roofing work on D&G Roof Network. Read it and reply here:`, "recruitment message", now, `A message from ${org.name.replace(/ \(demo\)$/, "")}`);
+      if (!theyHadUnread) tellApplicant(db, a, org.id, `${org.name.replace(/ \(demo\)$/, "")} has sent you a message about roofing work on RoofBridge. Read it and reply here:`, "recruitment message", now, `A message from ${org.name.replace(/ \(demo\)$/, "")}`);
     }
   }
   if (to.kind === "org") {

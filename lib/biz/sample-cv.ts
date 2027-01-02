@@ -29,7 +29,7 @@ export function sampleCvLines(a: Pick<Applicant, "name" | "town" | "ageBand" | "
   return [
     { text: a.name, size: 22, bold: true, gap: 0 },
     body(`${a.town} · Age ${AGES[a.ageBand]}`, 20),
-    body("Contact: message me through the D&G Roof Network", 15),
+    body("Contact: message me through RoofBridge", 15),
     head("Looking for"),
     body(`${ROLES[a.role]} · ${HOURS[a.hours]} · ${START[a.start]} · Will travel up to ${a.travel} miles`),
     head("Roofing experience"),
@@ -48,7 +48,7 @@ export function sampleCvPdf(a: Parameters<typeof sampleCvLines>[0]): Uint8Array 
   const ops: string[] = [
     // a dark band across the top saying what this is
     "0.09 0.125 0.17 rg 0 800 595 42 re f",
-    "BT /F2 9 Tf 1 1 1 rg 1 0 0 1 56 817 Tm (SAMPLE CV  ·  made up for the D&G Roof Network demo) Tj ET",
+    "BT /F2 9 Tf 1 1 1 rg 1 0 0 1 56 817 Tm (SAMPLE CV  ·  made up for the RoofBridge demo) Tj ET",
   ];
   let y = 760;
   for (const l of sampleCvLines(a)) {

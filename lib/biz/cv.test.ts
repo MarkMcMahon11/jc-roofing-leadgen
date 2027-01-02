@@ -56,7 +56,7 @@ describe("the demo's sample CV", () => {
     expect(text).toContain("Ryan Murray");
     expect(text).toContain("Dumfries");
     expect(text).toContain("None yet"); // no tickets
-    expect(text).toContain("message me through the D&G Roof Network");
+    expect(text).toContain("message me through RoofBridge");
     expect(text).not.toMatch(/07\d{3}/);
   });
 

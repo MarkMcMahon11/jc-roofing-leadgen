@@ -3,7 +3,7 @@
 Updated 19 December 2026.
 
 **In one line:** someone keen to get into roofing applies once on the careers page. Their application goes onto the
-**Network feed** that every roofing company on the D&G Roof Network sees. Companies near them get a notice straight
+**Network feed** that every roofing company on RoofBridge sees. Companies near them get a notice straight
 away. Any company can tap **"Message"** on the feed, and the person gets a text with a private link to reply.
 
 ## For the person looking for work (no account, no password)

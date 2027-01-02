@@ -1,6 +1,9 @@
-# D&G Roof Network OS
+# RoofBridge
 
-Roofing companies in Dumfries & Galloway order materials straight into their supplier's system (pilot: Healeys Roofing Supplies, Dumfries).
+RoofBridge is a nationwide network that bridges roofing companies, their merchants and homeowners, launching region by region; Dumfries & Galloway is the first.
+It is a trading name of Maximus Studios (company registration in progress; the company number, ICO number and registered office go in **Network → Protections** once they exist).
+
+Roofing companies order materials straight into their supplier's system (pilot: Healeys Roofing Supplies, Dumfries).
 The yard picks against a checklist, roofers approve any substitute, the driver records proof of delivery, and the roofer checks it in on site.
 Stock is an append-only ledger; low stock auto-drafts purchase orders to each item's manufacturer for one-click "Approve & order";
 incoming deliveries are reserved for waiting roofer orders first come, first served.
@@ -15,7 +18,7 @@ npm test           # engine + importer tests
 ## Two demos (switch at the top of the main page, or in the yellow demo bar)
 - **Demo 1** (the default): Healeys, one roofing company (Cairn Campbell) and one of their customers. Every order is between
   Healeys and Cairn Campbell; the customer has asked Cairn Campbell for a quote. "Customer" opens the homeowner side as that customer.
-- **Demo 2**: the whole D&G network: 5 suppliers, 20 roofing companies, homeowners and the system owner.
+- **Demo 2**: the whole network in Dumfries & Galloway: 5 suppliers, 20 roofing companies, homeowners and the system owner.
 
 Each demo has its own data (`rooflink-demo1` and `rooflink`: a file in `.data/`, or a row in the Supabase `kv` table),
 so changes in one never show in the other. "Start Demo N again" on the main page resets just that demo. With
@@ -80,6 +83,7 @@ inside the OS, for every roofing company, without doubling up on what the networ
 - `docs/materials-and-cis.md`: measuring a roof gives the exact materials list and orders it in one tap; CIS covers deductions, subcontractor statements and the monthly return checklist.
 - [Protections before real firms join](docs/protections.md): terms, roofer insurance checks, sign-ins, company details, own insurance.
 - [Scaffold and action plan](docs/action-plan.md): scaffold parts by name, the plan in 3D, owner approval sends it to the crew and the customer.
+- [RoofBridge](docs/roofbridge.md): the new name, what changed and the checks before registering it.
 - `docs/recruitment.md`: roofing careers. People apply once at /careers with their CV, and roofing companies reach them from the Network feed.
 - `docs/roof-3d.md`: "See your new roof go on": the customer's 3D home and the 10-second re-roof timelapse (and, on a solar
   price, their solar panels going on, with how many fit on the sunny side).

@@ -1,5 +1,5 @@
 // "Find a verified roofer": homeowners ask for a roofer; the request goes to the nearest verified roofers with a free crew.
-// Verified = proven by real work on the D&G Roof Network (finished jobs, guarantees, safety records), not by paying to be listed.
+// Verified = proven by real work on RoofBridge (finished jobs, guarantees, safety records), not by paying to be listed.
 import type { Db, Job, JobType, Org, ServiceRequest } from "../types";
 import { insured } from "./protections";
 import { bookings } from "./assign";

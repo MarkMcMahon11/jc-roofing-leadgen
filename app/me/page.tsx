@@ -16,7 +16,7 @@ import { ProjectBar } from "@/components/home/ProjectBar";
 import { HomeTracker } from "@/components/home/HomeTracker";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "My roof · D&G Roof Network", robots: { index: false } };
+export const metadata: Metadata = { title: "My roof · RoofBridge", robots: { index: false } };
 
 const STATUS = { open: ["Waiting for replies", "bg-warn-tint text-warn"], accepted: ["Roofer booked", "bg-good-tint text-good"], cancelled: ["Cancelled", "bg-slate-100 text-slate-700"], expired: ["No roofer available", "bg-bad-tint text-bad"] } as const;
 
@@ -92,7 +92,7 @@ export default async function Me() {
       </section>
       <section className="surface rise mb-5 p-4 sm:p-5" style={{ "--i": 2 } as React.CSSProperties}>
         <h2 className="text-lg font-bold">Job history</h2>
-        <p className="mt-0.5 text-sm text-mute">Every job a D&amp;G Roof Network roofer has done at your home, and where each material came from.</p>
+        <p className="mt-0.5 text-sm text-mute">Every job a RoofBridge roofer has done at your home, and where each material came from.</p>
         {jobs.length ? (
           <ul className="mt-3 space-y-3">
             {jobs.map((j) => {
@@ -135,7 +135,7 @@ export default async function Me() {
       </section>
       <section className="surface rise p-4 sm:p-5" style={{ "--i": 4 } as React.CSSProperties}>
         <h2 className="text-lg font-bold">My data</h2>
-        <p className="mt-1 text-sm text-mute">Your details are only shared with the roofers you choose. Deleting removes your profile and requests from D&amp;G Roof Network; a roofer who already accepted a job keeps your contact details in their own customer records to do the work — ask them directly if you want those removed.</p>
+        <p className="mt-1 text-sm text-mute">Your details are only shared with the roofers you choose. Deleting removes your profile and requests from RoofBridge; a roofer who already accepted a job keeps your contact details in their own customer records to do the work — ask them directly if you want those removed.</p>
         <div className="mt-3"><DeleteMe /></div>
       </section>
     </HomeShell>

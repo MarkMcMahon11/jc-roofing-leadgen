@@ -40,7 +40,7 @@ export default async function Manufacturers() {
       <h1 className="mb-1 text-2xl font-bold">Manufacturers</h1>
       <p className="mb-4 max-w-3xl text-sm text-mute">Who {org.short} buys from, where their depot is, and every lorry on its way from them to your yard — what&apos;s on board, which bay it goes to, and which roofers&apos; orders are already waiting on it. When a manufacturer confirms or a lorry leaves, press the button on its card: the yard is told what to make room for, and waiting roofers are told their stock is on the way.</p>
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Manufacturers" value={vendors.length} sub={`${MANUFACTURERS.filter((m) => m.local).length + NEARBY.length} local to D&G`} />
+        <Stat label="Manufacturers" value={vendors.length} sub={`${MANUFACTURERS.filter((m) => m.local).length + NEARBY.length} local to Dumfries & Galloway`} />
         <Stat label="Lorries on the road" value={inbound.filter((d) => d.stage === "on_the_way").length} tone={inbound.some((d) => d.stage === "on_the_way") ? "warn" : undefined} />
         <Stat label="Due in this week" value={inbound.filter((d) => d.stage === "on_the_way" || (d.stage !== "arrived" && (d.expectedAt ?? "9") <= weekOut)).length} />
         <Stat label="Items low or out" value={rows.filter((r) => r.status !== "ok").length} tone={rows.some((r) => r.status === "out") ? "bad" : "good"} href="/s/reorder" />
@@ -80,7 +80,7 @@ export default async function Manufacturers() {
         ))}
       </div>
 
-      <h2 className="mb-1 text-xl font-bold">Made in D&amp;G — worth a call</h2>
+      <h2 className="mb-1 text-xl font-bold">Made in Dumfries &amp; Galloway — worth a call</h2>
       <p className="mb-3 max-w-3xl text-sm text-mute">Manufacturers on your doorstep you don&apos;t buy from yet. Shorter haulage usually means shorter lead times and fewer roofers left waiting.</p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {NEARBY.map((m) => (

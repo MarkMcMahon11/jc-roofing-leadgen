@@ -45,7 +45,7 @@ export async function requestCode(raw: string): Promise<CodeResult> {
   const onScreen = demo && (!sms || isDramaNumber(phone));
   if (!onScreen) {
     try {
-      await sendSms(phone, `Your D&G Roof Network sign-in code is ${code}. It expires in 10 minutes. Never share it with anyone.`);
+      await sendSms(phone, `Your RoofBridge sign-in code is ${code}. It expires in 10 minutes. Never share it with anyone.`);
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : "We couldn't send the text. Try again." };
     }

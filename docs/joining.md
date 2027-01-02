@@ -1,4 +1,4 @@
-# Joining the network: how a new roofing company gets on D&G Roof Network
+# Joining the network: how a new roofing company gets on RoofBridge
 
 Updated 30 December 2026.
 

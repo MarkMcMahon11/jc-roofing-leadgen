@@ -25,7 +25,7 @@ function db(orders: Order[] = [], posts: Post[] = []): Db {
       { id: "s2", kind: "supplier", name: "Nithside Roofing Supplies (demo)", short: "Nithside", town: "Dumfries", phone: "", color: "#000" },
       { id: "r1", kind: "roofer", name: "Cairn Campbell", short: "Cairn Campbell", town: "Dumfries", phone: "", color: "#000" },
       { id: "r2", kind: "roofer", name: "Annan Roofing", short: "AR", town: "Annan", phone: "", color: "#000" },
-      { id: "p", kind: "platform", name: "D&G Roof Network", short: "D&G Roof Network", town: "Dumfries", phone: "", color: "#000" },
+      { id: "p", kind: "platform", name: "RoofBridge", short: "RoofBridge", town: "Dumfries", phone: "", color: "#000" },
     ],
     users: [{ id: "m", orgId: "p", name: "Mark", role: "platform" }, { id: "h", orgId: "s1", name: "Chris", role: "manager" }],
     products: [

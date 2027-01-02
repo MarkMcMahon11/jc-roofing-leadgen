@@ -17,8 +17,8 @@ describe("sending texts and emails for real", () => {
     expect(toE164("owner")).toBeNull();
   });
   it("emails say who they're from", () => {
-    expect(fromHeader("Cairn Campbell (demo)", "D&G Roof Network <hello@dgroof.net>")).toBe("Cairn Campbell via D&G Roof Network <hello@dgroof.net>");
-    expect(fromHeader("A \"B\" <C>", "hello@dgroof.net")).toBe("A B C via D&G Roof Network <hello@dgroof.net>");
+    expect(fromHeader("Cairn Campbell (demo)", "RoofBridge <hello@dgroof.net>")).toBe("Cairn Campbell via RoofBridge <hello@dgroof.net>");
+    expect(fromHeader("A \"B\" <C>", "hello@dgroof.net")).toBe("A B C via RoofBridge <hello@dgroof.net>");
   });
   it("claims oldest first, once; skips what can't be sent and old backlog", () => {
     const d = db([

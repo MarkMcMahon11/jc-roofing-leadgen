@@ -169,7 +169,7 @@ export function ApplyForm({ towns, initial, mode = "new", hasCv = false }: { tow
                 </label>
                 <label className={`flex items-start gap-3 rounded-xl border p-3 ${err?.field === "consent" ? "border-bad" : "border-edge"}`}>
                   <input type="checkbox" className="mt-1 size-5 accent-[color:var(--color-brand)]" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErr(null); }} />
-                  <span className="text-sm"><b>Share my application with roofing companies on the D&amp;G Roof Network.</b> <span className="text-mute">They see what&apos;s in the preview, plus my full name and my CV when they open it, and can message me. It stays up for 90 days. I can change it, hide it or delete it at any time. See <a href="/legal" className="underline">Legal &amp; privacy</a>.</span></span>
+                  <span className="text-sm"><b>Share my application with roofing companies on RoofBridge.</b> <span className="text-mute">They see what&apos;s in the preview, plus my full name and my CV when they open it, and can message me. It stays up for 90 days. I can change it, hide it or delete it at any time. See <a href="/legal" className="underline">Legal &amp; privacy</a>.</span></span>
                 </label>
                 <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden"><label>Website <input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label></div>
               </>

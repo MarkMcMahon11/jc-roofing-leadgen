@@ -63,7 +63,7 @@ export default async function SupplyPage({ params }: { params: Promise<{ token: 
         </div>
         <div className="mt-5 rounded-2xl border border-edge bg-card p-4 text-sm">
           <p className="font-semibold">Get orders like this straight into your yard</p>
-          <p className="mt-1 text-mute">{org.short} runs on the D&amp;G Roof Network. Merchants on the network get roofers&apos; orders with the stock already checked, picking lists, delivery routes and signed proof of delivery.</p>
+          <p className="mt-1 text-mute">{org.short} runs on RoofBridge. Merchants on the network get roofers&apos; orders with the stock already checked, picking lists, delivery routes and signed proof of delivery.</p>
           <Link href="/" className="mt-2 inline-flex min-h-10 items-center font-semibold text-brand">Ask about joining →</Link>
         </div>
       </main>

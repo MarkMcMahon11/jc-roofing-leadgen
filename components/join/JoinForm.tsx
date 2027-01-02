@@ -138,7 +138,7 @@ export function JoinForm({ suppliers, demo }: { suppliers: Supplier[]; demo: boo
 
       <label className={`mt-5 flex items-start gap-3 rounded-xl border p-3 ${bad("consent") ? "border-bad" : "border-edge"}`}>
         <input id="j-consent" type="checkbox" className="mt-1 size-5 accent-[color:var(--color-brand)]" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErr(null); }} />
-        <span className="text-sm">I run this company, or have the owner&apos;s permission. The insurance details are true. D&amp;G Roof Network may keep these details to check the company and set up its account. <a href="/legal" className="font-semibold underline">Privacy notice</a></span>
+        <span className="text-sm">I run this company, or have the owner&apos;s permission. The insurance details are true. RoofBridge may keep these details to check the company and set up its account. <a href="/legal" className="font-semibold underline">Privacy notice</a></span>
       </label>
       <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden"><label>Website <input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label></div>
 

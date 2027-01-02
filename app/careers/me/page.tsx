@@ -16,7 +16,7 @@ import { MyCvCard } from "@/components/careers/MyCvCard";
 import { Thread, type ThreadMsg } from "@/components/biz/inbox/Thread";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "My application · D&G Roof Network", robots: { index: false } };
+export const metadata: Metadata = { title: "My application · RoofBridge", robots: { index: false } };
 
 /** The applicant's private page: who's interested, messages with companies, and their own controls. */
 export default async function MyApplication({ searchParams }: { searchParams: Promise<{ c?: string; welcome?: string; edit?: string }> }) {

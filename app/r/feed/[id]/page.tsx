@@ -51,7 +51,7 @@ export default async function Applicant({ params }: { params: Promise<{ id: stri
     name: m.from.kind === "applicant" ? a.name : m.by === user.id ? "You" : m.name, text: m.text,
   }));
   const draft = convo ? undefined
-    : `Hi ${first}, this is ${introOf(user.name, org)}. We saw your application on the D&G Roof Network and we'd like to chat about ${lookingFor(a.role)} with us. When suits you for a quick call?`;
+    : `Hi ${first}, this is ${introOf(user.name, org)}. We saw your application on RoofBridge and we'd like to chat about ${lookingFor(a.role)} with us. When suits you for a quick call?`;
   const off = !isLive(a, now);
   return (
     <div className="space-y-5">

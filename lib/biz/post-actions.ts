@@ -52,7 +52,7 @@ export async function removePost(id: string, why?: string): Promise<Result> {
     p.removed = { at: now, by: user.name, ...(why?.trim() ? { why: why.trim() } : {}) };
     if (org.kind === "platform" && p.orgId !== org.id) {
       const poster = db.orgs.find((o) => o.id === p.orgId);
-      if (poster) db.notifications.unshift({ id: nextId(db, "pn"), at: now, orgId: poster.id, text: `D&G Roof Network took down your post "${p.title}"${why?.trim() ? `: ${why.trim()}` : "."}`, href: poster.kind === "supplier" ? "/s/feed" : "/r/feed", level: "warning", readBy: [] });
+      if (poster) db.notifications.unshift({ id: nextId(db, "pn"), at: now, orgId: poster.id, text: `RoofBridge took down your post "${p.title}"${why?.trim() ? `: ${why.trim()}` : "."}`, href: poster.kind === "supplier" ? "/s/feed" : "/r/feed", level: "warning", readBy: [] });
     }
   });
 }

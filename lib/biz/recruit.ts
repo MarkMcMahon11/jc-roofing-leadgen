@@ -162,7 +162,7 @@ export function automateRecruit(db: Db, now: number): { expired: number; deleted
     if (a.status === "open" && Date.parse(a.expiresAt) <= now) {
       a.status = "paused";
       a.updatedAt = at;
-      tellApplicant(db, a, "rooflink", `D&G Roof Network: your roofing application has been up for ${OPEN_DAYS} days, so it's now hidden. Still looking? Open it and press "Put it back up":`, "recruitment: expired", at);
+      tellApplicant(db, a, "rooflink", `RoofBridge: your roofing application has been up for ${OPEN_DAYS} days, so it's now hidden. Still looking? Open it and press "Put it back up":`, "recruitment: expired", at);
       expired++;
     }
   }

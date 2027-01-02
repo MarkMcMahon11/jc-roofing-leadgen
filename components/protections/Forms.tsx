@@ -49,7 +49,7 @@ export function LiabilityForm({ current }: { current?: { insurer: string; cover:
 
 type Company = { name: string; number: string; tradingAs: string; ico: string; email: string; address: string };
 export function CompanyForm({ current }: { current?: Company }) {
-  const [v, setV] = useState<Company>(current ?? { name: "", number: "", tradingAs: "D&G Roof Network", ico: "", email: "", address: "" });
+  const [v, setV] = useState<Company>(current ?? { name: "", number: "", tradingAs: "RoofBridge", ico: "", email: "", address: "" });
   const { pending, msg, run } = useSave();
   const f = (k: keyof Company, label: string, hint?: string, type = "text") => (
     <div>
@@ -61,7 +61,7 @@ export function CompanyForm({ current }: { current?: Company }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); run(() => saveCompany(v), "Saved. The privacy notice now shows these details."); }}>
       <div className="grid gap-4 sm:grid-cols-2">
-        {f("name", "Registered company name", "As on Companies House, e.g. Maximus Ltd.")}
+        {f("name", "Registered company name", "As on Companies House, e.g. Maximus Studios Ltd.")}
         {f("number", "Company number", "8 characters, e.g. SC123456 for a Scottish company.")}
         {f("tradingAs", "Trading as", "The name people see.")}
         {f("ico", "ICO registration number", "From the ICO once the data protection fee is paid, e.g. ZA123456. Leave empty until then.")}

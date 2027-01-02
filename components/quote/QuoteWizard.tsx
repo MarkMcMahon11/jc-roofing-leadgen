@@ -280,7 +280,7 @@ function Wizard({ cfg }: { cfg: WizardCfg }) {
           {result.outOfArea ? (
             <div className="rounded-2xl border border-edge bg-card p-4">
               <h2 tabIndex={-1} data-step-heading className="text-lg font-semibold outline-none">Sorry, that&apos;s outside the area we cover</h2>
-              <p className="mt-1 text-sm text-mute">{cfg.short} works in {cfg.areas.join(", ")} postcodes. Nothing has been saved. Other verified local roofers on the D&amp;G Roof Network may be able to help.</p>
+              <p className="mt-1 text-sm text-mute">{cfg.short} works in {cfg.areas.join(", ")} postcodes. Nothing has been saved. Other verified local roofers on RoofBridge may be able to help.</p>
               <Link href="/find" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">Find a verified roofer near you</Link>
             </div>
           ) : (

@@ -12,7 +12,7 @@ import { insured } from "@/lib/biz/protections";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Find a verified roofer — D&G Roof Network" };
+export const metadata: Metadata = { title: "Find a verified roofer — RoofBridge" };
 
 export default async function Find() {
   const db = await getDb();
@@ -27,7 +27,7 @@ export default async function Find() {
         <div className="relative z-[1] max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">Dumfries &amp; Galloway</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">A verified roofer, near you, soon</h1>
-          <p className="mt-2 text-white/85">Every roofer here is proven by real work on the D&amp;G Roof Network — finished jobs, guarantees and safety records — and we&apos;ve checked their public liability insurance. Nobody pays for a listing. Tell us what&apos;s wrong and we&apos;ll show who&apos;s nearest with a free crew.</p>
+          <p className="mt-2 text-white/85">Every roofer here is proven by real work on RoofBridge — finished jobs, guarantees and safety records — and we&apos;ve checked their public liability insurance. Nobody pays for a listing. Tell us what&apos;s wrong and we&apos;ll show who&apos;s nearest with a free crew.</p>
         </div>
         <ul className="relative z-[1] mt-4 flex flex-wrap gap-2 text-sm font-semibold">
           <li className="hero-chip rounded-full px-3 py-1.5">{verified} verified local roofers</li>

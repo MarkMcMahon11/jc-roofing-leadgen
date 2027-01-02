@@ -67,7 +67,7 @@ export const sampleLiability = (now: number) => ({ insurer: "Sample insurer (dem
 
 type RooferSpec = (typeof ROOFER_SPECS)[number];
 const orgsFor = (sups: SupplierSpec[], roofs: RooferSpec[], now: number): Org[] => [
-  { id: "rooflink", kind: "platform", name: "D&G Roof Network", short: "D&G Roof Network", town: "Dumfries", phone: "", color: "#17202b" },
+  { id: "rooflink", kind: "platform", name: "RoofBridge", short: "RoofBridge", town: "Dumfries", phone: "", color: "#17202b" },
   ...sups.map((s): Org => ({ id: s.id, kind: "supplier", name: s.name, short: s.short, town: s.town, phone: "", color: s.color, ...(s.accent ? { accent: s.accent } : {}), code: s.code })),
   // colour by place in the full list, so a company looks the same in both demos
   ...roofs.map(([id, name, short, town, preferred]): Org => ({ id, kind: "roofer", name, short, town, phone: "", color: ROOFER_COLORS[ROOFER_SPECS.findIndex((x) => x[0] === id) % ROOFER_COLORS.length], preferred, trusted: [preferred], ...(ROOFER_CODE[id] ? { code: ROOFER_CODE[id] } : {}), liability: sampleLiability(now) })),

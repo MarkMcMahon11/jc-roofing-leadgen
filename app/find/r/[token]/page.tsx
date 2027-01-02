@@ -26,7 +26,7 @@ import { RoofBuilder } from "@/components/roof3d/RoofBuilder";
 import { lookFromDetails } from "@/lib/roof3d";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Your roofing request — D&G Roof Network", robots: { index: false } };
+export const metadata: Metadata = { title: "Your roofing request — RoofBridge", robots: { index: false } };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 

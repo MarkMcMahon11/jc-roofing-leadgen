@@ -1,4 +1,4 @@
-# How money moves on D&G Roof Network OS
+# How money moves on RoofBridge
 
 Updated 2 January 2027.
 
@@ -11,7 +11,7 @@ bank account to another, and someone marks them paid in the app.
 |---|---|---|---|
 | Roofing companies | Their supplier (e.g. Healeys) | **Monthly trade statement** for everything that left the yard. Paid by bank transfer. See `docs/trade-statements.md`. | Built |
 | Homeowners | Their roofing company | **Invoices**: deposit, stage and final. VAT at 20%, reverse charge or none. Paid by bank transfer, cash or cheque. Export for Xero or QuickBooks, plus the CIS return. | Built |
-| Suppliers and roofing companies | D&G Roof Network (you) | **Memberships**: free to join, then a monthly fee for using the platform. | On hold: prices to decide |
+| Suppliers and roofing companies | RoofBridge (you) | **Memberships**: free to join, then a monthly fee for using the platform. | On hold: prices to decide |
 
 Both statements and invoices are chased automatically when they're late. See `docs/reminders.md`.
 

@@ -28,11 +28,11 @@ export function toE164(p: string): string | null {
   return /^\+447\d{9}$/.test(n) ? n : null; // mobiles only: landlines can't take texts
 }
 
-/** "Cairn Campbell via D&G Roof Network <hello@…>" from RESEND_FROM ("Name <address>" or a bare address). */
+/** "Cairn Campbell via RoofBridge <hello@…>" from RESEND_FROM ("Name <address>" or a bare address). */
 export function fromHeader(orgName: string, from: string) {
   const addr = from.match(/<([^>]+)>/)?.[1] ?? from;
   const name = orgName.replace(/ \(demo\)$/, "").replace(/["<>\r\n]/g, "").trim();
-  return name ? `${name} via D&G Roof Network <${addr}>` : from;
+  return name ? `${name} via RoofBridge <${addr}>` : from;
 }
 
 export type Job = { id: string; orgId: string; channel: Message["channel"]; to: string; subject?: string; body: string; orgName: string };

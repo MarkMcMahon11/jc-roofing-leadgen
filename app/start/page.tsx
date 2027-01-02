@@ -8,8 +8,8 @@ import { JoinForm } from "@/components/join/JoinForm";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Put your roofing company on D&G Roof Network",
-  description: "Your own instant-quote page, materials ordered straight from your supplier, and jobs, crew, timesheets and invoices in one app. Built for roofing companies in Dumfries & Galloway.",
+  title: "Put your roofing company on RoofBridge",
+  description: "Your own instant-quote page, materials ordered straight from your supplier, and jobs, crew, timesheets and invoices in one app. Going nationwide region by region, starting in Dumfries & Galloway.",
 };
 
 const WHAT = [
@@ -35,7 +35,7 @@ export default async function Start() {
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2.5">
           <Link href="/" className="mr-auto flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><HardHat size={18} aria-hidden /></span>
-            <span className="leading-tight"><b className="block">D&amp;G Roof Network</b><span className="hidden text-xs text-white/75 min-[420px]:block">For roofing companies</span></span>
+            <span className="leading-tight"><b className="block">RoofBridge</b><span className="hidden text-xs text-white/75 min-[420px]:block">For roofing companies</span></span>
           </Link>
           <Link href="/login" className="inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold text-white/90 hover:text-white">Sign in</Link>
         </div>
@@ -50,9 +50,9 @@ export default async function Start() {
       )}
       <main className="mx-auto max-w-5xl px-4 pb-24 pt-6">
         <section className="hero rise px-5 py-6 sm:px-8 sm:py-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">For roofing companies · Dumfries &amp; Galloway</p>
-          <h1 className="mt-1 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Put your roofing company on D&amp;G Roof Network</h1>
-          <p className="mt-2 max-w-2xl text-white/85">Quotes, materials, jobs and crew in one app, connected to your supplier and to homeowners looking for a roofer.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">For roofing companies · Now in Dumfries &amp; Galloway</p>
+          <h1 className="mt-1 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Put your roofing company on RoofBridge</h1>
+          <p className="mt-2 max-w-2xl text-white/85">Quotes, materials, jobs and crew in one app, connected to your supplier and to homeowners looking for a roofer. RoofBridge is going nationwide, one region at a time: Dumfries &amp; Galloway is the first.</p>
           <ul className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
             <li className="hero-chip rounded-full px-3 py-1.5">{roofers} roofing compan{roofers === 1 ? "y" : "ies"} on the network</li>
             {suppliers.length > 0 && <li className="hero-chip rounded-full px-3 py-1.5">{suppliers.length} supplier{suppliers.length === 1 ? "" : "s"}</li>}

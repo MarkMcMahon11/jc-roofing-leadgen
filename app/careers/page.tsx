@@ -11,8 +11,8 @@ import { ApplyForm } from "@/components/careers/ApplyForm";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Start in roofing: apprenticeships and roofing jobs in Dumfries & Galloway — D&G Roof Network",
-  description: "One short application reaches every roofing company on the D&G Roof Network. Apprenticeships, labouring and skilled roofing work. Free, and your number stays private.",
+  title: "Start in roofing: apprenticeships and roofing jobs in Dumfries & Galloway — RoofBridge",
+  description: "One short application reaches every roofing company on RoofBridge. Apprenticeships, labouring and skilled roofing work. Free, and your number stays private.",
 };
 
 const STEPS = [
@@ -33,7 +33,7 @@ export default async function Careers({ searchParams }: { searchParams: Promise<
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">Roofing careers · Dumfries &amp; Galloway</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Get into roofing. One application, every local roofer.</h1>
-          <p className="mt-2 text-white/85">Apprenticeships, labouring and skilled roofing work. Apply once and your application goes out to the roofing companies on the D&amp;G Roof Network. They message you here.</p>
+          <p className="mt-2 text-white/85">Apprenticeships, labouring and skilled roofing work. Apply once and your application goes out to the roofing companies on RoofBridge. They message you here.</p>
         </div>
         <ul className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
           <li className="hero-chip rounded-full px-3 py-1.5">{companies} roofing compan{companies === 1 ? "y" : "ies"} on the network</li>

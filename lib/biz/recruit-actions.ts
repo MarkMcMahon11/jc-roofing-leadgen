@@ -80,7 +80,7 @@ export async function applyNow(fd: FormData): Promise<ApplyResult> {
       if (mine && db.applicants.some((a) => a.key === mine)) return { error: "You've already applied on this phone. Open your application to change it." };
       const same = db.applicants.find((a) => digits(a.phone) === digits(v.phone));
       if (same) {
-        tellApplicant(db, same, "rooflink", "D&G Roof Network: here's the private link to your roofing application:", "recruitment: link again", at);
+        tellApplicant(db, same, "rooflink", "RoofBridge: here's the private link to your roofing application:", "recruitment: link again", at);
         return { error: "There's already an application with this mobile number. We've texted it the private link again.", field: "phone" };
       }
       if (db.applicants.filter((a) => a.ipHash === ipHash && now - Date.parse(a.createdAt) < DAY).length >= 3) return { error: "Too many applications from this connection today. Please try again tomorrow." };
@@ -91,7 +91,7 @@ export async function applyNow(fd: FormData): Promise<ApplyResult> {
       };
       db.applicants.push(a);
       announce(db, a, at);
-      tellApplicant(db, a, "rooflink", `D&G Roof Network: thanks ${a.name.split(" ")[0]}, your application is live. Roofing companies will message you here, and we'll text you when they do. Your private link (keep it to yourself):`, "recruitment: applied", at, "Your roofing application is live");
+      tellApplicant(db, a, "rooflink", `RoofBridge: thanks ${a.name.split(" ")[0]}, your application is live. Roofing companies will message you here, and we'll text you when they do. Your private link (keep it to yourself):`, "recruitment: applied", at, "Your roofing application is live");
       return { ok: true };
     });
     if ("error" in res) { await deleteCv(cv.key); return { ok: false, error: res.error, field: res.field }; }

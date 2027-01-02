@@ -493,7 +493,7 @@ export function WeatherMap({ weather, jobs, yards, base, compact = false }: { we
           </ul>
         </div>
         <div className="rounded-xl border border-edge bg-card p-3 shadow-sm">
-          <div className="text-xs font-semibold uppercase tracking-wide text-mute">Across D&amp;G at {frame ? fmt(frame.t, false) : ""}</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-mute">Across Dumfries &amp; Galloway at {frame ? fmt(frame.t, false) : ""}</div>
           <ul className="mt-1 space-y-1">
             <li>☁️ Cloud cover: <b>{cloudAvg}%</b> {cloudAvg >= 85 ? "— overcast" : cloudAvg >= 50 ? "— mostly cloudy" : cloudAvg >= 20 ? "— some sun" : "— mostly clear"}</li>
             {wettest && <li>🌧 Wettest: <b>{wettest.name}</b> {wettest.rain.toFixed(1)} mm/h</li>}

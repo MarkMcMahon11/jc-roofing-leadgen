@@ -45,7 +45,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
       </header>
       {demoMode() && (
         <div className="border-b border-amber-200 bg-amber-50 text-xs text-amber-900">
-          <p className="mx-auto max-w-lg px-4 py-1.5"><b>Demo</b> · this is {name}&apos;s quote page inside D&amp;G Roof Network OS. Prices are real settings; texts and emails are queued, not sent.</p>
+          <p className="mx-auto max-w-lg px-4 py-1.5"><b>Demo</b> · this is {name}&apos;s quote page inside RoofBridge. Prices are real settings; texts and emails are queued, not sent.</p>
         </div>
       )}
       <main className="mx-auto w-full max-w-lg px-4 pb-6 pt-5">
@@ -53,7 +53,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           <>
             {verified && (
               <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-ink/80">
-                <span className="inline-flex items-center gap-1 rounded-full bg-good-tint px-2 py-0.5 font-semibold text-good"><BadgeCheck size={14} aria-hidden />Verified on the D&amp;G Roof Network</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-good-tint px-2 py-0.5 font-semibold text-good"><BadgeCheck size={14} aria-hidden />Verified on RoofBridge</span>
                 <span>{jobsDone} jobs finished and signed off</span>
               </p>
             )}
@@ -74,7 +74,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
       <footer className="mx-auto w-full max-w-lg px-4 pb-8">
         <div className="border-t border-edge pt-3 text-center text-xs leading-relaxed text-mute">
           {name} · {org.town}<br />
-          Your details are only used for this enquiry. <Link href="/legal" className="inline-block px-1 py-2.5 underline">Privacy</Link> · Runs on <Link href="/find" className="underline">D&amp;G Roof Network OS</Link>
+          Your details are only used for this enquiry. <Link href="/legal" className="inline-block px-1 py-2.5 underline">Privacy</Link> · Runs on <Link href="/find" className="underline">RoofBridge</Link>
         </div>
       </footer>
     </div>

@@ -41,7 +41,7 @@ export function PostCard({ post, poster, viewer, products, now, results }: {
             <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${tag.cls}`}><tag.icon size={11} aria-hidden />{tag.text}</span>
             {post.sample && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200" title="Made-up example for the demo">Sample</span>}
           </p>
-          <p className="text-xs text-mute">{poster.kind === "supplier" ? "Supplier" : poster.kind === "roofer" ? "Roofing company" : "D&G Roof Network"} · {poster.town} · {ago(post.createdAt, now)}</p>
+          <p className="text-xs text-mute">{poster.kind === "supplier" ? "Supplier" : poster.kind === "roofer" ? "Roofing company" : "RoofBridge"} · {poster.town} · {ago(post.createdAt, now)}</p>
         </div>
         {off && (
           <span className={`shrink-0 rounded-2xl px-3 py-2 text-center text-lg font-black leading-none text-white shadow-sm ${live ? "" : "grayscale"}`} style={{ background: "linear-gradient(135deg,#f59e0b,#ef4444)" }}>

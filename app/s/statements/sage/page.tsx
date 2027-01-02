@@ -88,7 +88,7 @@ export default async function SagePage({ searchParams }: { searchParams: Promise
           <Card title="Before the first import">
             <ul className="list-disc space-y-2 pl-5 text-sm">
               <li>Already raising an invoice in Sage for each delivery? Then the statements would be counted twice. Show this page to your accountant before the first import.</li>
-              <li>This file is for <b>Sage 50 Accounts</b> (installed on the office computer). Using <b>Sage Accounting</b> online instead? Tell the D&amp;G Roof Network team: it takes a different file.</li>
+              <li>This file is for <b>Sage 50 Accounts</b> (installed on the office computer). Using <b>Sage Accounting</b> online instead? Tell the RoofBridge team: it takes a different file.</li>
             </ul>
           </Card>
         </div>

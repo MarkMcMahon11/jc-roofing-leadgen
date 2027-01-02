@@ -14,7 +14,7 @@ export async function CareersShell({ children, active, hasApplication }: { child
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-2.5">
           <Link href="/careers" className="mr-auto flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><HardHat size={18} aria-hidden /></span>
-            <span className="leading-tight"><b className="block">D&amp;G Roof Network</b><span className="hidden text-xs text-white/75 min-[420px]:block">Roofing careers in Dumfries &amp; Galloway</span></span>
+            <span className="leading-tight"><b className="block">RoofBridge</b><span className="hidden text-xs text-white/75 min-[420px]:block">Roofing careers in Dumfries &amp; Galloway</span></span>
           </Link>
           <nav className="flex items-center gap-1" aria-label="Careers">
             {tab("/careers", hasApplication ? "Roofing work" : "Apply", active === "apply")}

@@ -80,7 +80,7 @@ describe("the system owner decides", () => {
     if ("error" in r) throw new Error(r.error);
     declineJoin(db, r.id, mark(db), "We only cover Dumfries & Galloway for now", NOW);
     expect(r.status).toBe("declined");
-    expect(db.messages.find((m) => m.reason === "join: declined" && m.channel === "sms")?.body).toBe("D&G Roof Network: sorry Ewan, we can't add Solway Slaters Ltd to the network just now. We only cover Dumfries & Galloway for now.");
+    expect(db.messages.find((m) => m.reason === "join: declined" && m.channel === "sms")?.body).toBe("RoofBridge: sorry Ewan, we can't add Solway Slaters Ltd to the network just now. We only cover Dumfries & Galloway for now.");
     expect(db.orgs.some((o) => o.name === "Solway Slaters Ltd")).toBe(false);
   });
   it("decided requests are deleted after 90 days; waiting ones stay", () => {

@@ -7,7 +7,7 @@ import { HomeShell } from "@/components/HomeShell";
 import { Thread, type ThreadMsg } from "@/components/biz/inbox/Thread";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Messages · D&G Roof Network", robots: { index: false } };
+export const metadata: Metadata = { title: "Messages · RoofBridge", robots: { index: false } };
 
 /** The homeowner's messages with the roofers they asked for work (no login yet: this browser holds the key). */
 export default async function Messages({ searchParams }: { searchParams: Promise<{ r?: string }> }) {

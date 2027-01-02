@@ -12,8 +12,8 @@ import { latestAcceptance } from "@/lib/biz/legal";
 import { LEGAL_VERSION, requiredDone } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "D&G Roof Network OS — roofers and suppliers on one system",
-  description: "Orders, picking, deliveries and yard stock for Dumfries & Galloway roofing companies and their suppliers.",
+  title: "RoofBridge — roofers and suppliers on one system",
+  description: "RoofBridge connects roofing companies, their suppliers and homeowners across the UK, region by region, starting in Dumfries & Galloway.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f5c4d" };
 

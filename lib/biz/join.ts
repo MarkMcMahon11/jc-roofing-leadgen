@@ -79,7 +79,7 @@ export function askToJoin(db: Db, v: JoinInput, ipHash: string, now: number): Jo
   const at = new Date(now).toISOString();
   const lapsed = expiryProblem(v.expires, now);
   if (lapsed) return { error: lapsed, field: "expires" };
-  if (db.users.some((u) => u.phone === v.phone)) return { error: "This mobile already signs in to D&G Roof Network. Sign in with it instead, or use another mobile.", field: "phone" };
+  if (db.users.some((u) => u.phone === v.phone)) return { error: "This mobile already signs in to RoofBridge. Sign in with it instead, or use another mobile.", field: "phone" };
   if (db.joinRequests.some((r) => r.status === "new" && r.phone === v.phone)) return { error: "There's already a request with this mobile. We'll text you once it's been checked.", field: "phone" };
   const same = db.orgs.find((o) => o.kind !== "platform" && sameCompany(o.name, v.company));
   if (same) return { error: `${same.name.replace(/ \(demo\)$/, "")} is already on the network. If it's your company, sign in, or ask its owner to add you to the team.`, field: "company" };
@@ -95,7 +95,7 @@ export function askToJoin(db: Db, v: JoinInput, ipHash: string, now: number): Jo
   };
   db.joinRequests.unshift(r);
   note(db, platformId(db), `🏠 ${r.company} (${r.town}) is asking to join the network.`, "/admin/join", at, ["platform"], "action");
-  tell(db, r, `D&G Roof Network: thanks ${firstName(r.owner)}, we've got ${r.company}'s request to join. We check every company before it goes live, and we'll text you when it's done.`, "join: asked", "Your request to join D&G Roof Network", at);
+  tell(db, r, `RoofBridge: thanks ${firstName(r.owner)}, we've got ${r.company}'s request to join. We check every company before it goes live, and we'll text you when it's done.`, "join: asked", "Your request to join RoofBridge", at);
   return r;
 }
 
@@ -150,7 +150,7 @@ export function approveJoin(db: Db, id: string, by: User, now: number, seenCerti
   r.status = "approved"; r.decidedAt = at; r.decidedBy = by.id; r.orgId = org.id;
   for (const s of trusted) note(db, s, `🆕 ${org.name} (${org.town}) has joined the network and says it has an account with you. Its orders can now come straight to you.`, "/s/orders", at, ["manager", "counter"]);
   const link = siteUrl() ? ` ${siteUrl()}/login` : "";
-  tell(db, r, `D&G Roof Network: welcome ${firstName(r.owner)}! ${org.name} is on the network. Sign in with this mobile and we'll text you a code:${link || " open the app and tap Sign in."}`, "join: approved", `${org.name} is on D&G Roof Network`, at);
+  tell(db, r, `RoofBridge: welcome ${firstName(r.owner)}! ${org.name} is on the network. Sign in with this mobile and we'll text you a code:${link || " open the app and tap Sign in."}`, "join: approved", `${org.name} is on RoofBridge`, at);
   return org;
 }
 
@@ -163,7 +163,7 @@ export function declineJoin(db: Db, id: string, by: User, reason: string, now: n
   const why = reason.trim().slice(0, 300);
   r.status = "declined"; r.decidedAt = at; r.decidedBy = by.id;
   if (why) r.reason = why;
-  tell(db, r, `D&G Roof Network: sorry ${firstName(r.owner)}, we can't add ${r.company} to the network just now.${why ? ` ${why.replace(/[.!?]?$/, ".")}` : ""}`, "join: declined", "Your request to join D&G Roof Network", at);
+  tell(db, r, `RoofBridge: sorry ${firstName(r.owner)}, we can't add ${r.company} to the network just now.${why ? ` ${why.replace(/[.!?]?$/, ".")}` : ""}`, "join: declined", "Your request to join RoofBridge", at);
   return r;
 }
 
